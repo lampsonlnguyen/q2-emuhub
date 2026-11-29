@@ -1,163 +1,33 @@
 package main
-
-import (
- "bufio"
- "context"
- _ "embed"
- "encoding/json"
- "fmt"
- "io"
- "log"
- "net"
- "net/http"
- "os"
- "os/signal"
- "path/filepath"
- "regexp"
- "strings"
- "sync"
- "syscall"
- "time"
-)
-
-//go:embed catalog.json
-var catalogJSON []byte
-
-type game struct {
- ID, Title, Repo, Tag, Asset, SHA256, IPG, Note string
- Needs []string
+import("context";"embed";"encoding/json";"fmt";"image";"image/color";"image/draw";_ "image/png";"io";"net/http";"os";"os/exec";"path/filepath";"regexp";"strings";"time";"log")
+//go:embed assets/sprites/*.png sources.json
+var assets embed.FS
+type game struct {ID string `json:"id"`; Name string `json:"name"`; Repo string `json:"source"`; Icon string `json:"icon"`; Tag,Asset,SHA256 string `json:"-"`}
+var idRE=regexp.MustCompile("^[a-z0-9][a-z0-9-]{0,39}$")
+var repoRE=regexp.MustCompile("^[A-Za-z0-9-]+/[A-Za-z0-9][A-Za-z0-9_.-]*$")
+var partRE=regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+var digestRE=regexp.MustCompile("^[a-f0-9]{64}$")
+func config(root string)([]game,error){
+ dir:=filepath.Join(root,"q2-emuhub");if e:=os.MkdirAll(filepath.Join(dir,"artwork"),0755);e!=nil{return nil,e}
+ defaults,_:=assets.ReadFile("sources.json");p:=filepath.Join(dir,"sources.json")
+ f,e:=os.OpenFile(p,os.O_WRONLY|os.O_CREATE|os.O_EXCL,0644);if e==nil{_,e=f.Write(defaults);f.Close();if e!=nil{return nil,e}}else if !os.IsExist(e){return nil,e}
+ f,e=os.Open(p);if e!=nil{return nil,e};defer f.Close()
+ b,e:=io.ReadAll(io.LimitReader(f,65537));if e!=nil||len(b)>65536{return nil,fmt.Errorf("invalid source file")}
+ var gs []game;if e=json.Unmarshal(b,&gs);e!=nil{return nil,e};if len(gs)==0||len(gs)>32{return nil,fmt.Errorf("invalid entry count")}
+ seen:=map[string]bool{};for _,g:=range gs{if !idRE.MatchString(g.ID)||g.ID=="emuhub"||seen[g.ID]||len(g.Name)==0||len(g.Name)>80||g.Repo!=""&&!repoRE.MatchString(g.Repo)||!partRE.MatchString(g.Icon)||!strings.HasSuffix(g.Icon,".png"){return nil,fmt.Errorf("invalid source %q",g.ID)};seen[g.ID]=true};return gs,nil
 }
-
-var safeID = regexp.MustCompile("^[a-z0-9][a-z0-9-]{0,39}$")
-var safeRepo = regexp.MustCompile("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
-var safePart = regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
-var digestRE = regexp.MustCompile("^[a-f0-9]{64}$")
-
-func loadCatalog() ([]game,error) {
- var games []game
- if err := json.Unmarshal(catalogJSON,&games); err != nil { return nil,err }
- seen := map[string]bool{}
- for _,g := range games {
-  if !safeID.MatchString(g.ID) || !safeRepo.MatchString(g.Repo) || g.Title=="" || seen[g.ID] { return nil,fmt.Errorf("invalid catalog entry %q",g.ID) }
-  seen[g.ID]=true
-  if g.Tag!="" && (!safePart.MatchString(g.Tag)||!safePart.MatchString(g.Asset)||!strings.HasSuffix(g.Asset,".zip")||!digestRE.MatchString(g.SHA256)) {return nil,fmt.Errorf("invalid release: %s",g.ID)}
-  for _,n:=range g.Needs {if !safeID.MatchString(n){return nil,fmt.Errorf("invalid dependency")}}
- }
- return games,nil
+func installed(root string,g game)bool{for _,n:=range []string{"q2app","q2-"+g.ID}{s,e:=os.Stat(filepath.Join(root,"."+g.ID,n));if e!=nil||!s.Mode().IsRegular(){return false}};return true}
+func launch(root string,g game)error{dir:=filepath.Join(root,"."+g.ID);p:=filepath.Join(dir,"q2-"+g.ID);if !installed(root,g){return fmt.Errorf("not installed")};cmd:=exec.Command(p);cmd.Dir=dir;cmd.Stdout=os.Stdout;cmd.Stderr=os.Stderr;return cmd.Run()}
+func discover(ctx context.Context,c *http.Client,g game)(game,error){
+ if g.Repo==""{return g,fmt.Errorf("source not configured")}
+ req,e:=http.NewRequestWithContext(ctx,"GET","https://api.github.com/repos/"+g.Repo+"/releases",nil);if e!=nil{return g,e};req.Header.Set("User-Agent","q2-emuhub");res,e:=c.Do(req);if e!=nil{return g,e};defer res.Body.Close();if res.StatusCode!=200{return g,fmt.Errorf("GitHub status %d",res.StatusCode)}
+ var releases []struct{Tag string `json:"tag_name"`;Draft bool;Assets []struct{Name,Digest string}}
+ if e=json.NewDecoder(io.LimitReader(res.Body,2<<20)).Decode(&releases);e!=nil{return g,e}
+ for _,rel:=range releases{if rel.Draft||!partRE.MatchString(rel.Tag){continue};for _,a:=range rel.Assets{if a.Name!="q2-"+g.ID+".zip"&&a.Name!=g.ID+".zip"{continue};d:=strings.TrimPrefix(a.Digest,"sha256:");if !digestRE.MatchString(d){continue};g.Tag,g.Asset,g.SHA256=rel.Tag,a.Name,d;return g,nil}}
+ return g,fmt.Errorf("no compatible ZIP with SHA256")
 }
-
-type app struct {
- root, state string
- games []game
- ctx context.Context
- client *http.Client
- mu sync.Mutex
- active string
- result map[string]string
- pct int
- wg sync.WaitGroup
-}
-
-func (a *app) installed(g game) bool {
- for _,name:=range []string{"q2app","q2-"+g.ID} {
-  s,e:=os.Stat(filepath.Join(a.root,"."+g.ID,name));if e!=nil||!s.Mode().IsRegular(){return false}
- }
- return true
-}
-
-func (a *app) status(g game) string {
- if a.active==g.ID {return fmt.Sprintf("Downloading / installing %d%%",a.pct)}
- if a.installed(g){return "Installed"}
- if g.Tag=="" {return "In development"}
- if a.result[g.ID]!="" {return a.result[g.ID]}
- return "Available - "+g.Tag
-}
-
-func (a *app) start(g game) string {
- if a.active!="" {return "Another download is running"}
- if g.Tag=="" {return "No published game package"}
- if a.installed(g) {return "Already installed; use firmware App Store to update"}
- if _,e:=os.Lstat(filepath.Join(a.root,"."+g.ID));!os.IsNotExist(e){return "Existing folder; back it up before installing"}
- for _,n:=range g.Needs {if _,e:=os.Stat(filepath.Join(a.root,"."+n,"q2-"+n));e!=nil{return "Install "+n+" from the Q2 App Store first"}}
- if e:=os.WriteFile(a.state,[]byte("hold=1\n"),0600);e!=nil{return "Cannot keep device awake"}
- a.active=g.ID;a.pct=0;delete(a.result,g.ID)
- a.wg.Add(1)
- go func(){
-  defer a.wg.Done()
-  err:=install(a.ctx,a.client,a.root,g,func(p int){a.mu.Lock();a.pct=p;a.mu.Unlock()})
-  a.mu.Lock();defer a.mu.Unlock()
-  if err!=nil {log.Printf("install %s: %v",g.ID,err);a.result[g.ID]="Failed - retry"} else {a.result[g.ID]="Installed"}
-  a.active=""
-  _=os.Remove(a.state)
- }()
- return "Download started"
-}
-
-func esc(s string) string {return strings.NewReplacer("%","%25","\t","%09","\n","%0A","\r","%0D").Replace(s)}
-func row(kind,uri,title,subtitle,context string) string {return strings.Join([]string{esc(kind),esc(uri),esc(title),esc(subtitle),esc(context),""},"\t")+"\n"}
-func info(title,sub string) string{return row("info","",title,sub,"")}
-
-func (a *app) reply(id,op,arg string) string {
- a.mu.Lock();defer a.mu.Unlock()
- status,msg,body:="ok","",""
- switch op {
- case "menu":
-  msg="refresh"
-  for _,g:=range a.games {body+=row("list","game",g.Title,a.status(g),g.ID)}
-  body+=row("list","about","About","Install original game assets separately","")
- case "about":
-  body+=info("Native Q2 game ports","No original iPod games are bundled.")
-  body+=info("After installation","Copy your own IPG to the game folder.")
-  body+=info("Library > Games","Return to Library to play.")
-  body+=info("Updates","Use the firmware App Store or back up your files.")
- case "game","install":
-  var found *game
-  for i:=range a.games {if a.games[i].ID==arg{found=&a.games[i];break}}
-  if found==nil {status,msg="error","Unknown game";break}
-  g:=*found
-  if op=="install"{msg=a.start(g);break}
-  msg="refresh"
-  body+=info(g.Title,g.Note)
-  body+=info("Status",a.status(g))
-  if g.Tag!="" {body+=info("GitHub release",g.Repo+" / "+g.Tag)}
-  if g.IPG!="" {body+=info("Original assets needed",g.IPG);body+=info("Copy IPG to","."+g.ID+"/ on SD card")}
-  for _,n:=range g.Needs{body+=info("Dependency",n+" - firmware App Store")}
-  if g.Tag!=""&&!a.installed(g)&&a.active=="" {body+=row("action","install","Download and install",g.Tag,g.ID)}
-  if a.installed(g){body+=info("Open Library > Games","Exit this catalog first")}
- default:
-  status,msg="error","Unknown request"
- }
- return "Q2SPOT/1\n"+esc(id)+"\t"+status+"\t"+esc(msg)+"\t\n"+body
-}
-
-func (a *app) serve(c net.Conn) {
- defer c.Close()
- _=c.SetDeadline(time.Now().Add(3*time.Second))
- r:=bufio.NewReader(io.LimitReader(c,8192))
- header,e:=r.ReadString('\n');if e!=nil||header!="Q2SPOT/1\n"{return}
- line,e:=r.ReadString('\n');if e!=nil{return}
- fields:=strings.Split(strings.TrimSuffix(line,"\n"),"\t")
- if len(fields)<2||len(fields)>3||len(fields[0])>20{return}
- for _,ch:=range fields[0]{if ch<'0'||ch>'9'{return}}
- if fields[0]==""{return}
- arg:="";if len(fields)==3{arg=fields[2]}
- // All supported operation names and IDs are unescaped ASCII tokens.
- _,_=io.WriteString(c,a.reply(fields[0],fields[1],arg))
-}
-
-func main(){
- games,e:=loadCatalog();if e!=nil{log.Fatal(e)}
- root:=os.Getenv("Q2_CARD");if root==""{root="/mnt/mmc"}
- ctx,cancel:=signal.NotifyContext(context.Background(),syscall.SIGTERM,syscall.SIGINT);defer cancel()
- client,e:=newClient();if e!=nil{log.Fatal(e)}
- a:=&app{root:root,state:"/tmp/q2-ipodgames.state",games:games,ctx:ctx,client:client,result:map[string]string{}}
- socket:="/tmp/q2-ipodgames.browse.sock"
- _=os.Remove(socket)
- l,e:=net.Listen("unix",socket);if e!=nil{log.Fatal(e)}
- defer l.Close();defer os.Remove(socket);defer os.Remove(a.state)
- a.wg.Add(1)
- go func(){defer a.wg.Done();a.loadIcons()}()
- go func(){<-ctx.Done();l.Close()}()
- for {c,e:=l.Accept();if e!=nil{break};a.serve(c)}
- cancel();a.wg.Wait()
-}
+func sprite(root string,g game)image.Image{for _,p:=range []string{filepath.Join(root,"q2-emuhub","artwork",g.Icon),"assets/sprites/"+g.Icon,"assets/sprites/"+g.ID+".png"}{var f io.ReadCloser;var e error;if strings.HasPrefix(p,"assets/"){f,e=assets.Open(p)}else{f,e=os.Open(p)};if e!=nil{continue};b,e:=io.ReadAll(io.LimitReader(f,512<<10));f.Close();if e!=nil{continue};cfg,_,e:=image.DecodeConfig(strings.NewReader(string(b)));if e!=nil||cfg.Width>512||cfg.Height>512||cfg.Width<1||cfg.Height<1{continue};im,_,e:=image.Decode(strings.NewReader(string(b)));if e==nil{return im}};return image.NewRGBA(image.Rect(0,0,1,1))}
+func paint(dst *image.RGBA,im image.Image,x,y,w,h int){b:=im.Bounds();if b.Dx()*h>b.Dy()*w{h=w*b.Dy()/b.Dx()}else{w=h*b.Dx()/b.Dy()};if w<1||h<1{return};for j:=0;j<h;j++{for i:=0;i<w;i++{c:=im.At(b.Min.X+i*b.Dx()/w,b.Min.Y+j*b.Dy()/h);draw.Draw(dst,image.Rect(x+i,y+j,x+i+1,y+j+1),image.NewUniform(c),image.Point{},draw.Over)}}}
+func frame(root string,gs []game,idx,offset int)*image.RGBA{im:=image.NewRGBA(image.Rect(0,0,320,375));draw.Draw(im,im.Bounds(),image.NewUniform(color.RGBA{23,25,34,255}),image.Point{},draw.Src);for d:=-1;d<=1;d++{j:=(idx+d+len(gs))%len(gs);paint(im,sprite(root,gs[j]),60+d*240+offset,90,200,180)};for j:=range gs{c:=color.RGBA{85,90,105,255};if j==idx{c=color.RGBA{230,235,245,255}};draw.Draw(im,image.Rect(160-len(gs)*7+j*14,310,168-len(gs)*7+j*14,318),image.NewUniform(c),image.Point{},draw.Src)};return im}
+func main(){root:=os.Getenv("Q2_CARD");if root==""{root="/mnt/mmc"};gs,e:=config(root);if e!=nil{log.Fatal(e)};if e=runUI(root,gs);e!=nil{log.Fatal(e)}}
+func selectApp(root string,g game)error{if installed(root,g){return launch(root,g)};c,e:=newClient();if e!=nil{return e};ctx,cancel:=context.WithTimeout(context.Background(),5*time.Minute);defer cancel();g,e=discover(ctx,c,g);if e!=nil{return e};return install(ctx,c,root,g,func(p int){log.Printf("download %d%%",p)})}

@@ -17,12 +17,12 @@ import (
  "time"
 )
 
-const maxZip int64=32<<20
-const maxExpanded uint64=64<<20
+const maxZip int64=128<<20
+const maxExpanded uint64=256<<20
 
 func newClient() (*http.Client,error){
  roots,_:=x509.SystemCertPool();if roots==nil{roots=x509.NewCertPool()}
- for _,p:=range []string{"/etc/scrobble-ca.pem","/tmp/q2-ipodgames.ca.pem"}{
+ for _,p:=range []string{"/etc/scrobble-ca.pem","/tmp/q2-emuhub.ca.pem"}{
   if b,e:=os.ReadFile(p);e==nil{roots.AppendCertsFromPEM(b)}
  }
  return &http.Client{Timeout:3*time.Minute,Transport:&http.Transport{TLSClientConfig:&tls.Config{RootCAs:roots,MinVersion:tls.VersionTLS12}},CheckRedirect:func(r *http.Request,via []*http.Request)error{
@@ -34,9 +34,9 @@ func newClient() (*http.Client,error){
 }
 
 func install(ctx context.Context,client *http.Client,root string,g game,progress func(int)) error{
- work,e:=os.MkdirTemp(root,".ipodgames-stage-");if e!=nil{return e};defer os.RemoveAll(work)
+ work,e:=os.MkdirTemp(root,".emuhub-stage-");if e!=nil{return e};defer os.RemoveAll(work)
  req,e:=http.NewRequestWithContext(ctx,"GET","https://github.com/"+g.Repo+"/releases/download/"+g.Tag+"/"+g.Asset,nil);if e!=nil{return e}
- req.Header.Set("User-Agent","q2-ipodgames/0.1")
+ req.Header.Set("User-Agent","q2-emuhub/0.1")
  resp,e:=client.Do(req);if e!=nil{return e};defer resp.Body.Close()
  if resp.StatusCode!=200||resp.ContentLength>maxZip{return fmt.Errorf("download status/size: %d",resp.StatusCode)}
  zipPath:=filepath.Join(work,"download.zip")
@@ -67,7 +67,7 @@ func extract(ctx context.Context,z *zip.Reader,work,id string)error{
  for _,f:=range z.File{
   if e:=ctx.Err();e!=nil{return e}
   name:=strings.TrimSuffix(f.Name,"/")
-  if name==""||strings.ContainsAny(name,"\\:\x00")||path.Clean(name)!=name||strings.HasPrefix(name,"/")||!(name==prefix||strings.HasPrefix(name,prefix+"/")){return fmt.Errorf("invalid archive path %q",name)}
+  if strings.HasPrefix(name,"Source/")||name=="Source"{continue};if name==""||strings.ContainsAny(name,"\\:\x00")||path.Clean(name)!=name||strings.HasPrefix(name,"/")||!(name==prefix||strings.HasPrefix(name,prefix+"/")){return fmt.Errorf("invalid archive path %q",name)}
   key:=strings.ToLower(name);if seen[key]{return fmt.Errorf("duplicate archive path")};seen[key]=true
   mode:=f.Mode()
   if !mode.IsRegular()&&!mode.IsDir(){return fmt.Errorf("unsupported archive file type")}

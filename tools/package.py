@@ -8,7 +8,7 @@ import zlib
 
 stage = pathlib.Path(sys.argv[1])
 out = pathlib.Path(sys.argv[2])
-binary = stage / "q2-ipodgames"
+binary = stage / "q2-emuhub"
 data = bytearray(binary.read_bytes())
 assert data[:7] == b"\x7fELF\x01\x01\x01" and struct.unpack_from("<H", data, 18)[0] == 8
 flags = struct.unpack_from("<I", data, 36)[0]
@@ -40,9 +40,9 @@ def icon(n, pane=False):
 for name, n, pane in [("icon.png",52,False),("icon-40.png",40,False),("pane.png",96,True)]:
     (stage/name).write_bytes(icon(n,pane))
 with zipfile.ZipFile(out,"w",zipfile.ZIP_DEFLATED) as z:
-    for name in ["q2app","run","q2-ipodgames","cacert.pem","icon.png","icon-40.png","pane.png"]:
-        info=zipfile.ZipInfo(".ipodgames/"+name,(2026,1,1,0,0,0))
+    for name in ["q2app","q2-emuhub","cacert.pem","icon.png","icon-40.png","pane.png"]:
+        info=zipfile.ZipInfo(".emuhub/"+name,(2026,1,1,0,0,0))
         info.compress_type=zipfile.ZIP_DEFLATED
-        info.external_attr=(0o100000 | (0o755 if name in ("run","q2-ipodgames") else 0o644))<<16
+        info.external_attr=(0o100000 | (0o755 if name in ("q2-emuhub",) else 0o644))<<16
         z.writestr(info,(stage/name).read_bytes())
 print(out)

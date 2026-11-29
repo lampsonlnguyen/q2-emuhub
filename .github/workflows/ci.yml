@@ -1,4 +1,4 @@
-name: Q2 iPod Games CI
+name: Q2 Emu Hub CI
 on:
   push:
   pull_request:
@@ -15,10 +15,10 @@ jobs:
           go-version-file: go.mod
       - run: go vet ./...
       - run: go test -race ./...
-      - run: sh -n card/run build.sh
+      - run: sh -n build.sh
       - run: sh build.sh
-      - run: python3 -m zipfile -t dist/q2-ipodgames.zip
+      - run: python3 -m zipfile -t dist/q2-emuhub.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: q2-ipodgames
-          path: dist/q2-ipodgames.zip
+          name: q2-emuhub
+          path: dist/q2-emuhub.zip

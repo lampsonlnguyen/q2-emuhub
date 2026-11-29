@@ -1,0 +1,26 @@
+[
+  {
+    "id": "boy",
+    "name": "Pocket Boy",
+    "source": "SlayTheEarth/q2-boy",
+    "icon": "boy.png"
+  },
+  {
+    "id": "n64",
+    "name": "N64",
+    "source": "lampsonlnguyen/q2-n64",
+    "icon": "n64.png"
+  },
+  {
+    "id": "pico8",
+    "name": "PICO-8",
+    "source": "lampsonlnguyen/q2-pico8",
+    "icon": "pico8.png"
+  },
+  {
+    "id": "ps1",
+    "name": "PlayStation 1",
+    "source": "",
+    "icon": "ps1.png"
+  }
+]
