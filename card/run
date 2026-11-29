@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+pid=/tmp/q2-ipodgames
+if [ "$#" -eq 0 ]; then
+    [ ! -f "$pid" ] || ! kill -0 "$(cat "$pid")" 2>/dev/null || exit 0
+    dir=$(cd "$(dirname "$0")" && pwd)
+    cp "$dir/q2-ipodgames" /tmp/q2-ipodgames.bin
+    chmod 755 /tmp/q2-ipodgames.bin
+    cp "$dir/cacert.pem" /tmp/q2-ipodgames.ca.pem
+    cp "$0" /tmp/q2-ipodgames.run
+    cd /tmp
+    exec /bin/sh /tmp/q2-ipodgames.run --loop
+fi
+(
+    child=
+    cleanup() {
+        if [ -n "$child" ]; then kill -TERM "$child" 2>/dev/null || :; wait "$child" || :; fi
+        rm -f "$pid" /tmp/q2-ipodgames.bin /tmp/q2-ipodgames.run /tmp/q2-ipodgames.ca.pem /tmp/q2-ipodgames.state /tmp/q2-ipodgames.browse.sock
+    }
+    trap 'cleanup; exit 0' TERM INT
+    GOMEMLIMIT=24MiB /tmp/q2-ipodgames.bin &
+    child=$!
+    wait "$child" || :
+    child=
+    cleanup
+) </dev/null >>/tmp/q2-ipodgames.log 2>&1 &
+echo $! > "$pid"
