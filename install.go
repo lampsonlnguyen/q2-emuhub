@@ -28,7 +28,7 @@ func newClient() (*http.Client,error){
  return &http.Client{Timeout:3*time.Minute,Transport:&http.Transport{TLSClientConfig:&tls.Config{RootCAs:roots,MinVersion:tls.VersionTLS12}},CheckRedirect:func(r *http.Request,via []*http.Request)error{
   if len(via)>5||r.URL.Scheme!="https"{return fmt.Errorf("unsafe redirect")}
   host:=r.URL.Hostname()
-  if host!="github.com"&&host!="release-assets.githubusercontent.com"&&host!="objects.githubusercontent.com"&&host!="github-releases.githubusercontent.com"{return fmt.Errorf("unexpected download host")}
+  if host!="raw.githubusercontent.com"&&host!="github.com"&&host!="release-assets.githubusercontent.com"&&host!="objects.githubusercontent.com"&&host!="github-releases.githubusercontent.com"{return fmt.Errorf("unexpected download host")}
   return nil
  }},nil
 }

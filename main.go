@@ -155,6 +155,8 @@ func main(){
  _=os.Remove(socket)
  l,e:=net.Listen("unix",socket);if e!=nil{log.Fatal(e)}
  defer l.Close();defer os.Remove(socket);defer os.Remove(a.state)
+ a.wg.Add(1)
+ go func(){defer a.wg.Done();a.loadIcons()}()
  go func(){<-ctx.Done();l.Close()}()
  for {c,e:=l.Accept();if e!=nil{break};a.serve(c)}
  cancel();a.wg.Wait()

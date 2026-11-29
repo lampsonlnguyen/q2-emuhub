@@ -66,3 +66,7 @@ pane for Q2 Pod 1.9.6. Logs: /tmp/q2-ipodgames.log.
 6. Verify Zuma dependency handling and beta labels.
 
 No physical hardware results are claimed.
+
+## Game artwork
+
+The native catalog uses Q2 Pod's art capability. Each source repository should provide `icon.png` at its root (fallback: `card/icon.png` on the default branch). PNGs up to 512 × 512 and 512 KiB are accepted, converted to 64 × 64 JPEGs, and cached on the card for offline use. Icons load in the background; missing artwork leaves a text row. Cached artwork is refreshed after 24 hours on app startup. Select a game to open its download page, then confirm installation.
