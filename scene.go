@@ -34,12 +34,14 @@ type view struct {
 	idx       int
 	pos       float64 // the shelf's place, in consoles; used when moving
 	moving    bool
-	status    string  // overrides the chosen entry's own
-	progress  int     // a download's percent; -1 none
-	st        status  // the bar's battery and Wi-Fi
-	launch    float64 // 0..1: the chosen console rises, the rest step aside
-	crt       float64 // 0..1: the screen collapsing to a line, then a dot
-	ask       string  // a question's title, with Install and Cancel
+	status    string        // overrides the chosen entry's own
+	progress  int           // a download's percent; -1 none
+	st        status        // the bar's battery and Wi-Fi
+	animate   bool          // the chosen console's GIF plays: the shelf rests, nothing over it
+	animT     time.Duration // and how far into it
+	launch    float64       // 0..1: the chosen console rises, the rest step aside
+	crt       float64       // 0..1: the screen collapsing to a line, then a dot
+	ask       string        // a question's title, with Install and Cancel
 	askSel    int
 	uninstall bool
 	msg       string // a pop-up with a title alone
@@ -182,6 +184,9 @@ func frame(root string, gs []game, v view, t *theme) *image.RGBA {
 		x, pct, lift := place(it.d, v.launch)
 		a := artOf(root, gs[it.j])
 		sp, sh := a.level(nearestLevel(pct))
+		if it.j == v.idx && v.animate && a.animated() {
+			sp, sh = a.frameAt(v.animT), a.shade[chosenLevel]
+		}
 		w, h := sp.Rect.Dx(), sp.Rect.Dy()
 		if x+w/2 < 0 || x-w/2 > viewW {
 			continue

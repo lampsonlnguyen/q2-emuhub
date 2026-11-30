@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"image"
 	"log"
 	"math"
 	"os"
@@ -69,8 +70,10 @@ type hub struct {
 		from float64
 	}
 	minute    int
-	st        status    // the bar's battery and Wi-Fi
-	stAt      time.Time // when it was read
+	st        status      // the bar's battery and Wi-Fi
+	restAt    time.Time   // when the shelf came to rest: the chosen GIF plays from there
+	shown     *image.RGBA // the GIF frame last shown
+	stAt      time.Time   // when it was read
 	confirm   bool
 	uninstall bool
 	playDown  time.Time
@@ -189,6 +192,11 @@ func (h *hub) present(offset int) {
 	if time.Now().Before(h.msgUntil) {
 		v.msg = h.msg
 	}
+	h.shown = nil
+	if h.animating(now) {
+		v.animate, v.animT = true, now.Sub(h.restAt)
+		h.shown = artOf(h.root, h.gs[h.idx]).frameAt(v.animT)
+	}
 	if e := h.scr.present(frame(h.root, h.gs, v, &h.theme)); e != nil {
 		log.Print(e)
 	}
@@ -231,6 +239,15 @@ func (h *hub) tick(now time.Time) {
 		h.msg = ""
 		h.dirty = true
 	}
+	if h.animating(now) {
+		a := artOf(h.root, h.gs[h.idx])
+		if h.shown == nil {
+			h.restAt = now // it has just become ready: from its first frame
+		}
+		if a.frameAt(now.Sub(h.restAt)) != h.shown {
+			h.dirty = true
+		}
+	}
 	if now.Minute() != h.minute { // the clock turns
 		h.dirty = true
 	}
@@ -251,6 +268,13 @@ func (h *hub) tick(now time.Time) {
 	}
 }
 
+// animating: the chosen console's GIF plays now: the shelf rests and nothing
+// covers it (a pop-up's draw is too dear to repeat each frame here).
+func (h *hub) animating(now time.Time) bool {
+	return h.child == nil && h.anim.kind == animNone && !h.drag.on && h.pos == float64(h.target) &&
+		!h.confirm && !now.Before(h.restAt) && !now.Before(h.msgUntil) && artOf(h.root, h.gs[h.idx]).animated()
+}
+
 // stepSpring moves the shelf towards its target, critically damped, unless a
 // finger holds it.
 func (h *hub) stepSpring(now time.Time) {
@@ -266,12 +290,16 @@ func (h *hub) stepSpring(now time.Time) {
 	}
 	if math.Abs(h.pos-t) < 0.004 && math.Abs(h.vel) < 0.03 {
 		h.pos, h.vel = t, 0
+		h.restAt = now
 	}
 	h.dirty = true
 }
 
 // warm makes one console size ahead of need while nothing moves.
 func (h *hub) warm() {
+	if artOf(h.root, h.gs[h.idx]).warm() { // the chosen console's first: its GIF plays sooner
+		return
+	}
 	for _, g := range h.gs {
 		if artOf(h.root, g).warm() {
 			return

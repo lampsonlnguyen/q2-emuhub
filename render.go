@@ -1,44 +1,12 @@
 package main
 
 import (
-	"bytes"
 	"image"
 	"image/color"
 	"image/draw"
 	_ "image/png"
-	"io"
-	"os"
-	"path/filepath"
 	"strings"
 )
-
-func decodeSprite(root string, g game) image.Image {
-	for _, p := range []string{filepath.Join(root, "q2-emuhub", "artwork", g.Icon), "assets/sprites/" + g.Icon, "assets/sprites/" + g.ID + ".png"} {
-		var f io.ReadCloser
-		var e error
-		if strings.HasPrefix(p, "assets/") {
-			f, e = assets.Open(p)
-		} else {
-			f, e = os.Open(p)
-		}
-		if e != nil {
-			continue
-		}
-		b, e := io.ReadAll(io.LimitReader(f, 512<<10))
-		f.Close()
-		if e != nil {
-			continue
-		}
-		cfg, _, e := image.DecodeConfig(bytes.NewReader(b))
-		if e != nil || cfg.Width > 512 || cfg.Height > 512 || cfg.Width < 1 || cfg.Height < 1 {
-			continue
-		}
-		if im, _, e := image.Decode(bytes.NewReader(b)); e == nil {
-			return im
-		}
-	}
-	return nil
-}
 
 func blit(dst, src *image.RGBA, x, y int) {
 	draw.Draw(dst, src.Bounds().Add(image.Pt(x, y)), src, image.Point{}, draw.Over)

@@ -119,7 +119,7 @@ func config(root string) ([]game, error) {
 	seen := map[string]bool{}
 	for _, g := range gs {
 		if !idRE.MatchString(g.ID) || g.ID == hubID || seen[g.ID] || len(g.Name) == 0 || len(g.Name) > 80 ||
-			g.Repo != "" && !repoRE.MatchString(g.Repo) || !partRE.MatchString(g.Icon) || !strings.HasSuffix(g.Icon, ".png") {
+			g.Repo != "" && !repoRE.MatchString(g.Repo) || !partRE.MatchString(g.Icon) || !strings.HasSuffix(g.Icon, ".png") && !strings.HasSuffix(g.Icon, ".gif") {
 			return nil, fmt.Errorf("invalid source %q", g.ID)
 		}
 		seen[g.ID] = true
