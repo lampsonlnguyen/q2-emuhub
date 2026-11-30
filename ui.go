@@ -69,6 +69,8 @@ type hub struct {
 		from float64
 	}
 	minute    int
+	st        status    // the bar's battery and Wi-Fi
+	stAt      time.Time // when it was read
 	confirm   bool
 	uninstall bool
 	playDown  time.Time
@@ -91,7 +93,7 @@ type hub struct {
 
 func newHub(root string, gs []game, scr screen, in *input) *hub {
 	idx := loadSelection(root, gs)
-	return &hub{root: root, gs: gs, scr: scr, in: in, idx: idx, target: idx, pos: float64(idx), theme: parseTheme(os.Getenv("Q2_POPUP")), eat: map[int]bool{}, sig: make(chan os.Signal, 1), probe: make(chan func())}
+	return &hub{root: root, gs: gs, scr: scr, in: in, idx: idx, target: idx, pos: float64(idx), st: readStatus(), stAt: time.Now(), theme: parseTheme(os.Getenv("Q2_POPUP")), eat: map[int]bool{}, sig: make(chan os.Signal, 1), probe: make(chan func())}
 }
 
 func (h *hub) run() error {
@@ -158,7 +160,7 @@ func (h *hub) draw() {
 
 func (h *hub) present(offset int) {
 	now := time.Now()
-	v := view{idx: h.idx, pos: h.pos, moving: h.pos != float64(h.target), progress: -1, now: now}
+	v := view{idx: h.idx, pos: h.pos, moving: h.pos != float64(h.target), progress: -1, now: now, st: h.st}
 	h.dirty, h.minute = false, now.Minute()
 	switch h.anim.kind {
 	case animLaunch:
@@ -172,7 +174,6 @@ func (h *hub) present(offset int) {
 	}
 	switch {
 	case h.job != nil:
-		v.pulse = true
 		v.status = h.job.label
 		if h.job.download {
 			v.status = fmt.Sprintf("%s %d%%", h.job.label, h.job.pct)
@@ -230,8 +231,14 @@ func (h *hub) tick(now time.Time) {
 		h.msg = ""
 		h.dirty = true
 	}
-	if h.job != nil || now.Minute() != h.minute { // the LED breathes; the clock turns
+	if now.Minute() != h.minute { // the clock turns
 		h.dirty = true
+	}
+	if now.Sub(h.stAt) >= statusRead {
+		h.stAt = now
+		if st := readStatus(); st != h.st {
+			h.st, h.dirty = st, true
+		}
 	}
 	if h.dirty {
 		h.draw()

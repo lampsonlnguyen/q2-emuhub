@@ -1,14 +1,13 @@
 package main
 
-// The shelf, after Slot's (slot-cfw.fyi) cartridge shelf, with consoles: a
-// lit wall in the theme's colours, a plank the consoles stand on, the chosen
-// one lifted forward and its neighbours smaller at the edges, the name under
-// the plank, and a bezel along the bottom with an LED, the place and the
-// clock. Launching collapses the screen like a CRT switching over; coming
-// back opens it again.
+// The shelf, after Slot's (slot-cfw.fyi) cartridge shelf, with consoles: Q2
+// Pod's status bar along the top (statusbar.go), a lit wall in the theme's
+// colours, a plank the consoles stand on, the chosen one lifted forward and
+// its neighbours smaller at the edges, and under the plank the name, its
+// state and the page dots. Launching collapses the screen like a CRT
+// switching over; coming back opens it again.
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"math"
@@ -20,10 +19,10 @@ const (
 	plankFront  = 214 // its front edge
 	plankBottom = 228
 	feetY       = 210
-	nameY       = 240
-	statusY     = 265
-	progressY   = 285
-	bezelY      = 296
+	nameY       = 238
+	statusY     = 263
+	dotsY       = 290
+	progressY   = 291
 	spacing     = 150 // centre to neighbour
 	spacingFar  = 105 // and on past it
 	liftPx      = 8   // the chosen console, off the plank
@@ -37,7 +36,7 @@ type view struct {
 	moving    bool
 	status    string  // overrides the chosen entry's own
 	progress  int     // a download's percent; -1 none
-	pulse     bool    // the LED breathes: a job runs
+	st        status  // the bar's battery and Wi-Fi
 	launch    float64 // 0..1: the chosen console rises, the rest step aside
 	crt       float64 // 0..1: the screen collapsing to a line, then a dot
 	ask       string  // a question's title, with Install and Cancel
@@ -111,7 +110,7 @@ func backdrop(t *theme) *image.RGBA {
 		fill(im, image.Rect(0, y, viewW, y+1), mix(front, black, float64(y-plankFront)/float64(plankBottom-plankFront)*0.4))
 	}
 	below := mix(t.box, black, 0.12)
-	for y := plankBottom; y < bezelY; y++ { // the plank's shadow on the wall under it
+	for y := plankBottom; y < viewH; y++ { // the plank's shadow on the wall under it
 		k := float64(y-plankBottom) / 10
 		c := below
 		if k < 1 {
@@ -119,17 +118,6 @@ func backdrop(t *theme) *image.RGBA {
 		}
 		fill(im, image.Rect(0, y, viewW, y+1), c)
 	}
-	// the bezel: Classic's in its title strip's gradient, the others a dark plate
-	for i := 0; bezelY+i < viewH; i++ {
-		c := mix(t.box, black, 0.5)
-		if t.style == styleClassic {
-			c = t.head[i*popRow/(viewH-bezelY)]
-		}
-		fill(im, image.Rect(0, bezelY+i, viewW, bezelY+i+1), c)
-	}
-	fill(im, image.Rect(0, bezelY, viewW, bezelY+1), mix(t.box, t.title, 0.22))
-	notch := mix(im.RGBAAt(viewW/2, viewH-4), black, 0.45)
-	rrect(im, viewW/2-34, bezelY+7, 68, 11, 5.5, []color.RGBA{notch})
 	backdropCache.t, backdropCache.im = *t, im
 	return im
 }
@@ -213,30 +201,16 @@ func frame(root string, gs []game, v view, t *theme) *image.RGBA {
 		x := (viewW - progressW) / 2
 		fill(im, image.Rect(x, progressY, x+progressW, progressY+3), t.frame)
 		fill(im, image.Rect(x, progressY, x+progressW*min(v.progress, 100)/100, progressY+3), t.pick)
-	}
-
-	// the bezel: the LED, the place, the clock
-	ink := t.text
-	if t.style == styleClassic {
-		ink = t.title
-	}
-	led := t.frame
-	if installed(root, cur) {
-		led = t.pick
-	}
-	if v.pulse { // a job: breathing, about once a second
-		ms := v.now.UnixMilli() % 1200
-		k := int(ms)
-		if k > 600 {
-			k = 1200 - k
+	} else { // the page dots, as Q2 Pod's pages have them
+		for j := 0; j < n; j++ {
+			c := t.frame
+			if j == v.idx {
+				c = t.pick
+			}
+			drawDot(im, viewW/2-(n-1)*7+j*14, dotsY, c)
 		}
-		led = mix(t.frame, t.pick, float64(k)/600)
 	}
-	drawLED(im, viewW/2, bezelY+12, led)
-	by := bezelY + (viewH-bezelY-font14.h)/2 + 1
-	font14.draw(im, 12, by, fmt.Sprintf("%d / %d", v.idx+1, n), ink, caps)
-	clock := v.now.Format("15:04")
-	font14.draw(im, viewW-12-font14.width(clock, caps), by, clock, ink, caps)
+	drawStatusBar(im, t, v.st, v.now, "Emu Hub")
 
 	switch {
 	case v.ask != "":
@@ -254,6 +228,20 @@ func frame(root string, gs []game, v view, t *theme) *image.RGBA {
 		collapse(im, v.crt)
 	}
 	return im
+}
+
+// drawDot: a page dot, 7 px across, at (cx, cy).
+func drawDot(im *image.RGBA, cx, cy int, c color.RGBA) {
+	for y := -4; y <= 4; y++ {
+		for x := -4; x <= 4; x++ {
+			switch d := x*x + y*y; {
+			case d <= 9:
+				blendInt(im, cx+x, cy+y, c, 255)
+			case d <= 16:
+				blendInt(im, cx+x, cy+y, c, 255*(16-d)/7)
+			}
+		}
+	}
 }
 
 // drawLED: a 6 px light with a soft glow, at (cx, cy).

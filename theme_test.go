@@ -4,8 +4,11 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // classicValue: a whole classic Q2_POPUP, the strip a grey ramp and the band a blue one.
@@ -52,15 +55,24 @@ func TestTheScreenWearsTheTheme(t *testing.T) {
 		"minimal 000000 4a4a4a ffffff 8e8e93 ffffff ffffff"} {
 		th := parseTheme(v)
 		im := frame(r, gs, view{idx: 1, progress: -1}, &th)
-		bezel := mix(th.box, rgb(0), 0.5)
+		// Q2 Pod's status bar: Classic's gloss over its line, else black on a dark theme
+		bar := rgb(0)
 		if th.style == styleClassic {
-			bezel = th.head[4*popRow/(viewH-bezelY)]
+			bar = th.head[3*popRow/(barClassic-1)]
+			if c := at(im, 30, barClassic-1); c != th.frame {
+				t.Errorf("classic: the bar's line %v", c)
+			}
 		}
-		if c := at(im, 160, bezelY+4); c != bezel {
-			t.Errorf("%s: bezel %v, want %v", v[:7], c, bezel)
+		if c := at(im, 30, 3); c != bar {
+			t.Errorf("%s: bar %v, want %v", v[:7], c, bar)
 		}
-		if c := at(im, viewW/2, bezelY+12); c != th.frame { // N64 isn't installed: the LED is out
-			t.Errorf("%s: LED %v", v[:7], c)
+		// the page dots: the chosen one in the accent, the others the frame
+		n := len(gs)
+		if c := at(im, viewW/2-(n-1)*7+1*14, dotsY); c != th.pick {
+			t.Errorf("%s: chosen dot %v", v[:7], c)
+		}
+		if c := at(im, viewW/2-(n-1)*7+3*14, dotsY); c != th.frame {
+			t.Errorf("%s: other dot %v", v[:7], c)
 		}
 		// the question: its chosen row as the theme marks it
 		q := frame(r, gs, view{idx: 1, progress: -1, ask: "Install N64?", askSel: 1}, &th)
@@ -136,12 +148,28 @@ func TestTheShelfGlidesAndAFingerDragsIt(t *testing.T) {
 	r.wait("settled on the nearest", func() bool { p, tg, i := state(); return tg == 2 && i == 2 && p == 2 })
 }
 
-func TestAnInstalledConsolesLEDIsLit(t *testing.T) {
-	r := t.TempDir()
-	gs, _ := config(r)
-	installFake(r, gs[1].ID, "game=1\n")
+func TestTheBarReadsTheBatteryAndWifi(t *testing.T) {
+	d := t.TempDir()
+	powerDir, wirelessFile = d, filepath.Join(d, "wireless")
+	defer func() { powerDir, wirelessFile = "/sys/class/power_supply/battery", "/proc/net/wireless" }()
+	if s := readStatus(); s.battery != -1 || s.wifi != -1 {
+		t.Fatalf("nothing to read: %+v", s)
+	}
+	os.WriteFile(filepath.Join(d, "capacity"), []byte("12\n"), 0644)
+	os.WriteFile(filepath.Join(d, "status"), []byte("Charging\n"), 0644)
+	os.WriteFile(wirelessFile, []byte("Inter-| sta-|   Quality        |   Discarded packets\n face | tus | link level noise |  nwid  crypt\n wlan0: 0000   54.  -56.  -256        0      0\n"), 0644)
+	s := readStatus()
+	if s.battery != 12 || !s.charging || s.wifi != 3 {
+		t.Fatalf("%+v", s)
+	}
 	th := fallbackTheme
-	if c := at(frame(r, gs, view{idx: 1, progress: -1}, &th), viewW/2, bezelY+12); c != th.pick {
-		t.Fatalf("LED %v", c)
+	im := image.NewRGBA(image.Rect(0, 0, viewW, viewH))
+	drawStatusBar(im, &th, s, time.Date(2026, 11, 30, 2, 9, 0, 0, time.UTC), "Emu Hub")
+	bx := viewW - barInset - 25
+	if c := at(im, bx+3, barModern/2); c != battCharge { // charging: green, though low
+		t.Fatalf("battery fill %v", c)
+	}
+	if clockText(time.Date(2026, 11, 30, 14, 9, 0, 0, time.UTC), false) != "2:09 PM" {
+		t.Fatal("clock")
 	}
 }
