@@ -41,10 +41,11 @@ type view struct {
 	animT    time.Duration // and how far into it
 	launch   float64       // 0..1: the chosen console rises, the rest step aside
 	crt      float64       // 0..1: the screen collapsing to a line, then a dot
-	ask      string        // a question's title, with Install and Cancel
-	askSel   int
-	askYes   string // the question's first row: Install, Update, Uninstall
-	msg      string // a pop-up with a title alone
+	ask      string        // a pop-up's title: the menu, or a question
+	rows     []string      // its rows
+	askSel   int           // its chosen row
+	menuDot  bool          // the menu button marks an update
+	msg      string        // a pop-up with a title alone
 	now      time.Time
 }
 
@@ -57,8 +58,6 @@ func statusOf(root string, g game) string {
 	}
 	return "Not installed"
 }
-
-var askRows = []string{"Install", "Cancel"}
 
 // --- the backdrop: made once per theme ---
 
@@ -246,15 +245,12 @@ func frame(root string, gs []game, v view, t *theme) *image.RGBA {
 		}
 	}
 	drawStatusBar(im, t, v.st, v.now, "Emu Hub")
+	drawMenuButton(im, t, v.menuDot)
 
 	switch {
 	case v.ask != "":
 		dim(im, 0.55)
-		rows := askRows
-		if v.askYes != "" {
-			rows = []string{v.askYes, "Cancel"}
-		}
-		popup(im, t, v.ask, rows, v.askSel)
+		popup(im, t, v.ask, v.rows, v.askSel)
 	case v.msg != "":
 		dim(im, 0.35)
 		popup(im, t, v.msg, nil, -1)
@@ -333,5 +329,46 @@ func collapse(im *image.RGBA, c float64) {
 	}
 	if k > 0 { // the dot's glow
 		drawLED(im, viewW/2, mid, mix(white, rgb(0xbfd8ff), 0.3))
+	}
+}
+
+// The menu button, under the status bar at the right, as Q2 Pod's Now
+// Playing has its More: three dots in a soft disc, and the accent's dot on it
+// when the chosen console has an update.
+const menuR = 15
+
+func menuCentre(t *theme) (int, int) { return viewW - 30, barHeight(t) + 21 }
+
+// menuHit: a touch at (x, y) is on the menu button (a finger's room round it).
+func menuHit(t *theme, x, y int) bool {
+	cx, cy := menuCentre(t)
+	return (x-cx)*(x-cx)+(y-cy)*(y-cy) <= 26*26
+}
+
+func drawMenuButton(im *image.RGBA, t *theme, dot bool) {
+	cx, cy := menuCentre(t)
+	disc(im, cx, cy, menuR, mix(t.box, t.title, 0.16))
+	for _, dx := range []int{-6, 0, 6} {
+		disc(im, cx+dx, cy, 2, t.title)
+	}
+	if dot {
+		disc(im, cx+11, cy-11, 6, t.box)
+		disc(im, cx+11, cy-11, 4, t.pick)
+	}
+}
+
+// disc: a filled circle of radius r at (cx, cy), its edge softened, with integers.
+func disc(im *image.RGBA, cx, cy, r int, c color.RGBA) {
+	for y := -r - 1; y <= r+1; y++ {
+		for x := -r - 1; x <= r+1; x++ {
+			d := x*x + y*y
+			switch {
+			case d <= (r-1)*(r-1):
+				blendInt(im, cx+x, cy+y, c, 255)
+			case d <= (r+1)*(r+1):
+				// across the 2 px rim, d runs (r-1)^2..(r+1)^2: 4r wide
+				blendInt(im, cx+x, cy+y, c, 255*((r+1)*(r+1)-d)/(4*r))
+			}
+		}
 	}
 }

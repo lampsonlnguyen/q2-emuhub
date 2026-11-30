@@ -75,7 +75,7 @@ func TestTheScreenWearsTheTheme(t *testing.T) {
 			t.Errorf("%s: other dot %v", v[:7], c)
 		}
 		// the question: its chosen row as the theme marks it
-		q := frame(r, gs, view{idx: 1, progress: -1, ask: "Install N64?", askSel: 1}, &th)
+		q := frame(r, gs, view{idx: 1, progress: -1, ask: "Install N64?", rows: []string{"Install", "Cancel"}, askSel: 1}, &th)
 		h := popH(&th, 2)
 		y, x := (viewH-h)/2, (viewW-popW)/2
 		row := y + popTop(&th) + popRow
@@ -96,7 +96,7 @@ func TestTheScreenWearsTheTheme(t *testing.T) {
 				t.Errorf("minimal dot %v", c)
 			}
 		}
-		if askRowAt(&th, viewW/2, row+5) != 1 || askRowAt(&th, 5, row+5) != -1 {
+		if rowAt(&th, 2, viewW/2, row+5) != 1 || rowAt(&th, 2, 5, row+5) != -1 {
 			t.Errorf("%s: touch rows", v[:7])
 		}
 	}

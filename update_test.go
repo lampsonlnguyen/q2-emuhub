@@ -7,10 +7,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -124,65 +126,96 @@ func TestTheProgramGoesInLast(t *testing.T) {
 	}
 }
 
-func TestAnUpdateCheckAsksAboutTheNewerRelease(t *testing.T) {
-	r := newRig(t, nil)
-	asking := func() (kind int, open bool, sel int, tag string) {
-		r.get(func(h *hub) { kind, open, sel, tag = h.askKind, h.confirm, h.askSel, h.pending.Tag })
-		return
-	}
+func (r *rig) sheet() (title string, rows []string, sel int) {
 	r.get(func(h *hub) {
-		g := h.gs[h.idx]
-		g.Tag = "v9.9"
-		h.jobEnded(jobResult{offer: &g})
+		if h.sheet != nil {
+			title, rows, sel = h.sheet.title, append([]string(nil), h.sheet.rows...), h.sheet.sel
+		}
 	})
-	if kind, open, sel, tag := asking(); !open || kind != askUpdate || sel != 0 || tag != "v9.9" {
-		t.Fatalf("question: open %v kind %d sel %d tag %q", open, kind, sel, tag)
-	}
-	r.send("k u 170") // Return: no update
-	r.wait("the question withdrawn", func() bool { _, open, _, _ := asking(); return !open })
-	time.Sleep(50 * time.Millisecond)
-	if _, ok := r.ended(); ok {
-		t.Fatal("Return left the hub instead of the question")
-	}
+	return
 }
 
-// Holding Play/Pause: the firmware repeats its key-down while it is held. The
-// question opens at the hold's time, still held, and the release does nothing.
-func TestHoldingPlayAsksToUninstallWhileHeld(t *testing.T) {
-	r := newRig(t, func(root string) []game { return []game{installFake(root, "held", "name=Held\ngame=1\n")} })
-	asking := func() (open bool, kind, sel int, job bool) {
-		r.get(func(h *hub) { open, kind, sel, job = h.confirm, h.askKind, h.askSel, h.job != nil })
-		return
+func (r *rig) tapMenu() {
+	x, y := menuCentre(&fallbackTheme)
+	r.send(fmt.Sprintf("t d %d %d", x, y))
+	r.send(fmt.Sprintf("t u %d %d", x, y))
+}
+
+func TestTheMenuButtonUninstallsAfterAsking(t *testing.T) {
+	r := newRig(t, func(root string) []game { return []game{installFake(root, "menu", "name=Menu\ngame=1\n")} })
+	r.tapMenu()
+	r.wait("the menu", func() bool { title, _, _ := r.sheet(); return title == "menu" })
+	if _, rows, sel := r.sheet(); strings.Join(rows, ",") != "Uninstall,Cancel" || sel != 0 {
+		t.Fatalf("rows %v sel %d", rows, sel)
 	}
+	r.send("k u 218") // Uninstall: asks first, Cancel chosen
+	r.wait("the question", func() bool { title, _, _ := r.sheet(); return title == "Uninstall menu?" })
+	if _, rows, sel := r.sheet(); strings.Join(rows, ",") != "Delete app and data,Cancel" || sel != 1 {
+		t.Fatalf("rows %v sel %d", rows, sel)
+	}
+	r.send("k d 222") // up to Delete
+	r.send("k u 218")
+	r.wait("the folder gone", func() bool { _, e := os.Stat(filepath.Join(r.root, ".menu")); return os.IsNotExist(e) })
+	r.wait("told", func() bool { var m string; r.get(func(h *hub) { m = h.msg }); return m == "Uninstalled" })
+}
+
+func TestTheMenuOffersAnUpdateTheCheckFound(t *testing.T) {
+	r := newRig(t, func(root string) []game {
+		g := installFake(root, "upd", "name=Upd\ngame=1\n")
+		g.Repo = "o/q2-upd"
+		return []game{g}
+	})
+	r.get(func(h *hub) { // the check's finding, as the loop takes it from h.checks
+		latest := h.gs[0]
+		latest.Tag = "v2.0"
+		h.updates["upd"] = checkResult{id: "upd", latest: &latest, newer: true}
+		h.draw()
+	})
+	r.scr.mu.Lock()
+	im := r.scr.last
+	r.scr.mu.Unlock()
+	cx, cy := menuCentre(&fallbackTheme)
+	if c := im.RGBAAt(cx+11, cy-11); c != fallbackTheme.pick {
+		t.Errorf("no update mark on the menu button: %v", c)
+	}
+	r.tapMenu()
+	r.wait("the menu", func() bool { title, _, _ := r.sheet(); return title == "upd" })
+	if _, rows, _ := r.sheet(); strings.Join(rows, ",") != "Update to v2.0,Uninstall,Cancel" {
+		t.Fatalf("rows %v", rows)
+	}
+	// installed some other way: offered, not marked
+	r.get(func(h *hub) {
+		u := h.updates["upd"]
+		u.newer = false
+		h.updates["upd"] = u
+		h.closeSheet()
+	})
+	r.tapMenu()
+	r.wait("the menu again", func() bool { _, rows, _ := r.sheet(); return len(rows) > 0 && rows[0] == "Get latest: v2.0" })
+}
+
+func TestTheMenuOfAConsoleNotInstalled(t *testing.T) {
+	r := newRig(t, func(string) []game {
+		return []game{{ID: "n64", Name: "N64", Repo: "lampsonlnguyen/q2-n64", Icon: "n64.png"}, {ID: "ps9", Name: "PS9", Icon: "x.png"}}
+	})
+	r.tapMenu()
+	r.wait("the menu", func() bool { _, rows, _ := r.sheet(); return strings.Join(rows, ",") == "Install,Cancel" })
+	r.send("k u 170") // Return closes it
+	r.wait("closed", func() bool { title, _, _ := r.sheet(); return title == "" })
+	r.send("k d 223") // a console with no release: Cancel alone
+	r.tapMenu()
+	r.wait("its menu", func() bool { title, rows, _ := r.sheet(); return title == "PS9" && strings.Join(rows, ",") == "Cancel" })
+}
+
+func TestPlayPauseDoesNothingOnTheShelf(t *testing.T) {
+	r := newRig(t, func(root string) []game { return []game{installFake(root, "quiet", "name=Quiet\ngame=1\n")} })
 	r.send("k d 171")
-	for i := 0; i < 8; i++ { // repeats, as the firmware sends them, about every 100 ms
-		time.Sleep(100 * time.Millisecond)
-		r.send("k d 171")
-	}
-	r.wait("the question, the button still down", func() bool { open, _, _, _ := asking(); return open })
-	if _, kind, sel, _ := asking(); kind != askUninstall || sel != 1 {
-		t.Fatalf("kind %d sel %d: want uninstall with Cancel chosen", kind, sel)
-	}
+	time.Sleep(900 * time.Millisecond) // a long hold
 	r.send("k u 171")
-	time.Sleep(150 * time.Millisecond)
-	if open, kind, _, job := asking(); !open || kind != askUninstall || job {
-		t.Fatalf("the release changed it: open %v kind %d job %v", open, kind, job)
-	}
-}
-
-func TestAShortPlayPressDoesNotUninstall(t *testing.T) {
-	r := newRig(t, func(root string) []game { return []game{installFake(root, "tap", "name=Tap\ngame=1\n")} })
-	r.send("k d 171")
-	time.Sleep(200 * time.Millisecond)
-	r.send("k d 171") // one repeat
 	time.Sleep(100 * time.Millisecond)
-	var kind int
-	var open bool
-	r.get(func(h *hub) {
-		kind, open = h.askKind, h.confirm
-		h.playDown = time.Time{} // leave the release out: it would check GitHub
-	})
-	if open || kind == askUninstall {
-		t.Fatal("a short press asked to uninstall")
+	var open, job bool
+	r.get(func(h *hub) { open, job = h.sheet != nil, h.job != nil })
+	if open || job {
+		t.Fatalf("Play/Pause opened a sheet (%v) or a job (%v)", open, job)
 	}
 }

@@ -37,15 +37,24 @@ const (
 type jobResult struct {
 	msg   string
 	err   error
-	offer *game // an update check's newer release: asked about, not just told
+	fresh string // a console whose install, update or removal is done: its update finding goes
 }
 
-// What a question asks.
-const (
-	askInstall = iota
-	askUninstall
-	askUpdate
-)
+// sheet is a pop-up: a title and rows, each row's action (nil closes it).
+type sheet struct {
+	title string
+	rows  []string
+	acts  []func()
+	sel   int
+}
+
+type row struct {
+	label string
+	act   func()
+}
+
+// autoCheck: the hub looks for updates as it opens; tests turn it off.
+var autoCheck = true
 
 // job is an install or a release check, run off the UI loop.
 type job struct {
@@ -78,25 +87,24 @@ type hub struct {
 		on   bool
 		from float64
 	}
-	minute    int
-	st        status      // the bar's battery and Wi-Fi
-	restAt    time.Time   // when the shelf came to rest: the chosen GIF plays from there
-	shown     *image.RGBA // the GIF frame last shown
-	stAt      time.Time   // when it was read
-	confirm   bool
-	askKind   int       // what the open question asks (confirm): askInstall, askUninstall, askUpdate
-	pending   game      // the release an update question offers
-	playDown  time.Time // Play/Pause's first press, while it is held (its repeats don't move it)
-	playFired bool      // the hold has opened its question: the release does nothing more
-	askSel    int       // the question's chosen row: 0 Install, 1 Cancel
-	job       *job
-	child     *child
-	msg       string
-	msgUntil  time.Time
-	eat       map[int]bool // keys held through an emulator's end: their repeats and release
-	wheel     int
-	touch     struct {
+	minute   int
+	st       status                 // the bar's battery and Wi-Fi
+	restAt   time.Time              // when the shelf came to rest: the chosen GIF plays from there
+	shown    *image.RGBA            // the GIF frame last shown
+	stAt     time.Time              // when it was read
+	sheet    *sheet                 // an open pop-up: the menu, or a question
+	updates  map[string]checkResult // the update check's findings, by console
+	checks   chan checkResult       // the update check's, as each arrives
+	stop     chan struct{}          // closed as the hub ends: the update check stops
+	job      *job
+	child    *child
+	msg      string
+	msgUntil time.Time
+	eat      map[int]bool // keys held through an emulator's end: their repeats and release
+	wheel    int
+	touch    struct {
 		down      bool
+		menu      bool // it began on the menu button
 		x0, x, y0 int
 	}
 	seenAt time.Time
@@ -107,14 +115,19 @@ type hub struct {
 
 func newHub(root string, gs []game, scr screen, in *input) *hub {
 	idx := loadSelection(root, gs)
-	return &hub{root: root, gs: gs, scr: scr, in: in, idx: idx, target: idx, pos: float64(idx), st: readStatus(), stAt: time.Now(), theme: parseTheme(os.Getenv("Q2_POPUP")), eat: map[int]bool{}, sig: make(chan os.Signal, 1), probe: make(chan func())}
+	return &hub{root: root, gs: gs, scr: scr, in: in, idx: idx, target: idx, pos: float64(idx), st: readStatus(), stAt: time.Now(), theme: parseTheme(os.Getenv("Q2_POPUP")), eat: map[int]bool{}, sig: make(chan os.Signal, 1), probe: make(chan func()),
+		updates: map[string]checkResult{}, checks: make(chan checkResult), stop: make(chan struct{})}
 }
 
 func (h *hub) run() error {
 	signal.Notify(h.sig, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
 	defer signal.Stop(h.sig)
 	defer saveSelection(h.root, h.gs[h.idx].ID)
+	defer close(h.stop)
 	h.draw()
+	if autoCheck {
+		go h.checkAll()
+	}
 	ticker := time.NewTicker(frameEvery)
 	defer ticker.Stop()
 	for !h.quit {
@@ -147,6 +160,9 @@ func (h *hub) run() error {
 			h.childEnded(e)
 		case f := <-h.probe:
 			f()
+		case r := <-h.checks:
+			h.updates[r.id] = r
+			h.dirty = true
 		}
 	}
 	h.shutdown()
@@ -193,16 +209,13 @@ func (h *hub) present(offset int) {
 			v.status = fmt.Sprintf("%s %d%%", h.job.label, h.job.pct)
 			v.progress = h.job.pct
 		}
-	case h.confirm:
-		g := h.gs[h.idx]
-		v.askSel = h.askSel
-		switch h.askKind {
-		case askUninstall:
-			v.ask, v.askYes = "Uninstall "+g.Name+"?", "Delete app and data"
-		case askUpdate:
-			v.ask, v.askYes = "Update "+g.Name+"?", "Update to "+h.pending.Tag
-		default:
-			v.ask, v.askYes = "Install "+g.Name+"?", "Install"
+	case h.sheet != nil:
+		v.ask, v.rows, v.askSel = h.sheet.title, h.sheet.rows, h.sheet.sel
+	}
+	if g := h.gs[h.idx]; h.updates[g.ID].newer && installed(h.root, g) {
+		v.menuDot = true
+		if v.status == "" {
+			v.status = "Update available: " + h.updates[g.ID].latest.Tag
 		}
 	}
 	if time.Now().Before(h.msgUntil) {
@@ -267,13 +280,6 @@ func (h *hub) tick(now time.Time) {
 			h.dirty = true
 		}
 	}
-	// Play/Pause held: the uninstall question opens at the hold's time, the button still down
-	if !h.playDown.IsZero() && !h.playFired && now.Sub(h.playDown) >= playHold {
-		h.playFired = true
-		if h.job == nil && !h.confirm && installed(h.root, h.gs[h.idx]) {
-			h.ask(askUninstall, 1) // Cancel first: a deletion is never one press away
-		}
-	}
 	if now.Minute() != h.minute { // the clock turns
 		h.dirty = true
 	}
@@ -298,7 +304,7 @@ func (h *hub) tick(now time.Time) {
 // covers it (a pop-up's draw is too dear to repeat each frame here).
 func (h *hub) animating(now time.Time) bool {
 	return h.child == nil && h.anim.kind == animNone && !h.drag.on && h.pos == float64(h.target) &&
-		!h.confirm && !now.Before(h.restAt) && !now.Before(h.msgUntil) && artOf(h.root, h.gs[h.idx]).animated()
+		h.sheet == nil && !now.Before(h.restAt) && !now.Before(h.msgUntil) && artOf(h.root, h.gs[h.idx]).animated()
 }
 
 // stepSpring moves the shelf towards its target, critically damped, unless a
@@ -354,22 +360,8 @@ func (h *hub) onEvent(ev event) {
 		}
 		return
 	}
-	if ev.kind == 'k' && ev.code == keyPlay { // a press checks for an update; a hold uninstalls
-		if ev.act == 'd' {
-			if h.playDown.IsZero() { // the first press, not the firmware's repeats while held
-				h.playDown, h.playFired = time.Now(), false
-			}
-			return
-		}
-		pressed := !h.playDown.IsZero() && !h.playFired
-		h.playDown, h.playFired = time.Time{}, false
-		if pressed && !h.confirm {
-			h.check()
-		}
-		return
-	}
-	if h.confirm {
-		h.onAsk(ev)
+	if h.sheet != nil {
+		h.onSheet(ev)
 		return
 	}
 	switch ev.kind {
@@ -404,38 +396,33 @@ func (h *hub) onEvent(ev event) {
 	}
 }
 
-// onAsk: the install question, a pop-up of Install and Cancel. The wheel and
-// Previous/Next choose, Centre or a tap on a row picks, Return or a tap
-// outside cancels.
-func (h *hub) onAsk(ev event) {
-	pick := func(sel int) {
-		if sel == 0 {
-			h.choose()
-		} else {
-			h.back()
-		}
+// onSheet: the open pop-up. The wheel and Previous/Next move through its
+// rows, Centre or a tap on a row picks one, Return or a tap outside closes it.
+func (h *hub) onSheet(ev event) {
+	sh := h.sheet
+	step := func(d int) {
+		sh.sel = min(max(sh.sel+d, 0), len(sh.rows)-1)
+		h.draw()
 	}
 	switch ev.kind {
 	case 'k':
 		switch {
-		case ev.act == 'd' && (ev.code == keyPrev || ev.code == keyNext):
-			h.askSel = map[int]int{keyPrev: 0, keyNext: 1}[ev.code]
-			h.draw()
+		case ev.act == 'd' && ev.code == keyPrev:
+			step(-1)
+		case ev.act == 'd' && ev.code == keyNext:
+			step(1)
 		case ev.act == 'u' && ev.code == keyCentre:
-			pick(h.askSel)
+			h.pick(sh.sel)
 		case ev.act == 'u' && ev.code == keyReturn:
-			h.back()
+			h.closeSheet()
 		}
 	case 'w':
 		h.wheel += ev.code
-		if h.wheel >= wheelStep || h.wheel <= -wheelStep {
-			if h.wheel > 0 {
-				h.askSel = 0
-			} else {
-				h.askSel = 1
-			}
-			h.wheel = 0
-			h.draw()
+		for ; h.wheel >= wheelStep; h.wheel -= wheelStep { // anticlockwise: up
+			step(-1)
+		}
+		for ; h.wheel <= -wheelStep; h.wheel += wheelStep {
+			step(1)
 		}
 	case 't':
 		t := &h.touch
@@ -447,13 +434,67 @@ func (h *hub) onAsk(ev event) {
 				return
 			}
 			t.down = false
-			if r := askRowAt(&h.theme, ev.x, ev.y); r >= 0 {
-				pick(r)
+			if r := rowAt(&h.theme, len(sh.rows), ev.x, ev.y); r >= 0 {
+				h.pick(r)
 			} else {
-				h.back()
+				h.closeSheet()
 			}
 		}
 	}
+}
+
+// openSheet shows a pop-up of rows, sel chosen first.
+func (h *hub) openSheet(title string, sel int, rows ...row) {
+	sh := &sheet{title: title, sel: sel}
+	for _, r := range rows {
+		sh.rows, sh.acts = append(sh.rows, r.label), append(sh.acts, r.act)
+	}
+	h.sheet, h.wheel = sh, 0
+	h.draw()
+}
+
+func (h *hub) closeSheet() {
+	h.sheet = nil
+	h.draw()
+}
+
+// pick: row i's action, the sheet closed first (an action may open another).
+func (h *hub) pick(i int) {
+	act := h.sheet.acts[i]
+	h.sheet = nil
+	if act != nil {
+		act()
+	}
+	h.draw()
+}
+
+// openMenu: the menu button's pop-up for the chosen console: its update when a
+// newer release is out, Uninstall, or Install; and Cancel.
+func (h *hub) openMenu() {
+	if h.job != nil || h.anim.kind != animNone {
+		return
+	}
+	g := h.gs[h.idx]
+	var rows []row
+	switch {
+	case installed(h.root, g):
+		if r := h.updates[g.ID]; r.latest != nil {
+			label := "Update to " + r.latest.Tag
+			if !r.newer { // its installed version isn't on record (the App Store's, or by hand)
+				label = "Get latest: " + r.latest.Tag
+			}
+			latest := *r.latest
+			rows = append(rows, row{label, func() { h.updateJob(latest) }})
+		}
+		rows = append(rows, row{"Uninstall", func() {
+			h.openSheet("Uninstall "+g.Name+"?", 1, // Cancel first: a deletion is never one press away
+				row{"Delete app and data", func() { h.uninstallJob(g) }}, row{"Cancel", nil})
+		}})
+	case g.Repo != "":
+		rows = append(rows, row{"Install", func() { h.installJob(g) }})
+	}
+	rows = append(rows, row{"Cancel", nil})
+	h.openSheet(g.Name, 0, rows...)
 }
 
 // onTouch: a finger on the shelf drags it, and it settles on the nearest
@@ -464,13 +505,14 @@ func (h *hub) onTouch(ev event) {
 	switch ev.act {
 	case 'd':
 		t.down, t.x0, t.x, t.y0 = true, ev.x, ev.x, ev.y
+		t.menu = menuHit(&h.theme, ev.x, ev.y)
 	case 'm':
-		if !t.down || h.job != nil {
+		if !t.down || h.job != nil || t.menu {
 			return
 		}
 		t.x = ev.x
 		if !h.drag.on && abs(t.x-t.x0) > dragPx && t.y0 < plankBottom {
-			h.drag.on, h.drag.from, h.confirm = true, h.pos, false
+			h.drag.on, h.drag.from = true, h.pos
 		}
 		if h.drag.on {
 			h.pos, h.vel = h.drag.from-float64(t.x-t.x0)/spacing, 0
@@ -481,6 +523,13 @@ func (h *hub) onTouch(ev event) {
 			return
 		}
 		t.down = false
+		if t.menu { // the menu button: a tap that ends on it opens the menu
+			t.menu = false
+			if menuHit(&h.theme, ev.x, ev.y) {
+				h.openMenu()
+			}
+			return
+		}
 		dx := ev.x - t.x0
 		if h.drag.on {
 			h.drag.on = false
@@ -521,7 +570,7 @@ func (h *hub) moveTo(target int) {
 	if h.job != nil {
 		return
 	}
-	h.confirm, h.askKind = false, askInstall
+	h.sheet = nil
 	n := len(h.gs)
 	h.target = target
 	h.idx = ((target % n) + n) % n
@@ -541,70 +590,81 @@ func (h *hub) back() {
 	switch {
 	case h.job != nil:
 		h.job.cancel()
-	case h.confirm:
-		h.confirm, h.askKind = false, askInstall
-		h.draw()
+	case h.sheet != nil:
+		h.closeSheet()
 	default:
 		h.quit = true
 	}
 }
 
+// choose: Centre on the shelf. An installed emulator starts; one not
+// installed asks to install it.
 func (h *hub) choose() {
 	if h.job != nil {
 		return
 	}
 	g := h.gs[h.idx]
-	if h.confirm && h.askKind == askUpdate {
-		h.confirm, h.askKind = false, askInstall
-		p := h.pending
-		h.startJob("Updating", true, func(ctx context.Context, progress func(int)) jobResult {
-			return updateGame(ctx, h.root, p, progress)
-		})
-		return
-	}
-	if h.confirm && h.askKind == askUninstall {
-		h.confirm, h.askKind = false, askInstall
-		h.startJob("Uninstalling", false, func(ctx context.Context, _ func(int)) jobResult {
-			if e := uninstallGame(ctx, h.root, g); e != nil {
-				return jobResult{msg: "Uninstall failed", err: e}
-			}
-			return jobResult{msg: "Uninstalled"}
-		})
-		return
-	}
 	switch {
 	case installed(h.root, g):
-		h.confirm = false
 		h.anim.kind, h.anim.start, h.anim.g = animLaunch, time.Now(), g
 		askSound(h.root, g)
 		h.pos, h.vel = float64(h.target), 0 // settled under it
 		h.draw()
 	case g.Repo == "":
 		h.say("No release yet")
-	case !h.confirm:
-		h.ask(askInstall, 0)
 	default:
-		h.confirm = false
-		h.startJob("Downloading", true, func(ctx context.Context, progress func(int)) jobResult {
-			return installGame(ctx, h.root, g, progress)
-		})
+		h.openSheet("Install "+g.Name+"?", 0, row{"Install", func() { h.installJob(g) }}, row{"Cancel", nil})
 	}
 }
 
-func (h *hub) check() {
-	if h.job != nil || h.confirm {
-		return
-	}
-	g := h.gs[h.idx]
-	h.startJob("Checking for updates", false, func(ctx context.Context, _ func(int)) jobResult {
-		return checkUpdate(ctx, h.root, g)
+func (h *hub) installJob(g game) {
+	h.startJob("Downloading", true, func(ctx context.Context, progress func(int)) jobResult {
+		r := installGame(ctx, h.root, g, progress)
+		r.fresh = g.ID
+		return r
 	})
 }
 
-// ask opens a question of kind, sel its first chosen row.
-func (h *hub) ask(kind, sel int) {
-	h.confirm, h.askKind, h.askSel, h.wheel = true, kind, sel, 0
-	h.draw()
+func (h *hub) updateJob(latest game) {
+	h.startJob("Updating", true, func(ctx context.Context, progress func(int)) jobResult {
+		r := updateGame(ctx, h.root, latest, progress)
+		if r.err == nil {
+			r.fresh = latest.ID
+		}
+		return r
+	})
+}
+
+func (h *hub) uninstallJob(g game) {
+	h.startJob("Uninstalling", false, func(ctx context.Context, _ func(int)) jobResult {
+		if e := uninstallGame(ctx, h.root, g); e != nil {
+			return jobResult{msg: "Uninstall failed", err: e}
+		}
+		return jobResult{msg: "Uninstalled", fresh: g.ID}
+	})
+}
+
+// checkAll looks for each installed emulator's newest release, one after
+// another, as the hub opens; what it finds marks the menu button.
+func (h *hub) checkAll() {
+	select { // the shelf first
+	case <-time.After(1500 * time.Millisecond):
+	case <-h.stop:
+		return
+	}
+	for _, g := range h.gs {
+		if g.Repo == "" || !installed(h.root, g) {
+			continue
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		r := checkRelease(ctx, h.root, g)
+		cancel()
+		select {
+		case h.checks <- r:
+		case <-h.stop:
+			return
+		}
+	}
 }
 
 func (h *hub) startJob(label string, download bool, run func(context.Context, func(int)) jobResult) {
@@ -629,10 +689,8 @@ func (h *hub) jobEnded(r jobResult) {
 	if r.err != nil {
 		log.Print(r.err)
 	}
-	if r.offer != nil && r.offer.ID == h.gs[h.idx].ID { // a newer release: ask
-		h.pending = *r.offer
-		h.ask(askUpdate, 0)
-		return
+	if r.fresh != "" { // installed, updated or gone: nothing to update now
+		delete(h.updates, r.fresh)
 	}
 	h.say(r.msg)
 }

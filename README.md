@@ -8,8 +8,7 @@ A Q2 Pod card game that gathers the emulator card games in one carousel: Pocket 
 |---|---|
 | Wheel, Previous/Next, swipe | Move through the emulators |
 | Centre, or tap the card | Play; on one not installed, asks first (wheel or Previous/Next choose Install or Cancel), then installs |
-| Play/Pause | Check the chosen emulator for a newer release, and offer to update it |
-| Hold Play/Pause | Uninstall the chosen emulator: after 0.7 s the question opens, the button still held (Cancel is chosen) |
+| ••• (top right) | Tap for the chosen emulator's menu: Update (when a newer release is out), Uninstall, or Install |
 | Return | Leave the hub; cancel a question or a download |
 
 Inside an emulator, its own controls apply. An emulator without `gameview=1` ends on Return held, as from the Games page. Return and Centre held together end the hub and the emulator with it.
@@ -71,7 +70,8 @@ Installs take the newest release with a ZIP that GitHub gives a SHA-256 digest f
 
 ## Update and uninstall
 
-Like Q2 Pod's App Store:
+Like Q2 Pod's App Store, from the menu: tap the ••• button at the top right, under the status bar, for the chosen emulator's menu. The wheel or Previous/Next move through it, Centre or a tap picks, Return or a tap outside closes it. Play/Pause does nothing on the shelf.
 
-- **Update.** Press Play/Pause on an installed emulator. If its newest release differs from the one the hub installed, or the hub has no record of its version (installed by hand or by the App Store), the hub asks "Update <name>?" with "Update to <version>". Updating downloads the release, checks its SHA-256 and replaces each of the package's files in the emulator's folder, its program last, so a half-done update never starts a new program among old files. Files the package doesn't have, such as ROMs, saves and settings, stay. Nothing is written through a link or over a folder.
-- **Uninstall.** Hold Play/Pause for at least 700 ms on an installed emulator and confirm "Delete app and data" (Cancel is chosen first). Like the App Store's remove, this deletes the emulator's whole hidden folder, saves and settings inside it included; data kept elsewhere is untouched. Reopen Games to refresh the firmware's list.
+- **Updates are checked by themselves.** As the hub opens it asks GitHub for each installed emulator's newest release, one after another, in the background. An emulator whose newest release differs from the one the hub installed gets a dot on the menu button and "Update available: <version>" under its name, and its menu leads with "Update to <version>". One installed by the App Store or by hand, whose version the hub has no record of, isn't marked, but its menu offers "Get latest: <version>".
+- **Updating** downloads the release, checks its SHA-256 and replaces each of the package's files in the emulator's folder, its program last, so a half-done update never starts a new program among old files. Files the package doesn't have, such as ROMs, saves and settings, stay. Nothing is written through a link or over a folder.
+- **Uninstall** asks first ("Delete app and data", Cancel chosen). Like the App Store's remove, it deletes the emulator's whole hidden folder, saves and settings inside it included; data kept elsewhere is untouched. Reopen Games to refresh the firmware's list.

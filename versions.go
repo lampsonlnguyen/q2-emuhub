@@ -3,10 +3,8 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
-	"time"
 )
 
 type versionRecord struct{ Source, Tag, Digest string }
@@ -36,33 +34,34 @@ func recordVersion(root string, g game) error {
 	return os.Rename(f.Name(), p)
 }
 
-// checkUpdate asks GitHub for g's newest release: a message to tell, or, for
-// an installed emulator that is behind it or whose version isn't on record
-// (installed by hand or by the App Store), the release to offer as an update.
-func checkUpdate(ctx context.Context, root string, g game) jobResult {
-	if g.Repo == "" {
-		return jobResult{msg: "No release yet"}
+// checkResult: what the update check found for a console: its newest
+// release, and whether that is newer than the one the hub installed (known
+// only for the hub's own installs: one by the App Store or by hand has no
+// record, and is offered the release without being marked).
+type checkResult struct {
+	id     string
+	latest *game
+	newer  bool
+}
+
+func checkRelease(ctx context.Context, root string, g game) checkResult {
+	r := checkResult{id: g.ID}
+	if g.Repo == "" || !installed(root, g) {
+		return r
 	}
 	c, e := newClient()
 	if e != nil {
-		return jobResult{msg: "No network", err: e}
+		return r
 	}
-	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
-	defer cancel()
 	latest, e := discover(ctx, c, g)
 	if e != nil {
-		if errors.Is(e, context.Canceled) {
-			return jobResult{msg: "Cancelled"}
-		}
-		return jobResult{msg: installNote(e), err: e}
+		return r
 	}
-	if !installed(root, g) {
-		return jobResult{msg: "Not installed yet"}
-	}
+	r.latest = &latest
 	b, e := os.ReadFile(versionPath(root, g))
 	var v versionRecord
-	if e == nil && json.Unmarshal(b, &v) == nil && v.Source == g.Repo && v.Digest == latest.SHA256 {
-		return jobResult{msg: "Up to date: " + latest.Tag}
+	if e == nil && json.Unmarshal(b, &v) == nil && v.Source == g.Repo {
+		r.newer = v.Digest != latest.SHA256
 	}
-	return jobResult{offer: &latest}
+	return r
 }

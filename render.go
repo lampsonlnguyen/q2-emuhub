@@ -27,15 +27,15 @@ func fitHints(hints []string, caps bool) string {
 	return hints[0]
 }
 
-// askRowAt: the question's row at a touch, else -1.
-func askRowAt(t *theme, x, y int) int {
-	h := popH(t, len(askRows))
+// rowAt: the row of a pop-up of n rows at a touch, else -1.
+func rowAt(t *theme, n, x, y int) int {
+	h := popH(t, n)
 	top := (viewH-h)/2 + popTop(t)
 	px := (viewW - popW) / 2
 	if x < px || x >= px+popW || y < top {
 		return -1
 	}
-	if r := (y - top) / popRow; r < len(askRows) {
+	if r := (y - top) / popRow; r < n {
 		return r
 	}
 	return -1

@@ -198,6 +198,7 @@ func newRig(t *testing.T, games func(root string) []game) *rig {
 	}
 	t.Cleanup(func() { os.RemoveAll(d) })
 	tmpDir, capsFile, seenFile = d, filepath.Join(d, "q2-addon.caps"), filepath.Join(d, "q2-addon.seen")
+	autoCheck = false // no GitHub from the tests
 	os.WriteFile(capsFile, []byte("game audio2 gameview volume dim seen\n"), 0644)
 	root := filepath.Join(d, "card")
 	os.MkdirAll(filepath.Join(root, "q2-emuhub"), 0755)
@@ -305,7 +306,7 @@ func TestInstallAsksFirstAndReturnCancels(t *testing.T) {
 	r := newRig(t, func(string) []game {
 		return []game{{ID: "ps1", Name: "PlayStation 1", Icon: "ps1.png"}, {ID: "n64", Name: "N64", Repo: "lampsonlnguyen/q2-n64", Icon: "n64.png"}}
 	})
-	asking := func() (c bool) { r.get(func(h *hub) { c = h.confirm }); return }
+	asking := func() (c bool) { r.get(func(h *hub) { c = h.sheet != nil }); return }
 	r.send("k d 223")
 	r.send("k u 218")
 	r.wait("the question", asking)
