@@ -300,8 +300,8 @@ func (h *hub) warm() {
 	if artOf(h.root, h.gs[h.idx]).warm() { // the chosen console's first: its GIF plays sooner
 		return
 	}
-	for _, g := range h.gs {
-		if artOf(h.root, g).warm() {
+	for _, g := range h.gs { // the others' sizes; their animations wait until they are chosen
+		if a := artOf(h.root, g); a.warmLevels() {
 			return
 		}
 	}
@@ -498,6 +498,11 @@ func (h *hub) moveTo(target int) {
 	n := len(h.gs)
 	h.target = target
 	h.idx = ((target % n) + n) % n
+	for j, g := range h.gs { // only the chosen console keeps an animation's frames
+		if j != h.idx {
+			artOf(h.root, g).drop()
+		}
+	}
 	if math.Abs(h.pos-float64(target)) > float64(n) { // a long way round: keep it short
 		h.pos = float64(target) + math.Mod(h.pos-float64(target), float64(n))
 	}

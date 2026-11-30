@@ -11,7 +11,11 @@ package main
 // console while the shelf rests on it; elsewhere it shows its first frame.
 // Its frames are made one an idle tick at the chosen console's size, and it
 // plays once all are made. Past animMaxFrames frames or animMaxBytes of them
-// it stays still on its first frame.
+// it stays still on its first frame. Only the chosen console keeps its frames:
+// moving on lets them go (drop), and coming back makes them again.
+//
+// Art is never enlarged: a picture smaller than the chosen console's box is
+// shown at its own size, so a small GIF stays crisp and costs no more.
 
 import (
 	"bytes"
@@ -163,6 +167,15 @@ type art struct {
 
 const chosenLevel = 4 // levels[chosenLevel] is 100: the chosen console's size
 
+// drop lets an animation's frames go, to be made again when it is chosen.
+func (a *art) drop() {
+	if a.gif == nil || a.still || len(a.frames) == 0 {
+		return
+	}
+	a.frames, a.delays, a.loop = nil, nil, 0
+	a.comp = newComposer(a.gif)
+}
+
 // animated: the art plays (all its frames made).
 func (a *art) animated() bool { return a.gif != nil && !a.still && len(a.frames) == len(a.gif.Image) }
 
@@ -220,8 +233,12 @@ func artOf(root string, g game) *art {
 	return a
 }
 
-// chosenSize: the art's size on the chosen console, fitted to artW x artH.
+// chosenSize: the art's size on the chosen console: fitted to artW x artH,
+// or its own if it is smaller.
 func (a *art) chosenSize(b image.Rectangle) (int, int) {
+	if b.Dx() <= artW && b.Dy() <= artH {
+		return max(b.Dx(), 1), max(b.Dy(), 1)
+	}
 	w, h := artW, artW*b.Dy()/max(b.Dx(), 1)
 	if h > artH {
 		w, h = artH*b.Dx()/max(b.Dy(), 1), artH
@@ -238,6 +255,17 @@ func (a *art) level(i int) (*image.RGBA, *image.RGBA) {
 		a.shade[i] = shadow(w*3/4, max(h/9, 6))
 	}
 	return a.sizes[i], a.shade[i]
+}
+
+// warmLevels makes one missing size; false once all are made.
+func (a *art) warmLevels() bool {
+	for i := range levels {
+		if a.sizes[i] == nil {
+			a.level(i)
+			return true
+		}
+	}
+	return false
 }
 
 // warm makes one missing level, or an animation's next frame, for idle

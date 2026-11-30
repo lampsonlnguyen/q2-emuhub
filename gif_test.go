@@ -7,6 +7,7 @@ import (
 	"image/gif"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -70,7 +71,7 @@ func TestWithoutAGIFThePNGIsUsed(t *testing.T) {
 	r := t.TempDir()
 	gs, _ := config(r)
 	arts = map[string]*art{}
-	a := makeArt(r, artOf(r, gs[1]))
+	a := makeArt(r, artOf(r, gs[5])) // Playdate: a PNG alone
 	if a.gif != nil || a.animated() || a.src.Bounds().Dx() < 100 {
 		t.Fatalf("the embedded PNG: %v", a.src.Bounds())
 	}
@@ -135,4 +136,45 @@ func TestTheHubPlaysTheChosenGIFWhileResting(t *testing.T) {
 	if got := frames() - before; got > 1 {
 		t.Fatalf("%d redraws resting on a still", got)
 	}
+}
+
+func TestEveryBundledGIFPlaysAtItsOwnSizeOrSmaller(t *testing.T) {
+	r := t.TempDir()
+	gs, _ := config(r)
+	arts = map[string]*art{}
+	for _, g := range gs {
+		if !strings.HasSuffix(g.Icon, ".gif") {
+			continue
+		}
+		a := makeArt(r, artOf(r, g))
+		if !a.animated() {
+			t.Errorf("%s: still (frames %d of %d)", g.ID, len(a.frames), len(a.gif.Image))
+			continue
+		}
+		b, f := a.src.Bounds(), a.frames[0].Bounds()
+		if f.Dx() > max(b.Dx(), artW) || f.Dy() > max(b.Dy(), artH) || f.Dx() > artW || f.Dy() > artH {
+			t.Errorf("%s: frames %v from %v", g.ID, f, b)
+		}
+		if b.Dx() <= artW && b.Dy() <= artH && f != b {
+			t.Errorf("%s: a small GIF enlarged: %v from %v", g.ID, f, b)
+		}
+	}
+}
+
+func TestOnlyTheChosenConsoleKeepsItsFrames(t *testing.T) {
+	arts = map[string]*art{}
+	r := newRig(t, nil) // Pocket Boy first, its GIF bundled
+	playing := func() (on bool) { r.get(func(h *hub) { on = h.animating(time.Now()) }); return }
+	r.wait("Pocket Boy playing", playing)
+	r.send("k d 223")
+	r.wait("Pocket Boy's frames let go", func() bool {
+		var n int
+		r.get(func(h *hub) { n = len(artOf(h.root, h.gs[0]).frames) })
+		return n == 0
+	})
+	r.wait("N64 playing", func() bool {
+		var idx int
+		r.get(func(h *hub) { idx = h.idx })
+		return idx == 1 && playing()
+	})
 }
