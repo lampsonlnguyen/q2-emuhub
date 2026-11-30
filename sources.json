@@ -22,5 +22,11 @@
     "name": "PlayStation 1",
     "source": "",
     "icon": "ps1.png"
+  },
+  {
+    "id": "atari2600",
+    "name": "Atari 2600",
+    "source": "",
+    "icon": "atari2600.png"
   }
 ]

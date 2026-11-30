@@ -22,7 +22,7 @@ const maxExpanded uint64=256<<20
 
 func newClient() (*http.Client,error){
  roots,_:=x509.SystemCertPool();if roots==nil{roots=x509.NewCertPool()}
- for _,p:=range []string{"/etc/scrobble-ca.pem","/tmp/q2-emuhub.ca.pem"}{
+ for _,p:=range []string{"/etc/scrobble-ca.pem","/mnt/mmc/.emuhub/cacert.pem","/tmp/q2-emuhub.ca.pem"}{
   if b,e:=os.ReadFile(p);e==nil{roots.AppendCertsFromPEM(b)}
  }
  return &http.Client{Timeout:3*time.Minute,Transport:&http.Transport{TLSClientConfig:&tls.Config{RootCAs:roots,MinVersion:tls.VersionTLS12}},CheckRedirect:func(r *http.Request,via []*http.Request)error{
