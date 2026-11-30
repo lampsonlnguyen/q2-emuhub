@@ -300,10 +300,10 @@ func exitNote(e error) string {
 		if st, ok := x.Sys().(syscall.WaitStatus); ok && st.Signaled() {
 			return ""
 		}
-		return fmt.Sprintf("EMULATOR EXITED (%d)", x.ExitCode())
+		return fmt.Sprintf("Exited with error %d", x.ExitCode())
 	}
 	if e != nil {
-		return "EMULATOR FAILED"
+		return "It stopped unexpectedly"
 	}
 	return ""
 }

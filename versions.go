@@ -36,31 +36,31 @@ func recordVersion(root string, g game) error {
 }
 func checkVersion(ctx context.Context, root string, g game) string {
 	if g.Repo == "" {
-		return "NO RELEASE SOURCE YET"
+		return "No release yet"
 	}
 	c, e := newClient()
 	if e != nil {
-		return "NETWORK ERROR"
+		return "No network"
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	latest, e := discover(ctx, c, g)
 	if e != nil {
 		if ctx.Err() == context.Canceled {
-			return "CANCELLED"
+			return "Cancelled"
 		}
-		return "RELEASE CHECK FAILED"
+		return "Couldn't check"
 	}
 	if !installed(root, g) {
-		return "READY TO INSTALL"
+		return "Ready to install"
 	}
 	b, e := os.ReadFile(versionPath(root, g))
 	var v versionRecord
 	if e != nil || json.Unmarshal(b, &v) != nil || v.Source != g.Repo {
-		return "INSTALLED VERSION UNKNOWN"
+		return "Installed version unknown"
 	}
 	if v.Digest == latest.SHA256 {
-		return "UP TO DATE"
+		return "Up to date"
 	}
-	return "NEW RELEASE AVAILABLE"
+	return "Update available"
 }

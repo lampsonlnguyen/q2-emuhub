@@ -18,7 +18,7 @@ import (
 	"strings"
 )
 
-//go:embed assets/sprites/*.png sources.json
+//go:embed assets/sprites/*.png assets/font/*.bin sources.json
 var assets embed.FS
 
 const hubID = "emuhub"

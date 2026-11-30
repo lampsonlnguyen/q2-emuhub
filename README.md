@@ -7,11 +7,22 @@ A Q2 Pod card game that gathers the emulator card games in one carousel: Pocket 
 | | |
 |---|---|
 | Wheel, Previous/Next, swipe | Move through the emulators |
-| Centre, or tap the card | Play; on one not installed, asks first, then installs |
+| Centre, or tap the card | Play; on one not installed, asks first (wheel or Previous/Next choose Install or Cancel), then installs |
 | Play/Pause | Check the selected emulator for a newer release |
 | Return | Leave the hub; cancel a question or a download |
 
 Inside an emulator, its own controls apply. An emulator without `gameview=1` ends on Return held, as from the Games page. Return and Centre held together end the hub and the emulator with it.
+
+## Look
+
+The hub wears the Q2 Pod theme. Q2 Pod hands every card game its pop-up look in `Q2_POPUP` (`<style> <box> <frame> <title> <text> <pick> <pick_text>`, and for Classic the title strip's and the chosen row's gradients; see q2-pod `docs/librespot.md`), already resolved for Light Mode. The hub uses it for the whole screen:
+
+- the background is the theme's box and the title bar's line its frame; under Classic the bar is the theme's title-strip gradient;
+- names are in the title colour, states and hints in the text colour, the selected dot and a download's progress in the accent (`pick`);
+- the install question and messages are Q2 Pod's own pop-up, drawn as the firmware and Buddy draw it: Classic's rounded panel with its strip and band, Modern's rounded box with the chosen row on the accent bar, Minimal's dark box with a dot and its rows in tracked capitals;
+- text is Liberation Sans Bold, the face of Q2 Pod's game menus (`tools/font.py` makes `assets/font/`; the font is under the SIL Open Font License 1.1).
+
+Without `Q2_POPUP` (firmware before it) the hub takes Modern's dark look. Emulators started from the hub get the same `Q2_POPUP`, so their own menus match.
 
 ## How it runs
 

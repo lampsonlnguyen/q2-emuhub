@@ -12,19 +12,19 @@ import (
 	"strings"
 )
 
-var (
-	colBG    = color.RGBA{23, 25, 34, 255}
-	colDot   = color.RGBA{85, 90, 105, 255}
-	colLit   = color.RGBA{230, 235, 245, 255}
-	colText  = color.RGBA{235, 235, 240, 255}
-	colDim   = color.RGBA{140, 145, 160, 255}
-	colPanel = color.RGBA{36, 39, 52, 255}
-)
-
+// The screen, in the 375 x 320 view: a title bar as the theme's pages have it,
+// the carousel, the selected emulator's name and state, and the keys' hint.
 const (
-	cardW, cardH = 200, 150
-	cardGap      = 230 // centre to centre
-	cardY        = 30
+	barH         = popRow // the title bar; Classic's in its strip's gradient
+	cardW, cardH = 180, 130
+	cardGap      = 220 // centre to centre
+	cardY        = 44
+	nameY        = 182
+	statusY      = 208
+	barY         = 232 // a download's progress
+	dotsY        = 248
+	hintY        = 294
+	progressW    = 200
 )
 
 // Sprites are decoded and scaled once; a small cache keeps the carousel's.
@@ -75,12 +75,7 @@ func sprite(root string, g game, w, h int) *image.RGBA {
 		} else {
 			w = h * b.Dx() / b.Dy()
 		}
-		if w < 1 {
-			w = 1
-		}
-		if h < 1 {
-			h = 1
-		}
+		w, h = max(w, 1), max(h, 1)
 		out = image.NewRGBA(image.Rect(0, 0, w, h))
 		for y := 0; y < h; y++ {
 			for x := 0; x < w; x++ {
@@ -95,7 +90,6 @@ func sprite(root string, g game, w, h int) *image.RGBA {
 	return out
 }
 
-// blit draws src over dst at (x, y), clipped, alpha blended.
 func blit(dst, src *image.RGBA, x, y int) {
 	draw.Draw(dst, src.Bounds().Add(image.Pt(x, y)), src, image.Point{}, draw.Over)
 }
@@ -104,33 +98,50 @@ func fill(im *image.RGBA, r image.Rectangle, c color.RGBA) {
 	draw.Draw(im, r, image.NewUniform(c), image.Point{}, draw.Src)
 }
 
-// view is what the carousel shows.
+// view is what the screen shows.
 type view struct {
-	idx    int
-	offset int    // the slide, in px
-	status string // overrides the selected entry's own
-	msg    string
-	hint   string
+	idx      int
+	offset   int    // the carousel's slide, in px
+	status   string // overrides the selected entry's own
+	progress int    // a download's percent; -1 none
+	hint     string
+	ask      string // a question's title, with Install and Cancel
+	askSel   int
+	msg      string // a pop-up with a title alone
 }
 
 func statusOf(root string, g game) string {
 	switch {
 	case installed(root, g):
-		return "INSTALLED"
+		return "Installed"
 	case g.Repo == "":
-		return "COMING SOON"
+		return "Coming soon"
 	}
-	return "NOT INSTALLED"
+	return "Not installed"
 }
 
-func frame(root string, gs []game, v view) *image.RGBA {
+var askRows = []string{"Install", "Cancel"}
+
+func frame(root string, gs []game, v view, t *theme) *image.RGBA {
 	im := image.NewRGBA(image.Rect(0, 0, viewW, viewH))
-	fill(im, im.Bounds(), colBG)
-	for _, d := range []int{-2, -1, 1, 2, 0} { // the centre card last, on top
-		j := ((v.idx+d)%len(gs) + len(gs)) % len(gs)
+	fill(im, im.Bounds(), t.box)
+	caps := t.caps()
+
+	// the title bar
+	if t.style == styleClassic {
+		for i := 0; i < barH; i++ {
+			fill(im, image.Rect(0, i, viewW, i+1), t.head[i])
+		}
+	}
+	fill(im, image.Rect(0, barH, viewW, barH+1), t.frame)
+	font20.centred(im, viewW/2, (barH-font20.h)/2, "Emu Hub", t.title, caps)
+
+	// the carousel, the centre card last
+	for _, d := range []int{-2, -1, 1, 2, 0} {
 		if len(gs) == 1 && d != 0 {
 			continue
 		}
+		j := ((v.idx+d)%len(gs) + len(gs)) % len(gs)
 		cx := viewW/2 + d*cardGap + v.offset
 		if cx+cardW/2 < 0 || cx-cardW/2 > viewW {
 			continue
@@ -139,29 +150,67 @@ func frame(root string, gs []game, v view) *image.RGBA {
 		b := sp.Bounds()
 		blit(im, sp, cx-b.Dx()/2, cardY+(cardH-b.Dy())/2)
 	}
-	label(im, gs[v.idx].Name, 196, 2, colText)
+
+	font20.centred(im, viewW/2, nameY, gs[v.idx].Name, t.title, caps)
 	status := v.status
 	if status == "" {
 		status = statusOf(root, gs[v.idx])
 	}
-	label(im, status, 222, 1, colDim)
-	n := len(gs)
-	for j := 0; j < n; j++ {
-		c := colDot
-		if j == v.idx {
-			c = colLit
+	font14.centred(im, viewW/2, statusY, status, t.text, caps)
+	if v.progress >= 0 {
+		x := (viewW - progressW) / 2
+		rrect(im, x, barY, progressW, 6, 3, []color.RGBA{t.frame})
+		if w := progressW * min(v.progress, 100) / 100; w > 0 {
+			rrect(im, x, barY, max(w, 6), 6, 3, []color.RGBA{t.pick})
 		}
-		x := viewW/2 - n*7 + j*14
-		fill(im, image.Rect(x, 240, x+8, 248), c)
+	} else {
+		n := len(gs)
+		for j := 0; j < n; j++ {
+			c := t.frame
+			if j == v.idx {
+				c = t.pick
+			}
+			rrect(im, viewW/2-n*7+j*14, dotsY, 7, 7, 3.5, []color.RGBA{c})
+		}
 	}
-	if v.msg != "" {
-		fill(im, image.Rect(0, 258, viewW, 290), colPanel)
-		label(im, v.msg, 267, 2, colText)
+	hints := []string{v.hint}
+	if v.hint == "" {
+		hints = []string{"Centre  Play", "Play/Pause  Updates", "Return  Exit"}
 	}
-	hint := v.hint
-	if hint == "" {
-		hint = "CENTRE PLAY   PLAY CHECK UPDATE   RETURN EXIT"
+	font14.centred(im, viewW/2, hintY, fitHints(hints, caps), t.text, caps)
+
+	switch {
+	case v.ask != "":
+		dim(im, 0.55)
+		popup(im, t, v.ask, askRows, v.askSel)
+	case v.msg != "":
+		dim(im, 0.35)
+		popup(im, t, v.msg, nil, -1)
 	}
-	label(im, hint, 302, 1, colDim)
 	return im
+}
+
+// fitHints: as many of the keys' hints, from the first, as fit the width;
+// Minimal's tracked capitals take more room.
+func fitHints(hints []string, caps bool) string {
+	for n := len(hints); n > 1; n-- {
+		if s := strings.Join(hints[:n], "     "); font14.width(s, caps) <= viewW-16 {
+			return s
+		}
+	}
+	return hints[0]
+}
+
+// askRowAt: the question's row at a touch, else -1.
+func askRowAt(t *theme, x, y int) int {
+	h := popH(t, len(askRows))
+	top := (viewH-h)/2 + popTop(t)
+	px := (viewW - popW) / 2
+	if x < px || x >= px+popW || y < top {
+		return -1
+	}
+	if r := (y - top) / popRow; r < len(askRows) {
+		return r
+	}
+	return -1
 }

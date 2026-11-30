@@ -79,17 +79,17 @@ func installGame(ctx context.Context, root string, g game, progress func(int)) j
 	if e == nil {
 		e = recordVersion(root, g)
 		if e != nil { // installed all the same; only its version is unknown
-			return jobResult{"INSTALLED - CENTRE TO PLAY", e}
+			return jobResult{"Installed", e}
 		}
-		return jobResult{msg: "INSTALLED - CENTRE TO PLAY"}
+		return jobResult{msg: "Installed"}
 	}
 	if errors.Is(e, context.Canceled) {
-		return jobResult{"CANCELLED", nil}
+		return jobResult{"Cancelled", nil}
 	}
 	if strings.Contains(e.Error(), "already exists") {
-		return jobResult{"FOLDER ALREADY ON CARD", e}
+		return jobResult{"Its folder is already on the card", e}
 	}
-	return jobResult{"INSTALL FAILED", fmt.Errorf("%s: %w", g.ID, e)}
+	return jobResult{"Install failed", fmt.Errorf("%s: %w", g.ID, e)}
 }
 
 const maxExpanded uint64 = 256 << 20

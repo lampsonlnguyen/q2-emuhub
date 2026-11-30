@@ -132,7 +132,7 @@ func TestPresentTurnsTheViewIntoThePanel(t *testing.T) {
 func TestFrameIsTheLandscapeView(t *testing.T) {
 	r := t.TempDir()
 	g, _ := config(r)
-	if b := frame(r, g, view{idx: 2, offset: -100, msg: "DOWNLOADING 42%"}).Bounds(); b.Dx() != viewW || b.Dy() != viewH {
+	if b := frame(r, g, view{idx: 2, offset: -100, msg: "Downloading 42%", progress: 42}, &fallbackTheme).Bounds(); b.Dx() != viewW || b.Dy() != viewH {
 		t.Fatal(b)
 	}
 }
@@ -435,7 +435,7 @@ func TestAGameviewGameKeepsReturnAndAFailedExitIsTold(t *testing.T) {
 	r.wait("the carousel back", func() bool { _, n := r.scr.count(); return n > 0 })
 	var msg string
 	r.get(func(h *hub) { msg = h.msg })
-	if !strings.Contains(msg, "EXITED (3)") {
+	if !strings.Contains(msg, "error 3") {
 		t.Fatalf("message %q", msg)
 	}
 }

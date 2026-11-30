@@ -25,6 +25,7 @@ type jobResult struct {
 // job is an install or a release check, run off the UI loop.
 type job struct {
 	label    string
+	download bool
 	pct      int
 	cancel   context.CancelFunc
 	progress chan int
@@ -37,8 +38,10 @@ type hub struct {
 	scr  screen
 	in   *input
 
+	theme    theme
 	idx      int
 	confirm  bool
+	askSel   int // the question's chosen row: 0 Install, 1 Cancel
 	job      *job
 	child    *child
 	msg      string
@@ -56,7 +59,7 @@ type hub struct {
 }
 
 func newHub(root string, gs []game, scr screen, in *input) *hub {
-	return &hub{root: root, gs: gs, scr: scr, in: in, idx: loadSelection(root, gs), eat: map[int]bool{}, sig: make(chan os.Signal, 1), probe: make(chan func())}
+	return &hub{root: root, gs: gs, scr: scr, in: in, idx: loadSelection(root, gs), theme: parseTheme(os.Getenv("Q2_POPUP")), eat: map[int]bool{}, sig: make(chan os.Signal, 1), probe: make(chan func())}
 }
 
 func (h *hub) run() error {
@@ -122,22 +125,22 @@ func (h *hub) draw() {
 }
 
 func (h *hub) present(offset int) {
-	v := view{idx: h.idx, offset: offset}
+	v := view{idx: h.idx, offset: offset, progress: -1}
 	switch {
 	case h.job != nil:
 		v.status = h.job.label
-		if h.job.pct > 0 {
+		if h.job.download {
 			v.status = fmt.Sprintf("%s %d%%", h.job.label, h.job.pct)
+			v.progress = h.job.pct
 		}
-		v.hint = "RETURN CANCEL"
+		v.hint = "Return  Cancel"
 	case h.confirm:
-		v.msg = "INSTALL FROM GITHUB?"
-		v.hint = "CENTRE INSTALL   RETURN CANCEL"
+		v.ask, v.askSel = "Install "+h.gs[h.idx].Name+"?", h.askSel
 	}
 	if time.Now().Before(h.msgUntil) {
 		v.msg = h.msg
 	}
-	if e := h.scr.present(frame(h.root, h.gs, v)); e != nil {
+	if e := h.scr.present(frame(h.root, h.gs, v, &h.theme)); e != nil {
 		log.Print(e)
 	}
 }
@@ -174,14 +177,18 @@ func (h *hub) onEvent(ev event) {
 		h.child.event(h.in, ev)
 		return
 	}
+	if ev.kind == 'k' && h.eat[ev.code] {
+		if ev.act == 'u' {
+			delete(h.eat, ev.code)
+		}
+		return
+	}
+	if h.confirm {
+		h.onAsk(ev)
+		return
+	}
 	switch ev.kind {
 	case 'k':
-		if h.eat[ev.code] {
-			if ev.act == 'u' {
-				delete(h.eat, ev.code)
-			}
-			return
-		}
 		if ev.act == 'd' {
 			switch ev.code {
 			case keyPrev:
@@ -211,6 +218,58 @@ func (h *hub) onEvent(ev event) {
 		}
 	case 't':
 		h.onTouch(ev)
+	}
+}
+
+// onAsk: the install question, a pop-up of Install and Cancel. The wheel and
+// Previous/Next choose, Centre or a tap on a row picks, Return or a tap
+// outside cancels.
+func (h *hub) onAsk(ev event) {
+	pick := func(sel int) {
+		if sel == 0 {
+			h.choose()
+		} else {
+			h.back()
+		}
+	}
+	switch ev.kind {
+	case 'k':
+		switch {
+		case ev.act == 'd' && (ev.code == keyPrev || ev.code == keyNext):
+			h.askSel = map[int]int{keyPrev: 0, keyNext: 1}[ev.code]
+			h.draw()
+		case ev.act == 'u' && ev.code == keyCentre:
+			pick(h.askSel)
+		case ev.act == 'u' && ev.code == keyReturn:
+			h.back()
+		}
+	case 'w':
+		h.wheel += ev.code
+		if h.wheel >= wheelStep || h.wheel <= -wheelStep {
+			if h.wheel > 0 {
+				h.askSel = 0
+			} else {
+				h.askSel = 1
+			}
+			h.wheel = 0
+			h.draw()
+		}
+	case 't':
+		t := &h.touch
+		switch ev.act {
+		case 'd':
+			t.down, t.x0, t.x, t.y0 = true, ev.x, ev.x, ev.y
+		case 'u':
+			if !t.down {
+				return
+			}
+			t.down = false
+			if r := askRowAt(&h.theme, ev.x, ev.y); r >= 0 {
+				pick(r)
+			} else {
+				h.back()
+			}
+		}
 	}
 }
 
@@ -281,13 +340,13 @@ func (h *hub) choose() {
 		h.confirm = false
 		h.launch(g)
 	case g.Repo == "":
-		h.say("NO RELEASE SOURCE YET")
+		h.say("No release yet")
 	case !h.confirm:
-		h.confirm = true
+		h.confirm, h.askSel, h.wheel = true, 0, 0
 		h.draw()
 	default:
 		h.confirm = false
-		h.startJob("DOWNLOADING", func(ctx context.Context, progress func(int)) jobResult {
+		h.startJob("Downloading", true, func(ctx context.Context, progress func(int)) jobResult {
 			return installGame(ctx, h.root, g, progress)
 		})
 	}
@@ -298,14 +357,14 @@ func (h *hub) check() {
 		return
 	}
 	g := h.gs[h.idx]
-	h.startJob("CHECKING RELEASE", func(ctx context.Context, _ func(int)) jobResult {
+	h.startJob("Checking for updates", false, func(ctx context.Context, _ func(int)) jobResult {
 		return jobResult{msg: checkVersion(ctx, h.root, g)}
 	})
 }
 
-func (h *hub) startJob(label string, run func(context.Context, func(int)) jobResult) {
+func (h *hub) startJob(label string, download bool, run func(context.Context, func(int)) jobResult) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-	j := &job{label: label, cancel: cancel, progress: make(chan int, 1), done: make(chan jobResult, 1)}
+	j := &job{label: label, download: download, cancel: cancel, progress: make(chan int, 1), done: make(chan jobResult, 1)}
 	h.job, h.seenAt = j, time.Now()
 	go func() {
 		defer cancel()
@@ -342,13 +401,13 @@ func (h *hub) launch(g game) {
 func launchNote(e error) string {
 	switch e.Error() {
 	case "needs a newer Q2 Pod for sound":
-		return "UPDATE Q2 POD FOR SOUND"
+		return "Update Q2 Pod for sound"
 	case "the firmware gave no sound":
-		return "SOUND UNAVAILABLE"
+		return "Sound unavailable"
 	case "not a card game":
-		return "NOT A Q2 CARD GAME"
+		return "Not a Q2 card game"
 	}
-	return "COULD NOT START"
+	return "It couldn't start"
 }
 
 func (h *hub) childEnded(e error) {
