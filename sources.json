@@ -26,7 +26,7 @@
   {
     "id": "atari2600",
     "name": "Atari 2600",
-    "source": "",
+    "source": "lampsonlnguyen/q2-atari2600",
     "icon": "atari2600.png"
   }
 ]

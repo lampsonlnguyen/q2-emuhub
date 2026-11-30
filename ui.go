@@ -1,14 +1,372 @@
 package main
-import("encoding/binary";"fmt";"image";"os";"path/filepath";"syscall";"time";"unsafe";"sync")
-func ioctl(fd uintptr,req uintptr,p unsafe.Pointer)error{_,_,e:=syscall.Syscall(syscall.SYS_IOCTL,fd,req,uintptr(p));if e!=0{return e};return nil}
-func runUI(root string,gs []game)error{
- f,e:=os.OpenFile("/dev/fb0",os.O_RDWR,0);if e!=nil{return e};defer f.Close()
- var v [160]byte;var fix [80]byte;if e=ioctl(f.Fd(),0x4600,unsafe.Pointer(&v[0]));e!=nil{return e};if e=ioctl(f.Fd(),0x4602,unsafe.Pointer(&fix[0]));e!=nil{return e}
- u:=func(i int)int{return int(binary.LittleEndian.Uint32(v[i:]))};w,h,bpp:=u(0),u(4),u(24);stride:=int(binary.LittleEndian.Uint32(fix[44:]));if w!=320||h!=375||(bpp!=16&&bpp!=32)||stride<w*bpp/8||stride>8192||u(16)!=0||u(20)!=0{return fmt.Errorf("unsupported framebuffer %dx%d %d stride %d",w,h,bpp,stride)}
- mem,e:=syscall.Mmap(int(f.Fd()),0,stride*h,syscall.PROT_READ|syscall.PROT_WRITE,syscall.MAP_SHARED);if e!=nil{return e};defer syscall.Munmap(mem)
- show:=func(im *image.RGBA){for y:=0;y<h;y++{for x:=0;x<w;x++{c:=im.RGBAAt(x,y);value:=uint32(0);for i,ch:=range []uint8{c.R,c.G,c.B,255}{off,n:=u(32+i*12),u(36+i*12);if n>0&&n<=8&&off+n<=bpp{value|=uint32(ch>>(8-n))<<off}};p:=y*stride+x*bpp/8;if bpp==16{binary.LittleEndian.PutUint16(mem[p:],uint16(value))}else{binary.LittleEndian.PutUint32(mem[p:],value)}}}}
- events:=make(chan int,32);done:=make(chan struct{});var files []*os.File;var wg sync.WaitGroup
- paths,_:=filepath.Glob("/dev/input/event*");for _,p:=range paths{in,e:=os.Open(p);if e!=nil{continue};files=append(files,in);wg.Add(1);go func(in *os.File){defer wg.Done();var b [16]byte;var x,start int32;var down bool;for{n,e:=in.Read(b[:]);if e!=nil{return};if n!=16{continue};typ,code,val:=binary.LittleEndian.Uint16(b[8:]),binary.LittleEndian.Uint16(b[10:]),int32(binary.LittleEndian.Uint32(b[12:]));k:=0;if typ==1&&val==1{switch code{case 105,165:k=-1;case 106,163:k=1;case 28,352:k=2;case 164:k=4;case 1,158:k=3}};if typ==2&&(code==7||code==8)&&val!=0{if val>0{k=1}else{k=-1}};if typ==3&&(code==0||code==53){x=val};if typ==1&&code==330{if val==1{start=x;down=true}else if down{down=false;if x-start>40{k=-1}else if start-x>40{k=1}else{k=2}}};if k!=0{select{case events<-k:case <-done:return}}}}(in)}
- defer func(){close(done);for _,f:=range files{f.Close()}}();if len(files)==0{return fmt.Errorf("no input devices")}
- idx:=loadSelection(root,gs);show(frame(root,gs,idx,0));for k:=range events{switch k{case 3:return nil;case 4:im:=frame(root,gs,idx,0);label(im,"CHECKING RELEASE",340);show(im);msg:=checkVersion(root,gs[idx]);im=frame(root,gs,idx,0);label(im,msg,340);show(im);time.Sleep(2200*time.Millisecond);show(frame(root,gs,idx,0));case 2:if !installed(root,gs[idx])&&gs[idx].Repo!=""{im:=frame(root,gs,idx,0);label(im,"CENTRE INSTALL / BACK CANCEL",340);show(im);if <-events!=2{show(frame(root,gs,idx,0));continue}};if e:=selectApp(root,gs[idx]);e!=nil{fmt.Fprintln(os.Stderr,e);im:=frame(root,gs,idx,0);label(im,"FAILED - SEE LOG",340);show(im);time.Sleep(1500*time.Millisecond)};for len(events)>0{<-events};show(frame(root,gs,idx,0));case -1,1:idx=(idx+k+len(gs))%len(gs);saveSelection(root,gs[idx].ID);for n:=4;n>=0;n--{show(frame(root,gs,idx,k*n*48));time.Sleep(15*time.Millisecond)}}};return nil
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+)
+
+const (
+	wheelStep = 34 // raw travel a carousel step: about six a turn (200)
+	swipePx   = 40 // a touch that moves this far sideways is a swipe
+	msgTime   = 2200 * time.Millisecond
+	seenEvery = 20 * time.Second // the firmware ends an idle game after 2 min
+)
+
+type jobResult struct {
+	msg string
+	err error
+}
+
+// job is an install or a release check, run off the UI loop.
+type job struct {
+	label    string
+	pct      int
+	cancel   context.CancelFunc
+	progress chan int
+	done     chan jobResult
+}
+
+type hub struct {
+	root string
+	gs   []game
+	scr  screen
+	in   *input
+
+	idx      int
+	confirm  bool
+	job      *job
+	child    *child
+	msg      string
+	msgUntil time.Time
+	eat      map[int]bool // keys held through an emulator's end: their repeats and release
+	wheel    int
+	touch    struct {
+		down      bool
+		x0, x, y0 int
+	}
+	seenAt time.Time
+	quit   bool
+	sig    chan os.Signal
+	probe  chan func() // tests: run inside the loop
+}
+
+func newHub(root string, gs []game, scr screen, in *input) *hub {
+	return &hub{root: root, gs: gs, scr: scr, in: in, idx: loadSelection(root, gs), eat: map[int]bool{}, sig: make(chan os.Signal, 1), probe: make(chan func())}
+}
+
+func (h *hub) run() error {
+	signal.Notify(h.sig, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
+	defer signal.Stop(h.sig)
+	defer saveSelection(h.root, h.gs[h.idx].ID)
+	h.draw()
+	ticker := time.NewTicker(50 * time.Millisecond)
+	defer ticker.Stop()
+	for !h.quit {
+		var progress chan int
+		var jobDone chan jobResult
+		var childDone chan error
+		if h.job != nil {
+			progress, jobDone = h.job.progress, h.job.done
+		}
+		if h.child != nil {
+			childDone = h.child.done
+		}
+		select {
+		case ev := <-h.in.events:
+			h.onEvent(ev)
+		case e := <-h.in.errs:
+			h.shutdown()
+			return e
+		case <-h.sig:
+			h.shutdown()
+			return nil
+		case now := <-ticker.C:
+			h.tick(now)
+		case p := <-progress:
+			h.job.pct = p
+			h.draw()
+		case r := <-jobDone:
+			h.jobEnded(r)
+		case e := <-childDone:
+			h.childEnded(e)
+		case f := <-h.probe:
+			f()
+		}
+	}
+	h.shutdown()
+	return nil
+}
+
+func (h *hub) shutdown() {
+	if h.job != nil {
+		h.job.cancel()
+		<-h.job.done
+		h.job = nil
+	}
+	if h.child != nil {
+		h.child.stop()
+		h.child = nil
+	}
+}
+
+func (h *hub) draw() {
+	if h.child != nil {
+		return
+	}
+	h.present(0)
+}
+
+func (h *hub) present(offset int) {
+	v := view{idx: h.idx, offset: offset}
+	switch {
+	case h.job != nil:
+		v.status = h.job.label
+		if h.job.pct > 0 {
+			v.status = fmt.Sprintf("%s %d%%", h.job.label, h.job.pct)
+		}
+		v.hint = "RETURN CANCEL"
+	case h.confirm:
+		v.msg = "INSTALL FROM GITHUB?"
+		v.hint = "CENTRE INSTALL   RETURN CANCEL"
+	}
+	if time.Now().Before(h.msgUntil) {
+		v.msg = h.msg
+	}
+	if e := h.scr.present(frame(h.root, h.gs, v)); e != nil {
+		log.Print(e)
+	}
+}
+
+func (h *hub) say(msg string) {
+	h.msg, h.msgUntil = msg, time.Now().Add(msgTime)
+	h.draw()
+}
+
+func (h *hub) tick(now time.Time) {
+	if h.child != nil {
+		h.child.tick(now)
+		return
+	}
+	if h.msg != "" && !now.Before(h.msgUntil) {
+		h.msg = ""
+		h.draw()
+	}
+	if h.job != nil && now.Sub(h.seenAt) >= seenEvery { // a long download is not an idle game
+		h.seenAt = now
+		touchSeen(now)
+	}
+}
+
+func touchSeen(now time.Time) {
+	if f, e := os.OpenFile(seenFile, os.O_WRONLY|os.O_CREATE, 0644); e == nil {
+		f.Close()
+		os.Chtimes(seenFile, now, now)
+	}
+}
+
+func (h *hub) onEvent(ev event) {
+	if h.child != nil {
+		h.child.event(h.in, ev)
+		return
+	}
+	switch ev.kind {
+	case 'k':
+		if h.eat[ev.code] {
+			if ev.act == 'u' {
+				delete(h.eat, ev.code)
+			}
+			return
+		}
+		if ev.act == 'd' {
+			switch ev.code {
+			case keyPrev:
+				h.move(-1)
+			case keyNext:
+				h.move(1)
+			case keyPlay:
+				h.check()
+			}
+			return
+		}
+		switch ev.code { // on release, so the release reaches no emulator
+		case keyCentre:
+			h.choose()
+		case keyReturn:
+			h.back()
+		}
+	case 'w':
+		h.wheel += ev.code
+		for h.wheel >= wheelStep { // rising anticlockwise: back
+			h.wheel -= wheelStep
+			h.move(-1)
+		}
+		for h.wheel <= -wheelStep {
+			h.wheel += wheelStep
+			h.move(1)
+		}
+	case 't':
+		h.onTouch(ev)
+	}
+}
+
+func (h *hub) onTouch(ev event) {
+	t := &h.touch
+	switch ev.act {
+	case 'd':
+		t.down, t.x0, t.x, t.y0 = true, ev.x, ev.x, ev.y
+	case 'm':
+		t.x = ev.x
+	case 'u':
+		if !t.down { // a touch that began under an emulator
+			return
+		}
+		t.down = false
+		dx := ev.x - t.x0
+		switch {
+		case dx > swipePx:
+			h.move(-1)
+		case dx < -swipePx:
+			h.move(1)
+		case t.y0 < cardY || t.y0 > cardY+cardH:
+		case ev.x < viewW/2-cardW/2:
+			h.move(-1)
+		case ev.x > viewW/2+cardW/2:
+			h.move(1)
+		default:
+			h.choose()
+		}
+	}
+}
+
+func (h *hub) move(d int) {
+	if h.job != nil {
+		return
+	}
+	h.confirm = false
+	n := len(h.gs)
+	h.idx = ((h.idx+d)%n + n) % n
+	if len(h.in.events) == 0 { // a slide, unless more turns are waiting
+		for s := 3; s > 0; s-- {
+			h.present(d * s * cardGap / 4)
+			time.Sleep(12 * time.Millisecond)
+		}
+	}
+	h.draw()
+}
+
+func (h *hub) back() {
+	switch {
+	case h.job != nil:
+		h.job.cancel()
+	case h.confirm:
+		h.confirm = false
+		h.draw()
+	default:
+		h.quit = true
+	}
+}
+
+func (h *hub) choose() {
+	if h.job != nil {
+		return
+	}
+	g := h.gs[h.idx]
+	switch {
+	case installed(h.root, g):
+		h.confirm = false
+		h.launch(g)
+	case g.Repo == "":
+		h.say("NO RELEASE SOURCE YET")
+	case !h.confirm:
+		h.confirm = true
+		h.draw()
+	default:
+		h.confirm = false
+		h.startJob("DOWNLOADING", func(ctx context.Context, progress func(int)) jobResult {
+			return installGame(ctx, h.root, g, progress)
+		})
+	}
+}
+
+func (h *hub) check() {
+	if h.job != nil || h.confirm {
+		return
+	}
+	g := h.gs[h.idx]
+	h.startJob("CHECKING RELEASE", func(ctx context.Context, _ func(int)) jobResult {
+		return jobResult{msg: checkVersion(ctx, h.root, g)}
+	})
+}
+
+func (h *hub) startJob(label string, run func(context.Context, func(int)) jobResult) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	j := &job{label: label, cancel: cancel, progress: make(chan int, 1), done: make(chan jobResult, 1)}
+	h.job, h.seenAt = j, time.Now()
+	go func() {
+		defer cancel()
+		j.done <- run(ctx, func(p int) {
+			select {
+			case <-j.progress: // only the latest counts
+			default:
+			}
+			j.progress <- p
+		})
+	}()
+	h.draw()
+}
+
+func (h *hub) jobEnded(r jobResult) {
+	h.job = nil
+	if r.err != nil {
+		log.Print(r.err)
+	}
+	h.say(r.msg)
+}
+
+func (h *hub) launch(g game) {
+	saveSelection(h.root, g.ID)
+	c, e := startChild(h.root, g)
+	if e != nil {
+		log.Printf("%s: %v", g.ID, e)
+		h.say(launchNote(e))
+		return
+	}
+	h.child = c
+}
+
+func launchNote(e error) string {
+	switch e.Error() {
+	case "needs a newer Q2 Pod for sound":
+		return "UPDATE Q2 POD FOR SOUND"
+	case "the firmware gave no sound":
+		return "SOUND UNAVAILABLE"
+	case "not a card game":
+		return "NOT A Q2 CARD GAME"
+	}
+	return "COULD NOT START"
+}
+
+func (h *hub) childEnded(e error) {
+	c := h.child
+	h.child = nil
+	c.end()
+	for k := range c.down { // their repeats and release are no carousel's
+		h.eat[k] = true
+	}
+	h.touch.down = false
+	h.wheel = 0
+	if err := h.scr.refresh(); err != nil {
+		log.Print(err)
+	}
+	if note := exitNote(e); note != "" {
+		log.Printf("%s: %v", c.g.ID, e)
+		h.say(note)
+		return
+	}
+	h.draw()
 }

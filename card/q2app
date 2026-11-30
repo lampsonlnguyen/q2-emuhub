@@ -1,3 +1,5 @@
 name=Emu Hub
 game=1
-stop=1
+gameview=1
+audio=2
+row=games

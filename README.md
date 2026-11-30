@@ -1,5 +1,38 @@
 # Emu Hub
 
-Experimental Q2 console carousel. Edit `/mnt/mmc/q2-emuhub/sources.json` to change name, source (owner/repo), icon and order. Place transparent PNGs in `q2-emuhub/artwork/`. Default sprites are embedded. PS1 and Atari 2600 sources are intentionally blank until published. Existing configurations can add the Atari entry from sources.json manually. Installed apps launch their own ROM browsers. Missing apps download a matching release ZIP with GitHub SHA256; existing directories are never overwritten. Install Devices separately for controller support. Build with `sh build.sh`. Hardware input, launch lifecycle and display require validation. Touch swipe/tap uses generic evdev events; verify on hardware. Names, install status, confirmation and selection persistence are implemented. Updates and on-device source editing remain pending.
+A Q2 Pod card game that gathers the emulator card games in one carousel: Pocket Boy, N64, PICO-8, Atari 2600 and, once it is published, PlayStation 1. An installed emulator starts from the hub and comes back to it when it ends. A missing one installs from its newest GitHub release.
 
-Press Play/Pause to check the selected emulator's release. Installs record source, release tag and SHA256. Manually installed versions are reported as unknown. Updates are detected but not applied automatically, to avoid overwriting ROMs or saves.
+## Controls
+
+| | |
+|---|---|
+| Wheel, Previous/Next, swipe | Move through the emulators |
+| Centre, or tap the card | Play; on one not installed, asks first, then installs |
+| Play/Pause | Check the selected emulator for a newer release |
+| Return | Leave the hub; cancel a question or a download |
+
+Inside an emulator, its own controls apply. An emulator without `gameview=1` ends on Return held, as from the Games page. Return and Centre held together end the hub and the emulator with it.
+
+## How it runs
+
+The firmware sees one game, the hub (`game=1`, `gameview=1`, `audio=2`). It draws on `/dev/fb0` in the 375 × 320 view, turned into the portrait panel, and takes its input from the firmware's datagrams on `/tmp/q2-emuhub.input.sock` (it never reads `/dev/input`). If that socket fails, the hub exits with an error rather than waiting.
+
+While an emulator runs, the hub stands in for the firmware towards it:
+
+- every datagram goes on to `/tmp/q2-<id>.input.sock`;
+- an `audio=1` emulator gets the output device as its arguments: the hub asks for the sound in `/tmp/q2-emuhub.audio` and gives it back at the end (firmware with `audio2`);
+- the emulator's `.dim`, `.volume`, `.audio` (`audio=2`), `.view` and `.quit` (`gameview=1`) files are mirrored to the hub's, so dimming, the volume, the sound handover and Now Playing work;
+- Return held 700 ms TERMs an emulator without `gameview=1`, and KILLs it 3 s later;
+- a TERM to the hub ends the emulator first.
+
+An emulator runs with the hub's user. One whose `q2app` says `root=1` (Pocket Boy) runs without root here. Controllers need the Devices app installed and running separately; the hub does not start `needs=` apps.
+
+## Configuration
+
+`/mnt/mmc/q2-emuhub/sources.json` holds each entry's id, name, source (`owner/repo`), icon and order. It is written from the defaults on the first run. A source the card's copy leaves blank is taken from the defaults when they have one. PNG artwork in `q2-emuhub/artwork/` replaces the built-in sprites.
+
+Installs need a release ZIP named `q2-<id>.zip` or `<id>.zip` with a GitHub SHA-256 digest, holding `.<id>/q2app` (`game=1`) and a MIPS `.<id>/q2-<id>`. An existing folder is never overwritten. Each install records its source, tag and digest, so the update check can tell an up-to-date install from one with a newer release. Updates are reported but not applied, so ROMs and saves are never touched.
+
+## Build
+
+`sh build.sh` builds the static `mipsle` binary and `dist/q2-emuhub.zip`. `go test -race ./...` runs the checks. They include a hub run on the real socket with a fake panel and a fake emulator, covering input passing, sound handover, Return's hold and the end of the hub.
