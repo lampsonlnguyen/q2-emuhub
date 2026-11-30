@@ -3,31 +3,31 @@
     "id": "boy",
     "name": "Pocket Boy",
     "source": "SlayTheEarth/q2-boy",
-    "icon": "boy.png"
+    "icon": "boy.gif"
   },
   {
     "id": "n64",
     "name": "N64",
     "source": "lampsonlnguyen/q2-n64",
-    "icon": "n64.png"
+    "icon": "n64.gif"
   },
   {
     "id": "pico8",
     "name": "PICO-8",
     "source": "lampsonlnguyen/q2-pico8",
-    "icon": "pico8.png"
+    "icon": "pico8.gig"
   },
   {
     "id": "psxemu",
     "name": "PlayStation 1",
     "source": "Carbon-66/Q2-PSXEmu",
-    "icon": "ps1.png"
+    "icon": "ps1.gif"
   },
   {
     "id": "atari2600",
     "name": "Atari 2600",
     "source": "lampsonlnguyen/q2-atari2600",
-    "icon": "atari2600.png"
+    "icon": "atari2600.gif"
   },
   {
     "id": "playdate",
