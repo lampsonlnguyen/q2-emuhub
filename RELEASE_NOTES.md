@@ -1,8 +1,6 @@
-# Emu Hub v1.0.0-beta.2
+# Emu Hub v1.0.0-beta.3
 
-- Add Playdate as the sixth carousel entry.
-- Refresh Pocket Boy, PICO-8, N64 and PS1 artwork.
-- Add confirmed permanent uninstall matching native card-app folder removal. Data inside the app folder is deleted; external folders are untouched.
-- Update carousel tests for six entries.
+- Refresh the bundled Atari 2600 carousel artwork.
+- Retain all six emulator entries and existing custom PNG artwork support.
 
-Known limitations: Playdate release availability, native shelf metadata refresh and physical-device compatibility remain unverified. PS1 still requires a compatible source.
+The separately distributed HD artwork pack is not bundled in this release. The Go implementation and carousel dimensions are unchanged. Physical-device compatibility remains unverified.
