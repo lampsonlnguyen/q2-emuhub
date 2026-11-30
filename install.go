@@ -11,15 +11,51 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
 
 const maxZip int64 = 128 << 20
+
+var (
+	errNoRelease = errors.New("no release ZIP with a SHA-256 for this app")
+	errNotGame   = errors.New("not a Q2 card game")
+	errNotQ2     = errors.New("its program is not built for the Q2")
+	errPackage   = errors.New("package not as expected")
+	errDamaged   = errors.New("SHA-256 mismatch")
+	errOnTheCard = errors.New("game folder already exists")
+)
+
+// assetRank: how well a release file names g's package, 0 not at all: the
+// plain names first ("q2-boy.zip", "boy.zip"), then with a version
+// ("q2-boy_v0.4.4.zip", "n64-1.2.zip"), then a card package ("<id>-card.zip",
+// as PSX Emu's psxemu-card.zip).
+func assetRank(g game, name string) int {
+	n := strings.ToLower(name)
+	if !strings.HasSuffix(n, ".zip") {
+		return 0
+	}
+	stem := strings.TrimSuffix(n, ".zip")
+	for _, base := range []string{"q2-" + g.ID, g.ID} {
+		switch {
+		case stem == base:
+			return 3
+		case strings.HasPrefix(stem, base) && versionTailRE.MatchString(stem[len(base):]):
+			return 2
+		case stem == base+"-card":
+			return 1
+		}
+	}
+	return 0
+}
+
+var versionTailRE = regexp.MustCompile(`^[-_.]v?[0-9][0-9a-z.+-]*$`)
 
 // discover finds g's newest release with a ZIP that GitHub gives a SHA-256 for.
 func discover(ctx context.Context, c *http.Client, g game) (game, error) {
@@ -52,19 +88,50 @@ func discover(ctx context.Context, c *http.Client, g game) (game, error) {
 		if rel.Draft || !partRE.MatchString(rel.Tag) {
 			continue
 		}
-		for _, a := range rel.Assets {
-			if a.Name != "q2-"+g.ID+".zip" && a.Name != g.ID+".zip" && !(g.ID == "psxemu" && strings.EqualFold(g.Repo, "Carbon-66/Q2-PSXEmu") && a.Name == "psxemu-card.zip") {
+		best, rank := -1, 0
+		for i, a := range rel.Assets {
+			r := assetRank(g, a.Name)
+			if r == 0 || !digestRE.MatchString(strings.TrimPrefix(a.Digest, "sha256:")) {
 				continue
 			}
-			d := strings.TrimPrefix(a.Digest, "sha256:")
-			if !digestRE.MatchString(d) {
-				continue
+			if r > rank {
+				best, rank = i, r
 			}
-			g.Tag, g.Asset, g.SHA256 = rel.Tag, a.Name, d
+		}
+		if best >= 0 {
+			a := rel.Assets[best]
+			g.Tag, g.Asset, g.SHA256 = rel.Tag, a.Name, strings.TrimPrefix(a.Digest, "sha256:")
 			return g, nil
 		}
 	}
-	return g, fmt.Errorf("no compatible ZIP with SHA256")
+	return g, errNoRelease
+}
+
+// installNote: what an install's failure tells on the screen.
+func installNote(e error) string {
+	switch {
+	case errors.Is(e, context.Canceled):
+		return "Cancelled"
+	case errors.Is(e, errOnTheCard):
+		return "Its folder is already on the card"
+	case errors.Is(e, errNoRelease):
+		return "No release to install"
+	case errors.Is(e, errNotGame):
+		return "Not a Q2 card game"
+	case errors.Is(e, errNotQ2):
+		return "Not built for the Q2"
+	case errors.Is(e, errPackage):
+		return "Package not as expected"
+	case errors.Is(e, errDamaged):
+		return "Download damaged, try again"
+	case errors.Is(e, context.DeadlineExceeded):
+		return "Timed out"
+	}
+	var ne net.Error
+	if errors.As(e, &ne) || strings.Contains(e.Error(), "GitHub status") {
+		return "Can't reach GitHub"
+	}
+	return "Install failed"
 }
 
 // installGame: g's newest release, downloaded, checked and put on the card.
@@ -83,13 +150,7 @@ func installGame(ctx context.Context, root string, g game, progress func(int)) j
 		}
 		return jobResult{msg: "Installed"}
 	}
-	if errors.Is(e, context.Canceled) {
-		return jobResult{"Cancelled", nil}
-	}
-	if strings.Contains(e.Error(), "already exists") {
-		return jobResult{"Its folder is already on the card", e}
-	}
-	return jobResult{"Install failed", fmt.Errorf("%s: %w", g.ID, e)}
+	return jobResult{installNote(e), fmt.Errorf("%s: %w", g.ID, e)}
 }
 
 const maxExpanded uint64 = 256 << 20
@@ -172,7 +233,7 @@ func install(ctx context.Context, client *http.Client, root string, g game, prog
 		return e
 	}
 	if hex.EncodeToString(hash.Sum(nil)) != g.SHA256 {
-		return fmt.Errorf("SHA-256 mismatch")
+		return errDamaged
 	}
 	progress(85)
 	z, e := zip.OpenReader(zipPath)
@@ -188,7 +249,7 @@ func install(ctx context.Context, client *http.Client, root string, g game, prog
 	}
 	target := filepath.Join(root, "."+g.ID)
 	if _, e = os.Lstat(target); !os.IsNotExist(e) {
-		return fmt.Errorf("game folder already exists")
+		return errOnTheCard
 	}
 	if e = os.Rename(filepath.Join(work, "."+g.ID), target); e != nil {
 		return e
@@ -209,11 +270,11 @@ func extract(ctx context.Context, z *zip.Reader, work, id string) error {
 			return e
 		}
 		name := strings.TrimSuffix(f.Name, "/")
-		if strings.HasPrefix(name, "Source/") || name == "Source" {
-			continue
+		if name == "" || strings.ContainsAny(name, "\\:\x00") || path.Clean(name) != name || strings.HasPrefix(name, "/") || strings.HasPrefix(name, "../") || name == ".." {
+			return fmt.Errorf("%w: archive path %q", errPackage, name)
 		}
-		if name == "" || strings.ContainsAny(name, "\\:\x00") || path.Clean(name) != name || strings.HasPrefix(name, "/") || !(name == prefix || strings.HasPrefix(name, prefix+"/")) {
-			return fmt.Errorf("invalid archive path %q", name)
+		if !(name == prefix || strings.HasPrefix(name, prefix+"/")) {
+			continue // beside the app's folder (README.txt, Source/, other apps'): not installed
 		}
 		key := strings.ToLower(name)
 		if seen[key] {
@@ -246,8 +307,8 @@ func extract(ctx context.Context, z *zip.Reader, work, id string) error {
 			return e
 		}
 		perm := os.FileMode(0644)
-		if name == prefix+"/q2-"+id || name == prefix+"/run" {
-			perm = 0755
+		if name == prefix+"/q2-"+id || name == prefix+"/run" || mode&0111 != 0 {
+			perm = 0755 // the binary, and whatever the package marks executable (a launcher's program)
 		}
 		out, e := os.OpenFile(dest, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)
 		if e != nil {
@@ -264,7 +325,7 @@ func extract(ctx context.Context, z *zip.Reader, work, id string) error {
 	for _, n := range []string{"q2app", "q2-" + id} {
 		s, e := os.Stat(filepath.Join(dir, n))
 		if e != nil || !s.Mode().IsRegular() || s.Size() == 0 {
-			return fmt.Errorf("missing %s", n)
+			return fmt.Errorf("%w: no %s in .%s", errPackage, n, id)
 		}
 	}
 	manifest, e := os.ReadFile(filepath.Join(dir, "q2app"))
@@ -277,21 +338,28 @@ func extract(ctx context.Context, z *zip.Reader, work, id string) error {
 		if line == "game=1" {
 			isGame = true
 		}
-		if line == "root=1" || line == "takeover=1" {
-			return fmt.Errorf("privileged manifest not allowed")
+		if line == "takeover=1" { // it would replace the firmware at boot: not a hub's to install
+			return fmt.Errorf("%w: takeover=1", errNotGame)
 		}
+		// root=1 is allowed, as the App Store allows it: started from the hub the game runs as
+		// the hub's user all the same (host.go)
 	}
 	if !isGame {
-		return fmt.Errorf("not a Q2 game")
+		return errNotGame
 	}
 	exe, e := os.Open(filepath.Join(dir, "q2-"+id))
 	if e != nil {
 		return e
 	}
 	defer exe.Close()
+	// a little-endian MIPS program, or a script that starts one (N64's launcher)
 	var h [20]byte
-	if _, e = io.ReadFull(exe, h[:]); e != nil || string(h[:6]) != "\x7fELF\x01\x01" || h[18] != 8 || h[19] != 0 {
-		return fmt.Errorf("not a little-endian MIPS ELF")
+	k, _ := io.ReadFull(exe, h[:])
+	if k >= 2 && string(h[:2]) == "#!" {
+		return nil
+	}
+	if k < 20 || string(h[:6]) != "\x7fELF\x01\x01" || h[18] != 8 || h[19] != 0 {
+		return errNotQ2
 	}
 	return nil
 }
