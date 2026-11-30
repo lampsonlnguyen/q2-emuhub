@@ -214,8 +214,13 @@ func popup(im *image.RGBA, t *theme, title string, rows []string, sel int) int {
 	if t.style != styleClassic {
 		ty += 4
 	}
-	title = font20.fit(title, popW-24, caps)
-	font20.draw(im, viewW/2-font20.width(title, caps)/2, ty, title, t.title, caps)
+	tf := font20 // a title too wide for it takes the smaller face before it is cut
+	if font20.width(title, caps) > popW-24 {
+		tf = font14
+		ty += (font20.h - font14.h) / 2
+	}
+	title = tf.fit(title, popW-24, caps)
+	tf.draw(im, viewW/2-tf.width(title, caps)/2, ty, title, t.title, caps)
 	for i, s := range rows {
 		ry, on := top+i*popRow, i == sel
 		if on && t.style == styleModern {
@@ -235,7 +240,19 @@ func popup(im *image.RGBA, t *theme, title string, rows []string, sel int) int {
 		if on {
 			c = t.pickText
 		}
-		font20.draw(im, rx, ry+(popRow-font20.h)/2, s, c, caps)
+		// a row too wide for its room takes the smaller face, centred again, before it is cut
+		rf, room := font20, popW-(rx-x)-12
+		if t.style == styleModern {
+			room = popW - 24
+		}
+		if rf.width(s, caps) > room {
+			rf = font14
+			s = rf.fit(s, room, caps)
+			if t.style == styleModern {
+				rx = x + (popW-rf.width(s, caps))/2
+			}
+		}
+		rf.draw(im, rx, ry+(popRow-rf.h)/2, s, c, caps)
 	}
 	return top
 }

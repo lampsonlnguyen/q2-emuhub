@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"time"
@@ -34,33 +35,34 @@ func recordVersion(root string, g game) error {
 	}
 	return os.Rename(f.Name(), p)
 }
-func checkVersion(ctx context.Context, root string, g game) string {
+
+// checkUpdate asks GitHub for g's newest release: a message to tell, or, for
+// an installed emulator that is behind it or whose version isn't on record
+// (installed by hand or by the App Store), the release to offer as an update.
+func checkUpdate(ctx context.Context, root string, g game) jobResult {
 	if g.Repo == "" {
-		return "No release yet"
+		return jobResult{msg: "No release yet"}
 	}
 	c, e := newClient()
 	if e != nil {
-		return "No network"
+		return jobResult{msg: "No network", err: e}
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	latest, e := discover(ctx, c, g)
 	if e != nil {
-		if ctx.Err() == context.Canceled {
-			return "Cancelled"
+		if errors.Is(e, context.Canceled) {
+			return jobResult{msg: "Cancelled"}
 		}
-		return "Couldn't check"
+		return jobResult{msg: installNote(e), err: e}
 	}
 	if !installed(root, g) {
-		return "Ready to install"
+		return jobResult{msg: "Not installed yet"}
 	}
 	b, e := os.ReadFile(versionPath(root, g))
 	var v versionRecord
-	if e != nil || json.Unmarshal(b, &v) != nil || v.Source != g.Repo {
-		return "Installed version unknown"
+	if e == nil && json.Unmarshal(b, &v) == nil && v.Source == g.Repo && v.Digest == latest.SHA256 {
+		return jobResult{msg: "Up to date: " + latest.Tag}
 	}
-	if v.Digest == latest.SHA256 {
-		return "Up to date"
-	}
-	return "Update available"
+	return jobResult{offer: &latest}
 }

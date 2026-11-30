@@ -31,21 +31,21 @@ const (
 
 // view is what the screen shows.
 type view struct {
-	idx       int
-	pos       float64 // the shelf's place, in consoles; used when moving
-	moving    bool
-	status    string        // overrides the chosen entry's own
-	progress  int           // a download's percent; -1 none
-	st        status        // the bar's battery and Wi-Fi
-	animate   bool          // the chosen console's GIF plays: the shelf rests, nothing over it
-	animT     time.Duration // and how far into it
-	launch    float64       // 0..1: the chosen console rises, the rest step aside
-	crt       float64       // 0..1: the screen collapsing to a line, then a dot
-	ask       string        // a question's title, with Install and Cancel
-	askSel    int
-	uninstall bool
-	msg       string // a pop-up with a title alone
-	now       time.Time
+	idx      int
+	pos      float64 // the shelf's place, in consoles; used when moving
+	moving   bool
+	status   string        // overrides the chosen entry's own
+	progress int           // a download's percent; -1 none
+	st       status        // the bar's battery and Wi-Fi
+	animate  bool          // the chosen console's GIF plays: the shelf rests, nothing over it
+	animT    time.Duration // and how far into it
+	launch   float64       // 0..1: the chosen console rises, the rest step aside
+	crt      float64       // 0..1: the screen collapsing to a line, then a dot
+	ask      string        // a question's title, with Install and Cancel
+	askSel   int
+	askYes   string // the question's first row: Install, Update, Uninstall
+	msg      string // a pop-up with a title alone
+	now      time.Time
 }
 
 func statusOf(root string, g game) string {
@@ -251,8 +251,8 @@ func frame(root string, gs []game, v view, t *theme) *image.RGBA {
 	case v.ask != "":
 		dim(im, 0.55)
 		rows := askRows
-		if v.uninstall {
-			rows = []string{"Uninstall", "Cancel"}
+		if v.askYes != "" {
+			rows = []string{v.askYes, "Cancel"}
 		}
 		popup(im, t, v.ask, rows, v.askSel)
 	case v.msg != "":

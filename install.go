@@ -17,6 +17,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 )
@@ -123,7 +124,7 @@ func installNote(e error) string {
 	case errors.Is(e, errPackage):
 		return "Package not as expected"
 	case errors.Is(e, errDamaged):
-		return "Download damaged, try again"
+		return "Download damaged"
 	case errors.Is(e, context.DeadlineExceeded):
 		return "Timed out"
 	}
@@ -141,16 +142,16 @@ func installGame(ctx context.Context, root string, g game, progress func(int)) j
 		g, e = discover(ctx, c, g)
 	}
 	if e == nil {
-		e = install(ctx, c, root, g, progress)
+		e = install(ctx, c, root, g, progress, false)
 	}
 	if e == nil {
 		e = recordVersion(root, g)
 		if e != nil { // installed all the same; only its version is unknown
-			return jobResult{"Installed", e}
+			return jobResult{msg: "Installed", err: e}
 		}
 		return jobResult{msg: "Installed"}
 	}
-	return jobResult{installNote(e), fmt.Errorf("%s: %w", g.ID, e)}
+	return jobResult{msg: installNote(e), err: fmt.Errorf("%s: %w", g.ID, e)}
 }
 
 const maxExpanded uint64 = 256 << 20
@@ -177,7 +178,11 @@ func newClient() (*http.Client, error) {
 	}}, nil
 }
 
-func install(ctx context.Context, client *http.Client, root string, g game, progress func(int)) error {
+// install downloads g's release, checks it and puts its .<id>/ folder on the
+// card: a new folder, or, as an update, each of the package's files over the
+// installed one's, the program last; files the package doesn't have (ROMs,
+// saves, settings) stay, as an App Store update leaves them.
+func install(ctx context.Context, client *http.Client, root string, g game, progress func(int), update bool) error {
 	work, e := os.MkdirTemp(root, ".emuhub-stage-")
 	if e != nil {
 		return e
@@ -248,6 +253,13 @@ func install(ctx context.Context, client *http.Client, root string, g game, prog
 		return e
 	}
 	target := filepath.Join(root, "."+g.ID)
+	if update {
+		if e = placeUpdate(filepath.Join(work, "."+g.ID), target, g.ID); e != nil {
+			return e
+		}
+		progress(100)
+		return nil
+	}
 	if _, e = os.Lstat(target); !os.IsNotExist(e) {
 		return errOnTheCard
 	}
@@ -256,6 +268,79 @@ func install(ctx context.Context, client *http.Client, root string, g game, prog
 	}
 	progress(100)
 	return nil
+}
+
+var errNotInstalled = errors.New("not installed: nothing to update")
+
+// placeUpdate moves each file staged in from over the same path in to, its
+// folders made, the program (q2-<id>) last so a part update never runs a new
+// program among old files. Nothing goes through a link or replaces a folder.
+func placeUpdate(from, to, id string) error {
+	if st, e := os.Lstat(to); e != nil || !st.IsDir() {
+		return errNotInstalled
+	}
+	var files []string
+	e := filepath.WalkDir(from, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.Type().IsRegular() {
+			rel, _ := filepath.Rel(from, p)
+			files = append(files, rel)
+		}
+		return nil
+	})
+	if e != nil {
+		return e
+	}
+	bin := "q2-" + id
+	sort.SliceStable(files, func(i, j int) bool { return files[i] != bin && files[j] == bin })
+	for _, rel := range files {
+		dst := filepath.Join(to, rel)
+		dir := to
+		for _, part := range strings.Split(filepath.Dir(rel), string(filepath.Separator)) {
+			if part == "." {
+				continue
+			}
+			dir = filepath.Join(dir, part)
+			st, e := os.Lstat(dir)
+			switch {
+			case os.IsNotExist(e):
+				if e = os.Mkdir(dir, 0755); e != nil {
+					return e
+				}
+			case e != nil:
+				return e
+			case !st.IsDir():
+				return fmt.Errorf("%w: %s is in the way", errPackage, dir)
+			}
+		}
+		if st, e := os.Lstat(dst); e == nil && !st.Mode().IsRegular() {
+			return fmt.Errorf("%w: %s is in the way", errPackage, dst)
+		}
+		if e := os.Rename(filepath.Join(from, rel), dst); e != nil {
+			return fmt.Errorf("update stopped at %s: %w", rel, e)
+		}
+	}
+	return nil
+}
+
+// updateGame: g's release (found by checkUpdate) over the installed one.
+func updateGame(ctx context.Context, root string, g game, progress func(int)) jobResult {
+	c, e := newClient()
+	if e == nil {
+		e = install(ctx, c, root, g, progress, true)
+	}
+	if e != nil {
+		if errors.Is(e, errNotInstalled) {
+			return jobResult{msg: "Not installed", err: e}
+		}
+		return jobResult{msg: installNote(e), err: fmt.Errorf("%s: %w", g.ID, e)}
+	}
+	if e = recordVersion(root, g); e != nil {
+		return jobResult{msg: "Updated to " + g.Tag, err: e}
+	}
+	return jobResult{msg: "Updated to " + g.Tag}
 }
 
 func extract(ctx context.Context, z *zip.Reader, work, id string) error {

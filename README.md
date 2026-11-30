@@ -8,7 +8,8 @@ A Q2 Pod card game that gathers the emulator card games in one carousel: Pocket 
 |---|---|
 | Wheel, Previous/Next, swipe | Move through the emulators |
 | Centre, or tap the card | Play; on one not installed, asks first (wheel or Previous/Next choose Install or Cancel), then installs |
-| Play/Pause | Check the selected emulator for a newer release |
+| Play/Pause | Check the chosen emulator for a newer release, and offer to update it |
+| Hold Play/Pause | Uninstall the chosen emulator (asks first; Cancel is chosen) |
 | Return | Leave the hub; cancel a question or a download |
 
 Inside an emulator, its own controls apply. An emulator without `gameview=1` ends on Return held, as from the Games page. Return and Centre held together end the hub and the emulator with it.
@@ -62,11 +63,15 @@ With neither, the console shows no picture.
 - GIF has 256 colours and no partial transparency, so its edges are harder than a PNG's: draw it on transparency, or on flat black, which the hub lifts away as it does for PNGs.
 - A GIF costs a redraw each frame while it plays, so a little battery; a PNG costs nothing at rest.
 
-Installs take the newest release with a ZIP that GitHub gives a SHA-256 digest for, named `q2-<id>.zip` or `<id>.zip`, with a version (`q2-boy_v0.4.4.zip`, `q2-atari2600-v0.3.0-beta.zip`) or as a card package (`<id>-card.zip`, PSX Emu's `psxemu-card.zip`), the plain names first. From the ZIP only the app's own `.<id>/` folder is installed; anything beside it (a README, `Source/`) is left out. The folder needs a `q2app` with `game=1` (`takeover=1` is refused; `root=1` is allowed, as the App Store allows it, though started from the hub the game runs as the hub's user) and a `q2-<id>` that is a little-endian MIPS program or a `#!` script starting one; files the ZIP marks executable stay executable. An existing folder is never overwritten. A failed install says why on the screen (no release to install, package not as expected, not a Q2 card game, not built for the Q2, download damaged, can't reach GitHub). Each install records its source, tag and digest, so the update check can tell an up-to-date install from one with a newer release. Updates are reported but not applied, so ROMs and saves are never touched. PSX Emu's games, BIOS and saves may live inside `.psxemu`; uninstall removes them. Install and start Devices separately for Bluetooth controllers.
+Installs take the newest release with a ZIP that GitHub gives a SHA-256 digest for, named `q2-<id>.zip` or `<id>.zip`, with a version (`q2-boy_v0.4.4.zip`, `q2-atari2600-v0.3.0-beta.zip`) or as a card package (`<id>-card.zip`, PSX Emu's `psxemu-card.zip`), the plain names first. From the ZIP only the app's own `.<id>/` folder is installed; anything beside it (a README, `Source/`) is left out. The folder needs a `q2app` with `game=1` (`takeover=1` is refused; `root=1` is allowed, as the App Store allows it, though started from the hub the game runs as the hub's user) and a `q2-<id>` that is a little-endian MIPS program or a `#!` script starting one; files the ZIP marks executable stay executable. An existing folder is never overwritten. A failed install says why on the screen (no release to install, package not as expected, not a Q2 card game, not built for the Q2, download damaged, can't reach GitHub). Each install records its source, tag and digest, so the update check can tell an up-to-date install from one with a newer release.  PSX Emu's games, BIOS and saves may live inside `.psxemu`; uninstall removes them. Install and start Devices separately for Bluetooth controllers.
 
 ## Build
 
 `sh build.sh` builds the static `mipsle` binary and `dist/q2-emuhub.zip`. `go test -race ./...` runs the checks. They include a hub run on the real socket with a fake panel and a fake emulator, covering input passing, sound handover, Return's hold and the end of the hub.
 
-## Uninstall
-Hold Play/Pause for at least 700 ms on an installed emulator and confirm Uninstall. Like the native App Store, this permanently removes the entire hidden app folder, including any saves or settings stored inside it. External data folders are untouched. Cancel is selected by default. Native shelf file-list metadata and firmware refresh are not managed by the hub; reopen Games to refresh.
+## Update and uninstall
+
+Like Q2 Pod's App Store:
+
+- **Update.** Press Play/Pause on an installed emulator. If its newest release differs from the one the hub installed, or the hub has no record of its version (installed by hand or by the App Store), the hub asks "Update <name>?" with "Update to <version>". Updating downloads the release, checks its SHA-256 and replaces each of the package's files in the emulator's folder, its program last, so a half-done update never starts a new program among old files. Files the package doesn't have, such as ROMs, saves and settings, stay. Nothing is written through a link or over a folder.
+- **Uninstall.** Hold Play/Pause for at least 700 ms on an installed emulator and confirm "Delete app and data" (Cancel is chosen first). Like the App Store's remove, this deletes the emulator's whole hidden folder, saves and settings inside it included; data kept elsewhere is untouched. Reopen Games to refresh the firmware's list.

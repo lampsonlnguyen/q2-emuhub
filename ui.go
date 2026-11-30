@@ -34,9 +34,17 @@ const (
 )
 
 type jobResult struct {
-	msg string
-	err error
+	msg   string
+	err   error
+	offer *game // an update check's newer release: asked about, not just told
 }
+
+// What a question asks.
+const (
+	askInstall = iota
+	askUninstall
+	askUpdate
+)
 
 // job is an install or a release check, run off the UI loop.
 type job struct {
@@ -69,22 +77,23 @@ type hub struct {
 		on   bool
 		from float64
 	}
-	minute    int
-	st        status      // the bar's battery and Wi-Fi
-	restAt    time.Time   // when the shelf came to rest: the chosen GIF plays from there
-	shown     *image.RGBA // the GIF frame last shown
-	stAt      time.Time   // when it was read
-	confirm   bool
-	uninstall bool
-	playDown  time.Time
-	askSel    int // the question's chosen row: 0 Install, 1 Cancel
-	job       *job
-	child     *child
-	msg       string
-	msgUntil  time.Time
-	eat       map[int]bool // keys held through an emulator's end: their repeats and release
-	wheel     int
-	touch     struct {
+	minute   int
+	st       status      // the bar's battery and Wi-Fi
+	restAt   time.Time   // when the shelf came to rest: the chosen GIF plays from there
+	shown    *image.RGBA // the GIF frame last shown
+	stAt     time.Time   // when it was read
+	confirm  bool
+	askKind  int  // what the open question asks (confirm): askInstall, askUninstall, askUpdate
+	pending  game // the release an update question offers
+	playDown time.Time
+	askSel   int // the question's chosen row: 0 Install, 1 Cancel
+	job      *job
+	child    *child
+	msg      string
+	msgUntil time.Time
+	eat      map[int]bool // keys held through an emulator's end: their repeats and release
+	wheel    int
+	touch    struct {
 		down      bool
 		x0, x, y0 int
 	}
@@ -183,10 +192,15 @@ func (h *hub) present(offset int) {
 			v.progress = h.job.pct
 		}
 	case h.confirm:
-		v.ask, v.askSel = "Install "+h.gs[h.idx].Name+"?", h.askSel
-		if h.uninstall {
-			v.ask = "Delete " + h.gs[h.idx].Name + " data?"
-			v.uninstall = true
+		g := h.gs[h.idx]
+		v.askSel = h.askSel
+		switch h.askKind {
+		case askUninstall:
+			v.ask, v.askYes = "Uninstall "+g.Name+"?", "Delete app and data"
+		case askUpdate:
+			v.ask, v.askYes = "Update "+g.Name+"?", "Update to "+h.pending.Tag
+		default:
+			v.ask, v.askYes = "Install "+g.Name+"?", "Install"
 		}
 	}
 	if time.Now().Before(h.msgUntil) {
@@ -354,7 +368,7 @@ func (h *hub) onEvent(ev event) {
 				held := time.Since(h.playDown)
 				h.playDown = time.Time{}
 				if held >= 700*time.Millisecond && h.job == nil && installed(h.root, h.gs[h.idx]) {
-					h.confirm, h.uninstall, h.askSel, h.wheel = true, true, 1, 0
+					h.ask(askUninstall, 1) // Cancel first: a deletion is never one press away
 					h.draw()
 				} else {
 					h.check()
@@ -497,7 +511,7 @@ func (h *hub) moveTo(target int) {
 	if h.job != nil {
 		return
 	}
-	h.confirm = false
+	h.confirm, h.askKind = false, askInstall
 	n := len(h.gs)
 	h.target = target
 	h.idx = ((target % n) + n) % n
@@ -518,8 +532,7 @@ func (h *hub) back() {
 	case h.job != nil:
 		h.job.cancel()
 	case h.confirm:
-		h.confirm = false
-		h.uninstall = false
+		h.confirm, h.askKind = false, askInstall
 		h.draw()
 	default:
 		h.quit = true
@@ -531,8 +544,16 @@ func (h *hub) choose() {
 		return
 	}
 	g := h.gs[h.idx]
-	if h.confirm && h.uninstall {
-		h.confirm, h.uninstall = false, false
+	if h.confirm && h.askKind == askUpdate {
+		h.confirm, h.askKind = false, askInstall
+		p := h.pending
+		h.startJob("Updating", true, func(ctx context.Context, progress func(int)) jobResult {
+			return updateGame(ctx, h.root, p, progress)
+		})
+		return
+	}
+	if h.confirm && h.askKind == askUninstall {
+		h.confirm, h.askKind = false, askInstall
 		h.startJob("Uninstalling", false, func(ctx context.Context, _ func(int)) jobResult {
 			if e := uninstallGame(ctx, h.root, g); e != nil {
 				return jobResult{msg: "Uninstall failed", err: e}
@@ -551,8 +572,7 @@ func (h *hub) choose() {
 	case g.Repo == "":
 		h.say("No release yet")
 	case !h.confirm:
-		h.confirm, h.askSel, h.wheel = true, 0, 0
-		h.draw()
+		h.ask(askInstall, 0)
 	default:
 		h.confirm = false
 		h.startJob("Downloading", true, func(ctx context.Context, progress func(int)) jobResult {
@@ -567,8 +587,14 @@ func (h *hub) check() {
 	}
 	g := h.gs[h.idx]
 	h.startJob("Checking for updates", false, func(ctx context.Context, _ func(int)) jobResult {
-		return jobResult{msg: checkVersion(ctx, h.root, g)}
+		return checkUpdate(ctx, h.root, g)
 	})
+}
+
+// ask opens a question of kind, sel its first chosen row.
+func (h *hub) ask(kind, sel int) {
+	h.confirm, h.askKind, h.askSel, h.wheel = true, kind, sel, 0
+	h.draw()
 }
 
 func (h *hub) startJob(label string, download bool, run func(context.Context, func(int)) jobResult) {
@@ -592,6 +618,11 @@ func (h *hub) jobEnded(r jobResult) {
 	h.job = nil
 	if r.err != nil {
 		log.Print(r.err)
+	}
+	if r.offer != nil && r.offer.ID == h.gs[h.idx].ID { // a newer release: ask
+		h.pending = *r.offer
+		h.ask(askUpdate, 0)
+		return
 	}
 	h.say(r.msg)
 }
