@@ -1,10 +1,8 @@
-# First public beta
+# Emu Hub v1.0.0-beta.2
 
-- Five console entries: Pocket Boy, N64, PICO-8, Atari 2600 and PlayStation 1.
-- Console carousel, custom artwork and SD card source configuration.
-- Native Q2 theme and firmware input integration.
-- Emulator installation and release checks.
+- Add Playdate as the sixth carousel entry.
+- Refresh Pocket Boy, PICO-8, N64 and PS1 artwork.
+- Add confirmed permanent uninstall matching native card-app folder removal. Data inside the app folder is deleted; external folders are untouched.
+- Update carousel tests for six entries.
 
-Extract q2-emuhub.zip to the SD card root and reopen Library > Games.
-
-Known limitations: physical-device validation is pending; updates are detected but not automatically applied; Devices must be installed and running separately for controllers; PlayStation 1 awaits a compatible source. Emulator compatibility depends on firmware and individual emulator builds.
+Known limitations: Playdate release availability, native shelf metadata refresh and physical-device compatibility remain unverified. PS1 still requires a compatible source.

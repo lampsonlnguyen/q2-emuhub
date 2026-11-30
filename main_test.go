@@ -24,7 +24,7 @@ func TestMain(m *testing.M) {
 func TestConfig(t *testing.T) {
 	r := t.TempDir()
 	g, e := config(r)
-	if e != nil || len(g) != 5 {
+	if e != nil || len(g) != 6 || g[5].ID != "playdate" {
 		t.Fatal(g, e)
 	}
 	p := filepath.Join(r, "q2-emuhub", "sources.json")
@@ -282,9 +282,9 @@ func TestKeysWheelAndTouchMoveTheCarousel(t *testing.T) {
 	}
 	step("k d 223", 1)
 	step("k d 222", 0)
-	step("k d 222", 4) // wraps
+	step("k d 222", 5) // wraps
 	step("w -34", 0)   // clockwise: next
-	step("w 34", 4)    // anticlockwise: back
+	step("w 34", 5)    // anticlockwise: back
 	r.send("t d 300 100")
 	step("t u 200 100", 0) // swiped left: next
 	r.send("k u 170")
