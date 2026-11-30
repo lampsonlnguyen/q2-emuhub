@@ -28,5 +28,11 @@
     "name": "Atari 2600",
     "source": "lampsonlnguyen/q2-atari2600",
     "icon": "atari2600.png"
+  },
+  {
+    "id": "playdate",
+    "name": "Playdate",
+    "source": "lampsonlnguyen/q2-playdate",
+    "icon": "playdate.png"
   }
 ]

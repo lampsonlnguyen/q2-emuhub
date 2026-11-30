@@ -91,7 +91,14 @@ func config(root string) ([]game, error) {
 			}
 		}
 	}
-	seen := map[string]bool{}
+	// Add Playdate to existing configurations without replacing custom entries.
+ for _, d := range def {
+  if d.ID != "playdate" { continue }
+  found := false
+  for _, g := range gs { if g.ID == d.ID { found = true } }
+  if !found && len(gs)<32 { gs=append(gs,d) }
+ }
+ seen := map[string]bool{}
 	for _, g := range gs {
 		if !idRE.MatchString(g.ID) || g.ID == hubID || seen[g.ID] || len(g.Name) == 0 || len(g.Name) > 80 ||
 			g.Repo != "" && !repoRE.MatchString(g.Repo) || !partRE.MatchString(g.Icon) || !strings.HasSuffix(g.Icon, ".png") {
