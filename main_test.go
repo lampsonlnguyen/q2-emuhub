@@ -162,11 +162,18 @@ func TestMirrorCopiesWhicheverSideChanged(t *testing.T) {
 type fakeScreen struct {
 	mu                sync.Mutex
 	frames, refreshes int
+	last              *image.RGBA // the frame on the panel
 }
 
-func (f *fakeScreen) present(*image.RGBA) error { f.mu.Lock(); f.frames++; f.mu.Unlock(); return nil }
-func (f *fakeScreen) refresh() error            { f.mu.Lock(); f.refreshes++; f.mu.Unlock(); return nil }
-func (f *fakeScreen) close()                    {}
+func (f *fakeScreen) present(im *image.RGBA) error {
+	f.mu.Lock()
+	f.frames++
+	f.last = im
+	f.mu.Unlock()
+	return nil
+}
+func (f *fakeScreen) refresh() error { f.mu.Lock(); f.refreshes++; f.mu.Unlock(); return nil }
+func (f *fakeScreen) close()         {}
 func (f *fakeScreen) count() (int, int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -315,14 +322,15 @@ func TestInstallAsksFirstAndReturnCancels(t *testing.T) {
 // arguments and a .dim request, ends on Centre, and records its input.
 func fakeChild(args []string) int {
 	id, dir := os.Getenv("FAKE_ID"), os.Getenv("FAKE_TMP")
+	// what it got and its .dim first: the tests read them once its socket is there
+	os.WriteFile(filepath.Join(dir, id+".args"), []byte(strings.Join(args, ",")), 0644)
+	os.WriteFile(filepath.Join(dir, "q2-"+id+".dim"), nil, 0644)
 	sock := filepath.Join(dir, "q2-"+id+".input.sock")
 	os.Remove(sock)
 	c, e := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: sock, Net: "unixgram"})
 	if e != nil {
 		return 9
 	}
-	os.WriteFile(filepath.Join(dir, id+".args"), []byte(strings.Join(args, ",")), 0644)
-	os.WriteFile(filepath.Join(dir, "q2-"+id+".dim"), nil, 0644)
 	log, _ := os.Create(filepath.Join(dir, id+".got"))
 	buf := make([]byte, 64)
 	for {

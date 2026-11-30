@@ -220,8 +220,11 @@ func (h *hub) tick(now time.Time) {
 	case animLaunch:
 		h.dirty = true
 		if now.Sub(h.anim.start) >= launchTime {
+			// The last of it, black, drawn while the launch is still under way (present draws the
+			// switch-over from it): the screen stays black until the emulator's first frame, as
+			// the hub draws nothing more while it runs.
+			h.present(0)
 			h.anim.kind = animNone
-			h.present(0) // the last of it: black
 			h.launch(h.anim.g)
 			return
 		}

@@ -211,3 +211,21 @@ func TestTheAppsArtFolderIsReadAndTheCardsWins(t *testing.T) {
 		t.Fatal("the card's art doesn't win")
 	}
 }
+
+// The panel shows black from the launch's end until the emulator draws: the
+// shelf must not come back in between.
+func TestTheScreenStaysBlackWhileTheEmulatorStarts(t *testing.T) {
+	r := newRig(t, func(root string) []game { return []game{installFake(root, "slow", "name=Slow\ngame=1\n")} })
+	r.send("k u 218")
+	r.wait("the emulator's socket", childUp(r, "slow"))
+	r.scr.mu.Lock()
+	last := r.scr.last
+	r.scr.mu.Unlock()
+	for y := 0; y < viewH; y += 7 {
+		for x := 0; x < viewW; x += 7 {
+			if c := last.RGBAAt(x, y); c.R|c.G|c.B != 0 {
+				t.Fatalf("the panel shows more than black at (%d, %d): %v", x, y, c)
+			}
+		}
+	}
+}
