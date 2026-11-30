@@ -80,24 +80,45 @@ func backdrop(t *theme) *image.RGBA {
 	if !dark {
 		spot = mix(t.box, white, 0.6)
 	}
+	// the wall, in integers (fixed point, 4096 = 1; the hub is soft-float): darker up top, a soft
+	// light behind the chosen console, a faint grain, the corners falling off. Floats only make
+	// the per-row and per-column terms.
+	const one = 4096
+	const turn = 1024 // the sine table's length
+	sinT := make([]int, turn)
+	for i := range sinT {
+		sinT[i] = int(math.Round(math.Sin(2*math.Pi*float64(i)/turn) * one))
+	}
+	u := turn / (2 * math.Pi) // table steps a radian
+	colA, colB, colC := make([]int, viewW), make([]int, viewW), make([]int, viewW)
+	colV := make([]int, viewW)
+	for x := 0; x < viewW; x++ {
+		colA[x] = int(2.2 * u * math.Sin(float64(x)/53)) // a1's slow wander
+		colB[x] = int(float64(x) * u / 17)               // a1's inner sine, x's part
+		colC[x] = int(float64(x) * 1.7 * u)              // a2, x's part
+		vx := abs(x-viewW/2) * one / (viewW / 2)
+		colV[x] = vx * vx / one
+	}
 	for y := 0; y < plankTop; y++ {
+		base := mixI(t.box, black, 901*(plankTop-y)/plankTop) // 0.22 at the top, 0 at the plank
+		rowA, rowB, rowC := int(float64(y)*0.9*u), int(float64(y)*u/31), int(float64(y)*0.31*u)
+		vfall := one - y*one/plankTop/2
+		dyq := (y - 125) * one / 120
 		for x := 0; x < viewW; x++ {
-			// the wall: darker up top, a soft light behind the chosen console, a faint grain
-			c := mix(t.box, black, 0.22*(1-float64(y)/plankTop))
-			dx, dy := float64(x-viewW/2)/190, float64(y-125)/120
-			if d := dx*dx + dy*dy; d < 1 {
-				c = mix(c, spot, (1-d)*(1-d))
+			c := base
+			dxq := (x - viewW/2) * one / 190
+			if d := (dxq*dxq + dyq*dyq) / one; d < one {
+				w := (one - d) * (one - d) / one
+				c = mixI(c, spot, w)
 			}
-			g := (math.Sin(float64(y)*0.9+2.2*math.Sin(float64(x)/53)+0.8*math.Sin(float64(x)/17+float64(y)/31))*0.6 +
-				math.Sin(float64(x)*1.7+float64(y)*0.31)*0.4) * 0.011 // a fine grain, felt more than seen
-			if g > 0 {
-				c = mix(c, white, g)
+			a1 := rowA + colA[x] + 8*sinT[(colB[x]+rowB)&(turn-1)]*int(u)/10/one
+			s1, s2 := sinT[a1&(turn-1)], sinT[(colC[x]+rowC)&(turn-1)]
+			if g := (6*s1 + 4*s2) * 11 / 10000; g > 0 {
+				c = mixI(c, white, g)
 			} else {
-				c = mix(c, black, -g)
+				c = mixI(c, black, -g)
 			}
-			// the corners fall off
-			vx, vy := math.Abs(float64(x-viewW/2))/float64(viewW/2), float64(y)/plankTop
-			c = mix(c, black, 0.18*vx*vx*(1-vy*0.5))
+			c = mixI(c, black, 737*colV[x]/one*vfall/one)
 			im.SetRGBA(x, y, c)
 		}
 	}
@@ -122,6 +143,12 @@ func backdrop(t *theme) *image.RGBA {
 	}
 	backdropCache.t, backdropCache.im = *t, im
 	return im
+}
+
+// mixI: a and b, k/4096 of the way to b, with integers.
+func mixI(a, b color.RGBA, k int) color.RGBA {
+	l := func(x, y uint8) uint8 { return uint8(int(x) + (int(y)-int(x))*k/4096) }
+	return color.RGBA{l(a.R, b.R), l(a.G, b.G), l(a.B, b.B), 255}
 }
 
 // --- the frame ---
@@ -182,6 +209,9 @@ func frame(root string, gs []game, v view, t *theme) *image.RGBA {
 			continue
 		}
 		x, pct, lift := place(it.d, v.launch)
+		if r := artW * pct / 200; x+r < 0 || x-r > viewW { // off the screen: not even decoded
+			continue
+		}
 		a := artOf(root, gs[it.j])
 		sp, sh := a.level(nearestLevel(pct))
 		if it.j == v.idx && v.animate && a.animated() {

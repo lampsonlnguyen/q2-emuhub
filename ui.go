@@ -542,6 +542,7 @@ func (h *hub) choose() {
 	case installed(h.root, g):
 		h.confirm = false
 		h.anim.kind, h.anim.start, h.anim.g = animLaunch, time.Now(), g
+		askSound(h.root, g)
 		h.pos, h.vel = float64(h.target), 0 // settled under it
 		h.draw()
 	case g.Repo == "":
@@ -597,6 +598,7 @@ func (h *hub) launch(g game) {
 	c, e := startChild(h.root, g)
 	if e != nil {
 		log.Printf("%s: %v", g.ID, e)
+		giveSound() // asked ahead for a game that didn't start
 		h.anim.kind, h.anim.start, h.anim.note = animOpen, time.Now(), launchNote(e)
 		h.draw()
 		return

@@ -148,7 +148,11 @@ type child struct {
 // "plug:bluealsa 40", "usb h40".
 func takeSound(wait time.Duration) ([]string, error) {
 	p := hubFile("audio")
-	writeState(p, fileState{true, "game\n"})
+	if f := strings.Fields(readState(p).data); len(f) > 0 && f[0] != "game" && f[0] != "music" {
+		return f, nil // asked ahead (askSound) and answered already
+	} else if len(f) == 0 || f[0] != "game" {
+		writeState(p, fileState{true, "game\n"})
+	}
 	for end := time.Now().Add(wait); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
 		s := readState(p)
 		if !s.ok {
@@ -160,6 +164,15 @@ func takeSound(wait time.Duration) ([]string, error) {
 	}
 	writeState(p, fileState{true, "music\n"}) // withdraw it
 	return nil, errors.New("the firmware gave no sound")
+}
+
+// askSound asks for the sound ahead of an audio=1 game's start, so the
+// firmware's answer (it looks every ADDON_POLL_MS) comes during the launch's
+// animation rather than after it.
+func askSound(root string, g game) {
+	if m, e := readManifest(filepath.Join(gameDir(root, g), "q2app")); e == nil && m.game && m.audio == 1 && hasCap("audio2") {
+		writeState(hubFile("audio"), fileState{true, "game\n"})
+	}
 }
 
 // giveSound hands the sound back if the hub holds it or asked for it.

@@ -178,3 +178,14 @@ func TestOnlyTheChosenConsoleKeepsItsFrames(t *testing.T) {
 		return idx == 1 && playing()
 	})
 }
+
+func TestTheSoundIsAskedForAsTheLaunchBegins(t *testing.T) {
+	r := newRig(t, func(root string) []game { return []game{installFake(root, "loud", "name=Loud\ngame=1\naudio=1\n")} })
+	r.send("k u 218")
+	// the request is there before the launch's animation is over
+	r.wait("the sound asked for during the launch", func() bool {
+		var launching bool
+		r.get(func(h *hub) { launching = h.anim.kind == animLaunch })
+		return launching && strings.TrimSpace(readState(hubFile("audio")).data) == "game"
+	})
+}

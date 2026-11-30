@@ -69,9 +69,10 @@ func readArt(p string) ([]byte, bool) {
 	return b, e == nil && int64(len(b)) <= limit
 }
 
-// decodeArt: g's first picture that decodes, and its animation if it is a
-// GIF of more than one frame.
-func decodeArt(root string, g game) (image.Image, *gif.GIF) {
+// decodeArt: g's first picture that decodes, whole, and a GIF's bytes. Only
+// a GIF's first frame is decoded here: the rest wait until the console is
+// chosen (art.warm), as the shelf shows a still until then.
+func decodeArt(root string, g game) (image.Image, []byte) {
 	for _, p := range artPaths(root, g) {
 		b, ok := readArt(p)
 		if !ok {
@@ -82,16 +83,13 @@ func decodeArt(root string, g game) (image.Image, *gif.GIF) {
 			continue
 		}
 		if strings.HasSuffix(p, ".gif") {
-			a, e := gif.DecodeAll(bytes.NewReader(b))
-			if e != nil || len(a.Image) == 0 {
+			fr, e := gif.Decode(bytes.NewReader(b)) // the first frame alone
+			if e != nil {
 				continue
 			}
-			c := newComposer(a)
-			first := c.next()
-			if len(a.Image) == 1 {
-				return first, nil
-			}
-			return first, a
+			first := image.NewRGBA(image.Rect(0, 0, cfg.Width, cfg.Height))
+			draw.Draw(first, fr.Bounds(), fr, fr.Bounds().Min, draw.Over)
+			return first, b
 		}
 		if im, _, e := image.Decode(bytes.NewReader(b)); e == nil {
 			return im, nil
@@ -157,12 +155,13 @@ type art struct {
 
 	// an animated GIF's: its frames at the chosen console's size, made one a
 	// tick, each frame's delay, and the whole loop's length
-	gif    *gif.GIF
-	comp   *composer
-	frames []*image.RGBA
-	delays []time.Duration
-	loop   time.Duration
-	still  bool // too long or too large: its first frame only
+	gifData []byte   // a GIF's file, decoded whole once it is chosen
+	gif     *gif.GIF // and decoded: more than one frame
+	comp    *composer
+	frames  []*image.RGBA
+	delays  []time.Duration
+	loop    time.Duration
+	still   bool // too long or too large: its first frame only
 }
 
 const chosenLevel = 4 // levels[chosenLevel] is 100: the chosen console's size
@@ -213,16 +212,8 @@ func artOf(root string, g game) *art {
 		return a
 	}
 	a := &art{}
-	if src, anim := decodeArt(root, g); src != nil {
-		a.src = keyed(src)
-		if anim != nil {
-			a.gif, a.comp = anim, newComposer(anim)
-			b := a.src.Bounds()
-			w, h := a.chosenSize(b)
-			if len(anim.Image) > animMaxFrames || len(anim.Image)*w*h*4 > animMaxBytes {
-				a.still = true
-			}
-		}
+	if src, data := decodeArt(root, g); src != nil {
+		a.src, a.gifData = keyed(src), data
 	} else {
 		a.src = image.NewRGBA(image.Rect(0, 0, 1, 1))
 	}
@@ -276,6 +267,20 @@ func (a *art) warm() bool {
 			a.level(i)
 			return true
 		}
+	}
+	if a.gifData != nil && a.gif == nil && !a.still { // chosen: the GIF whole, at last
+		anim, e := gif.DecodeAll(bytes.NewReader(a.gifData))
+		w, h := a.chosenSize(a.src.Bounds())
+		switch {
+		case e != nil || len(anim.Image) < 2: // a still
+			a.still = true
+		case len(anim.Image) > animMaxFrames || len(anim.Image)*w*h*4 > animMaxBytes:
+			a.still = true
+		default:
+			a.gif, a.comp = anim, newComposer(anim)
+		}
+		a.gifData = nil
+		return true
 	}
 	if a.gif == nil || a.still || len(a.frames) == len(a.gif.Image) {
 		return false
