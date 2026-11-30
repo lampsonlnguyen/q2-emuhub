@@ -41,6 +41,8 @@ type hub struct {
 	theme    theme
 	idx      int
 	confirm  bool
+	uninstall bool
+	playDown time.Time
 	askSel   int // the question's chosen row: 0 Install, 1 Cancel
 	job      *job
 	child    *child
@@ -136,6 +138,7 @@ func (h *hub) present(offset int) {
 		v.hint = "Return  Cancel"
 	case h.confirm:
 		v.ask, v.askSel = "Install "+h.gs[h.idx].Name+"?", h.askSel
+		if h.uninstall { v.ask = "Uninstall "+h.gs[h.idx].Name+"?"; v.uninstall = true }
 	}
 	if time.Now().Before(h.msgUntil) {
 		v.msg = h.msg
@@ -196,11 +199,13 @@ func (h *hub) onEvent(ev event) {
 			case keyNext:
 				h.move(1)
 			case keyPlay:
-				h.check()
+				h.playDown = time.Now()
 			}
 			return
 		}
 		switch ev.code { // on release, so the release reaches no emulator
+		case keyPlay:
+			if !h.playDown.IsZero() { held := time.Since(h.playDown); h.playDown = time.Time{}; if held >= 700*time.Millisecond && h.job == nil && installed(h.root,h.gs[h.idx]) { h.confirm,h.uninstall,h.askSel,h.wheel = true,true,1,0; h.draw() } else { h.check() } }
 		case keyCentre:
 			h.choose()
 		case keyReturn:
@@ -324,6 +329,7 @@ func (h *hub) back() {
 		h.job.cancel()
 	case h.confirm:
 		h.confirm = false
+		h.uninstall = false
 		h.draw()
 	default:
 		h.quit = true
@@ -335,6 +341,7 @@ func (h *hub) choose() {
 		return
 	}
 	g := h.gs[h.idx]
+	if h.confirm && h.uninstall { h.confirm,h.uninstall = false,false; h.startJob("Uninstalling",false,func(ctx context.Context,_ func(int)) jobResult { if e:=uninstallGame(ctx,h.root,g); e!=nil { return jobResult{msg:"Uninstall failed",err:e} }; return jobResult{msg:"Uninstalled - data kept"} }); return }
 	switch {
 	case installed(h.root, g):
 		h.confirm = false

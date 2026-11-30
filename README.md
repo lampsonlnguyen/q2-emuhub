@@ -47,3 +47,6 @@ Installs need a release ZIP named `q2-<id>.zip` or `<id>.zip` with a GitHub SHA-
 ## Build
 
 `sh build.sh` builds the static `mipsle` binary and `dist/q2-emuhub.zip`. `go test -race ./...` runs the checks. They include a hub run on the real socket with a fake panel and a fake emulator, covering input passing, sound handover, Return's hold and the end of the hub.
+
+## Uninstall
+Hold Play/Pause for at least 700 ms on an installed emulator, then choose Uninstall (Cancel is selected by default). Its entire hidden launcher folder is moved into `q2-emuhub/uninstalled/<id>-<unique>/`, preserving internal ROMs, saves and settings. External data folders are untouched. To restore, move the hidden folder back to the card root after ensuring no replacement exists. This reversible uninstall does not reclaim disk space. Reopen the firmware Games list to refresh it.

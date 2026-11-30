@@ -107,6 +107,7 @@ type view struct {
 	hint     string
 	ask      string // a question's title, with Install and Cancel
 	askSel   int
+	uninstall bool
 	msg      string // a pop-up with a title alone
 }
 
@@ -175,14 +176,14 @@ func frame(root string, gs []game, v view, t *theme) *image.RGBA {
 	}
 	hints := []string{v.hint}
 	if v.hint == "" {
-		hints = []string{"Centre  Play", "Play/Pause  Updates", "Return  Exit"}
+		hints = []string{"Centre  Play", "Hold Play  Uninstall", "Return  Exit"}
 	}
 	font14.centred(im, viewW/2, hintY, fitHints(hints, caps), t.text, caps)
 
 	switch {
 	case v.ask != "":
 		dim(im, 0.55)
-		popup(im, t, v.ask, askRows, v.askSel)
+		rows := askRows; if v.uninstall { rows = []string{"Uninstall", "Cancel"} }; popup(im, t, v.ask, rows, v.askSel)
 	case v.msg != "":
 		dim(im, 0.35)
 		popup(im, t, v.msg, nil, -1)
