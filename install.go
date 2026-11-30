@@ -62,7 +62,7 @@ func install(ctx context.Context,client *http.Client,root string,g game,progress
 
 func extract(ctx context.Context,z *zip.Reader,work,id string)error{
  prefix:="."+id
- if len(z.File)==0||len(z.File)>512{return fmt.Errorf("unexpected archive entry count")}
+ if len(z.File)==0||len(z.File)>4096{return fmt.Errorf("unexpected archive entry count")}
  seen:=map[string]bool{};var total uint64
  for _,f:=range z.File{
   if e:=ctx.Err();e!=nil{return e}

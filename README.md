@@ -1,3 +1,5 @@
 # Emu Hub
 
 Experimental Q2 console carousel. Edit `/mnt/mmc/q2-emuhub/sources.json` to change name, source (owner/repo), icon and order. Place transparent PNGs in `q2-emuhub/artwork/`. Default sprites are embedded. PS1 and Atari 2600 sources are intentionally blank until published. Existing configurations can add the Atari entry from sources.json manually. Installed apps launch their own ROM browsers. Missing apps download a matching release ZIP with GitHub SHA256; existing directories are never overwritten. Install Devices separately for controller support. Build with `sh build.sh`. Hardware input, launch lifecycle and display require validation. Touch swipe/tap uses generic evdev events; verify on hardware. Names, install status, confirmation and selection persistence are implemented. Updates and on-device source editing remain pending.
+
+Press Play/Pause to check the selected emulator's release. Installs record source, release tag and SHA256. Manually installed versions are reported as unknown. Updates are detected but not applied automatically, to avoid overwriting ROMs or saves.
