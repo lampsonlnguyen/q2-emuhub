@@ -138,7 +138,7 @@ func (h *hub) present(offset int) {
 		v.hint = "Return  Cancel"
 	case h.confirm:
 		v.ask, v.askSel = "Install "+h.gs[h.idx].Name+"?", h.askSel
-		if h.uninstall { v.ask = "Uninstall "+h.gs[h.idx].Name+"?"; v.uninstall = true }
+		if h.uninstall { v.ask = "Delete "+h.gs[h.idx].Name+" data?"; v.uninstall = true }
 	}
 	if time.Now().Before(h.msgUntil) {
 		v.msg = h.msg
@@ -341,7 +341,7 @@ func (h *hub) choose() {
 		return
 	}
 	g := h.gs[h.idx]
-	if h.confirm && h.uninstall { h.confirm,h.uninstall = false,false; h.startJob("Uninstalling",false,func(ctx context.Context,_ func(int)) jobResult { if e:=uninstallGame(ctx,h.root,g); e!=nil { return jobResult{msg:"Uninstall failed",err:e} }; return jobResult{msg:"Uninstalled - data kept"} }); return }
+	if h.confirm && h.uninstall { h.confirm,h.uninstall = false,false; h.startJob("Uninstalling",false,func(ctx context.Context,_ func(int)) jobResult { if e:=uninstallGame(ctx,h.root,g); e!=nil { return jobResult{msg:"Uninstall failed",err:e} }; return jobResult{msg:"Uninstalled"} }); return }
 	switch {
 	case installed(h.root, g):
 		h.confirm = false
