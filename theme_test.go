@@ -52,22 +52,15 @@ func TestTheScreenWearsTheTheme(t *testing.T) {
 		"minimal 000000 4a4a4a ffffff 8e8e93 ffffff ffffff"} {
 		th := parseTheme(v)
 		im := frame(r, gs, view{idx: 1, progress: -1}, &th)
-		if at(im, 2, 200) != th.box {
-			t.Errorf("%s: background %v", v[:7], at(im, 2, 200))
+		bezel := mix(th.box, rgb(0), 0.5)
+		if th.style == styleClassic {
+			bezel = th.head[4*popRow/(viewH-bezelY)]
 		}
-		if at(im, 2, barH) != th.frame {
-			t.Errorf("%s: the bar's line %v", v[:7], at(im, 2, barH))
+		if c := at(im, 160, bezelY+4); c != bezel {
+			t.Errorf("%s: bezel %v, want %v", v[:7], c, bezel)
 		}
-		if th.style == styleClassic && at(im, 2, 3) != th.head[3] {
-			t.Errorf("classic: the strip's row 3 %v", at(im, 2, 3))
-		}
-		// the selected entry's dot is the accent, the others the frame
-		n := len(gs)
-		if c := at(im, viewW/2-n*7+1*14+3, dotsY+3); c != th.pick {
-			t.Errorf("%s: selected dot %v", v[:7], c)
-		}
-		if c := at(im, viewW/2-n*7+3*14+3, dotsY+3); c != th.frame {
-			t.Errorf("%s: other dot %v", v[:7], c)
+		if c := at(im, viewW/2, bezelY+12); c != th.frame { // N64 isn't installed: the LED is out
+			t.Errorf("%s: LED %v", v[:7], c)
 		}
 		// the question: its chosen row as the theme marks it
 		q := frame(r, gs, view{idx: 1, progress: -1, ask: "Install N64?", askSel: 1}, &th)
@@ -123,5 +116,32 @@ func TestTheHubTakesItsThemeFromQ2Popup(t *testing.T) {
 	r.get(func(h *hub) { th = h.theme })
 	if !th.set || th.pick != rgb(0xff3b30) {
 		t.Fatalf("%+v", th)
+	}
+}
+
+func TestTheShelfGlidesAndAFingerDragsIt(t *testing.T) {
+	r := newRig(t, nil)
+	state := func() (pos float64, target, idx int) {
+		r.get(func(h *hub) { pos, target, idx = h.pos, h.target, h.idx })
+		return
+	}
+	r.send("k d 223")
+	r.wait("the spring under way", func() bool { p, tg, _ := state(); return tg == 1 && p > 0 && p < 1 })
+	r.wait("the spring settled", func() bool { p, tg, _ := state(); return p == float64(tg) })
+	r.send("t d 200 100")
+	r.send("t m 160 100")
+	r.send("t m 80 100") // 120 px left: most of a console on
+	r.wait("the shelf held by the finger", func() bool { p, _, _ := state(); return p > 1.7 && p < 1.9 })
+	r.send("t u 80 100")
+	r.wait("settled on the nearest", func() bool { p, tg, i := state(); return tg == 2 && i == 2 && p == 2 })
+}
+
+func TestAnInstalledConsolesLEDIsLit(t *testing.T) {
+	r := t.TempDir()
+	gs, _ := config(r)
+	installFake(r, gs[1].ID, "game=1\n")
+	th := fallbackTheme
+	if c := at(frame(r, gs, view{idx: 1, progress: -1}, &th), viewW/2, bezelY+12); c != th.pick {
+		t.Fatalf("LED %v", c)
 	}
 }

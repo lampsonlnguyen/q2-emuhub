@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"math"
 	"os"
 	"os/signal"
 	"syscall"
@@ -15,6 +16,20 @@ const (
 	swipePx   = 40 // a touch that moves this far sideways is a swipe
 	msgTime   = 2200 * time.Millisecond
 	seenEvery = 20 * time.Second // the firmware ends an idle game after 2 min
+
+	frameEvery = 33 * time.Millisecond // about 30 frames a second while anything moves
+	springW    = 17.0                  // the shelf's spring, rad/s: critically damped
+	dragPx     = 6                     // a touch that moves this far drags the shelf
+	launchTime = 560 * time.Millisecond
+	launchRise = 0.42 // of it, the console rising; the rest, the screen switching over
+	openTime   = 380 * time.Millisecond
+)
+
+// What plays over the shelf.
+const (
+	animNone   = iota
+	animLaunch // the chosen console rises, the screen collapses, then the emulator
+	animOpen   // the screen opens again after one
 )
 
 type jobResult struct {
@@ -39,18 +54,32 @@ type hub struct {
 	in   *input
 
 	theme    theme
-	idx      int
-	confirm  bool
+	idx      int     // the chosen console: target, wrapped
+	target   int     // the shelf's goal, unwrapped
+	pos, vel float64 // where the shelf is, and how fast it goes
+	dirty    bool    // a frame is due
+	anim     struct {
+		kind  int
+		start time.Time
+		g     game
+		note  string // a message once the screen is open
+	}
+	drag struct {
+		on   bool
+		from float64
+	}
+	minute    int
+	confirm   bool
 	uninstall bool
-	playDown time.Time
-	askSel   int // the question's chosen row: 0 Install, 1 Cancel
-	job      *job
-	child    *child
-	msg      string
-	msgUntil time.Time
-	eat      map[int]bool // keys held through an emulator's end: their repeats and release
-	wheel    int
-	touch    struct {
+	playDown  time.Time
+	askSel    int // the question's chosen row: 0 Install, 1 Cancel
+	job       *job
+	child     *child
+	msg       string
+	msgUntil  time.Time
+	eat       map[int]bool // keys held through an emulator's end: their repeats and release
+	wheel     int
+	touch     struct {
 		down      bool
 		x0, x, y0 int
 	}
@@ -61,7 +90,8 @@ type hub struct {
 }
 
 func newHub(root string, gs []game, scr screen, in *input) *hub {
-	return &hub{root: root, gs: gs, scr: scr, in: in, idx: loadSelection(root, gs), theme: parseTheme(os.Getenv("Q2_POPUP")), eat: map[int]bool{}, sig: make(chan os.Signal, 1), probe: make(chan func())}
+	idx := loadSelection(root, gs)
+	return &hub{root: root, gs: gs, scr: scr, in: in, idx: idx, target: idx, pos: float64(idx), theme: parseTheme(os.Getenv("Q2_POPUP")), eat: map[int]bool{}, sig: make(chan os.Signal, 1), probe: make(chan func())}
 }
 
 func (h *hub) run() error {
@@ -69,7 +99,7 @@ func (h *hub) run() error {
 	defer signal.Stop(h.sig)
 	defer saveSelection(h.root, h.gs[h.idx].ID)
 	h.draw()
-	ticker := time.NewTicker(50 * time.Millisecond)
+	ticker := time.NewTicker(frameEvery)
 	defer ticker.Stop()
 	for !h.quit {
 		var progress chan int
@@ -127,18 +157,33 @@ func (h *hub) draw() {
 }
 
 func (h *hub) present(offset int) {
-	v := view{idx: h.idx, offset: offset, progress: -1}
+	now := time.Now()
+	v := view{idx: h.idx, pos: h.pos, moving: h.pos != float64(h.target), progress: -1, now: now}
+	h.dirty, h.minute = false, now.Minute()
+	switch h.anim.kind {
+	case animLaunch:
+		u := float64(now.Sub(h.anim.start)) / float64(launchTime)
+		v.launch = ease(math.Min(u/launchRise, 1))
+		if u > launchRise {
+			v.crt = math.Min((u-launchRise)/(1-launchRise), 1)
+		}
+	case animOpen:
+		v.crt = 1 - math.Min(float64(now.Sub(h.anim.start))/float64(openTime), 1)
+	}
 	switch {
 	case h.job != nil:
+		v.pulse = true
 		v.status = h.job.label
 		if h.job.download {
 			v.status = fmt.Sprintf("%s %d%%", h.job.label, h.job.pct)
 			v.progress = h.job.pct
 		}
-		v.hint = "Return  Cancel"
 	case h.confirm:
 		v.ask, v.askSel = "Install "+h.gs[h.idx].Name+"?", h.askSel
-		if h.uninstall { v.ask = "Delete "+h.gs[h.idx].Name+" data?"; v.uninstall = true }
+		if h.uninstall {
+			v.ask = "Delete " + h.gs[h.idx].Name + " data?"
+			v.uninstall = true
+		}
 	}
 	if time.Now().Before(h.msgUntil) {
 		v.msg = h.msg
@@ -153,18 +198,77 @@ func (h *hub) say(msg string) {
 	h.draw()
 }
 
+// ease: slow out of rest, slow into it.
+func ease(u float64) float64 { return u * u * (3 - 2*u) }
+
 func (h *hub) tick(now time.Time) {
 	if h.child != nil {
 		h.child.tick(now)
 		return
 	}
+	h.stepSpring(now)
+	switch h.anim.kind {
+	case animLaunch:
+		h.dirty = true
+		if now.Sub(h.anim.start) >= launchTime {
+			h.anim.kind = animNone
+			h.present(0) // the last of it: black
+			h.launch(h.anim.g)
+			return
+		}
+	case animOpen:
+		h.dirty = true
+		if now.Sub(h.anim.start) >= openTime {
+			h.anim.kind = animNone
+			if h.anim.note != "" {
+				h.say(h.anim.note)
+				h.anim.note = ""
+			}
+		}
+	}
 	if h.msg != "" && !now.Before(h.msgUntil) {
 		h.msg = ""
+		h.dirty = true
+	}
+	if h.job != nil || now.Minute() != h.minute { // the LED breathes; the clock turns
+		h.dirty = true
+	}
+	if h.dirty {
 		h.draw()
+	} else {
+		h.warm()
 	}
 	if h.job != nil && now.Sub(h.seenAt) >= seenEvery { // a long download is not an idle game
 		h.seenAt = now
 		touchSeen(now)
+	}
+}
+
+// stepSpring moves the shelf towards its target, critically damped, unless a
+// finger holds it.
+func (h *hub) stepSpring(now time.Time) {
+	t := float64(h.target)
+	if h.drag.on || (h.pos == t && h.vel == 0) {
+		return
+	}
+	dt := frameEvery.Seconds()
+	for step := 0; step < 4; step++ {
+		a := -springW*springW*(h.pos-t) - 2*springW*h.vel
+		h.vel += a * dt / 4
+		h.pos += h.vel * dt / 4
+	}
+	if math.Abs(h.pos-t) < 0.004 && math.Abs(h.vel) < 0.03 {
+		h.pos, h.vel = t, 0
+	}
+	h.dirty = true
+}
+
+// warm makes one console size ahead of need while nothing moves.
+func (h *hub) warm() {
+	for _, g := range h.gs {
+		if artOf(h.root, g).warm() {
+			return
+		}
 	}
 }
 
@@ -178,6 +282,9 @@ func touchSeen(now time.Time) {
 func (h *hub) onEvent(ev event) {
 	if h.child != nil {
 		h.child.event(h.in, ev)
+		return
+	}
+	if h.anim.kind == animLaunch { // the switch-over is under way
 		return
 	}
 	if ev.kind == 'k' && h.eat[ev.code] {
@@ -205,7 +312,16 @@ func (h *hub) onEvent(ev event) {
 		}
 		switch ev.code { // on release, so the release reaches no emulator
 		case keyPlay:
-			if !h.playDown.IsZero() { held := time.Since(h.playDown); h.playDown = time.Time{}; if held >= 700*time.Millisecond && h.job == nil && installed(h.root,h.gs[h.idx]) { h.confirm,h.uninstall,h.askSel,h.wheel = true,true,1,0; h.draw() } else { h.check() } }
+			if !h.playDown.IsZero() {
+				held := time.Since(h.playDown)
+				h.playDown = time.Time{}
+				if held >= 700*time.Millisecond && h.job == nil && installed(h.root, h.gs[h.idx]) {
+					h.confirm, h.uninstall, h.askSel, h.wheel = true, true, 1, 0
+					h.draw()
+				} else {
+					h.check()
+				}
+			}
 		case keyCentre:
 			h.choose()
 		case keyReturn:
@@ -278,28 +394,50 @@ func (h *hub) onAsk(ev event) {
 	}
 }
 
+// onTouch: a finger on the shelf drags it, and it settles on the nearest
+// console as the finger lifts; a swipe moves one at least. A tap on the chosen
+// console picks it, on either side moves to that side.
 func (h *hub) onTouch(ev event) {
 	t := &h.touch
 	switch ev.act {
 	case 'd':
 		t.down, t.x0, t.x, t.y0 = true, ev.x, ev.x, ev.y
 	case 'm':
+		if !t.down || h.job != nil {
+			return
+		}
 		t.x = ev.x
+		if !h.drag.on && abs(t.x-t.x0) > dragPx && t.y0 < plankBottom {
+			h.drag.on, h.drag.from, h.confirm = true, h.pos, false
+		}
+		if h.drag.on {
+			h.pos, h.vel = h.drag.from-float64(t.x-t.x0)/spacing, 0
+			h.dirty = true
+		}
 	case 'u':
 		if !t.down { // a touch that began under an emulator
 			return
 		}
 		t.down = false
 		dx := ev.x - t.x0
+		if h.drag.on {
+			h.drag.on = false
+			goal := int(math.Round(h.pos))
+			if from := int(math.Round(h.drag.from)); goal == from && abs(dx) > swipePx {
+				goal = from - sign(dx)
+			}
+			h.moveTo(goal)
+			return
+		}
 		switch {
 		case dx > swipePx:
 			h.move(-1)
 		case dx < -swipePx:
 			h.move(1)
-		case t.y0 < cardY || t.y0 > cardY+cardH:
-		case ev.x < viewW/2-cardW/2:
+		case t.y0 > plankBottom:
+		case ev.x < viewW/2-artW/2:
 			h.move(-1)
-		case ev.x > viewW/2+cardW/2:
+		case ev.x > viewW/2+artW/2:
 			h.move(1)
 		default:
 			h.choose()
@@ -307,19 +445,28 @@ func (h *hub) onTouch(ev event) {
 	}
 }
 
-func (h *hub) move(d int) {
+func sign(x int) int {
+	if x < 0 {
+		return -1
+	}
+	return 1
+}
+
+// move: the shelf on by d consoles; the spring carries it there.
+func (h *hub) move(d int) { h.moveTo(h.target + d) }
+
+func (h *hub) moveTo(target int) {
 	if h.job != nil {
 		return
 	}
 	h.confirm = false
 	n := len(h.gs)
-	h.idx = ((h.idx+d)%n + n) % n
-	if len(h.in.events) == 0 { // a slide, unless more turns are waiting
-		for s := 3; s > 0; s-- {
-			h.present(d * s * cardGap / 4)
-			time.Sleep(12 * time.Millisecond)
-		}
+	h.target = target
+	h.idx = ((target % n) + n) % n
+	if math.Abs(h.pos-float64(target)) > float64(n) { // a long way round: keep it short
+		h.pos = float64(target) + math.Mod(h.pos-float64(target), float64(n))
 	}
+	h.dirty = true
 	h.draw()
 }
 
@@ -341,11 +488,22 @@ func (h *hub) choose() {
 		return
 	}
 	g := h.gs[h.idx]
-	if h.confirm && h.uninstall { h.confirm,h.uninstall = false,false; h.startJob("Uninstalling",false,func(ctx context.Context,_ func(int)) jobResult { if e:=uninstallGame(ctx,h.root,g); e!=nil { return jobResult{msg:"Uninstall failed",err:e} }; return jobResult{msg:"Uninstalled"} }); return }
+	if h.confirm && h.uninstall {
+		h.confirm, h.uninstall = false, false
+		h.startJob("Uninstalling", false, func(ctx context.Context, _ func(int)) jobResult {
+			if e := uninstallGame(ctx, h.root, g); e != nil {
+				return jobResult{msg: "Uninstall failed", err: e}
+			}
+			return jobResult{msg: "Uninstalled"}
+		})
+		return
+	}
 	switch {
 	case installed(h.root, g):
 		h.confirm = false
-		h.launch(g)
+		h.anim.kind, h.anim.start, h.anim.g = animLaunch, time.Now(), g
+		h.pos, h.vel = float64(h.target), 0 // settled under it
+		h.draw()
 	case g.Repo == "":
 		h.say("No release yet")
 	case !h.confirm:
@@ -399,7 +557,8 @@ func (h *hub) launch(g game) {
 	c, e := startChild(h.root, g)
 	if e != nil {
 		log.Printf("%s: %v", g.ID, e)
-		h.say(launchNote(e))
+		h.anim.kind, h.anim.start, h.anim.note = animOpen, time.Now(), launchNote(e)
+		h.draw()
 		return
 	}
 	h.child = c
@@ -429,10 +588,10 @@ func (h *hub) childEnded(e error) {
 	if err := h.scr.refresh(); err != nil {
 		log.Print(err)
 	}
+	h.anim.kind, h.anim.start, h.anim.note = animOpen, time.Now(), ""
 	if note := exitNote(e); note != "" {
 		log.Printf("%s: %v", c.g.ID, e)
-		h.say(note)
-		return
+		h.anim.note = note
 	}
 	h.draw()
 }

@@ -15,14 +15,16 @@ Inside an emulator, its own controls apply. An emulator without `gameview=1` end
 
 ## Look
 
-The hub wears the Q2 Pod theme. Q2 Pod hands every card game its pop-up look in `Q2_POPUP` (`<style> <box> <frame> <title> <text> <pick> <pick_text>`, and for Classic the title strip's and the chosen row's gradients; see q2-pod `docs/librespot.md`), already resolved for Light Mode. The hub uses it for the whole screen:
+The hub is a shelf, after [Slot](https://slot-cfw.fyi)'s cartridge shelf on the RG SP, with consoles instead of cartridges:
 
-- the background is the theme's box and the title bar's line its frame; under Classic the bar is the theme's title-strip gradient;
-- names are in the title colour, states and hints in the text colour, the selected dot and a download's progress in the accent (`pick`);
-- the install question and messages are Q2 Pod's own pop-up, drawn as the firmware and Buddy draw it: Classic's rounded panel with its strip and band, Modern's rounded box with the chosen row on the accent bar, Minimal's dark box with a dot and its rows in tracked capitals;
-- text is Liberation Sans Bold, the face of Q2 Pod's game menus (`tools/font.py` makes `assets/font/`; the font is under the SIL Open Font License 1.1).
+- the consoles stand on a plank against a lit wall; the chosen one is full size and lifted forward with its shadow under it, its neighbours smaller at the screen's edges;
+- the shelf glides on a critically damped spring, so a fast wheel spin or a run of Previous/Next carries it smoothly, and a finger drags it directly and lets it settle on the nearest console;
+- the name and state sit under the plank; a bezel along the bottom holds the place (`2 / 6`), an LED (lit when the console is installed, breathing while a download or check runs) and the clock;
+- launching lifts the console, moves the rest aside and switches the screen over like an old set: the picture squeezes to a line, the line to a dot, then the emulator starts; coming back opens the screen the same way.
 
-Without `Q2_POPUP` (firmware before it) the hub takes Modern's dark look. Emulators started from the hub get the same `Q2_POPUP`, so their own menus match.
+It wears the Q2 Pod theme from `Q2_POPUP` (`<style> <box> <frame> <title> <text> <pick> <pick_text>`, and Classic's gradients; see q2-pod `docs/librespot.md`): the wall and plank are made from the theme's box, title and frame, the LED and progress bar are its accent, Classic's bezel is its title-strip gradient, and the install question and messages are Q2 Pod's own pop-up in each style. Text is Liberation Sans Bold, the face of Q2 Pod's game menus (`tools/font.py`; SIL Open Font License 1.1). Without `Q2_POPUP` the hub takes Modern's dark look, and emulators started from the hub get the same variable.
+
+Console art is drawn on a dark backdrop or cut out; a flat near-black backdrop reaching the picture's edges is lifted away when the art loads, so every console stands on the plank. Each is box-filtered once to a few sizes and drawn with integers only, as the hub is built soft-float.
 
 ## How it runs
 

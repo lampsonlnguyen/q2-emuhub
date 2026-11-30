@@ -119,6 +119,33 @@ func (fb *framebuffer) present(im *image.RGBA) error {
 		page = panelH - fb.front
 	}
 	bytes := fb.bpp / 8
+	if bytes == 4 && fb.shift == [4]uint{16, 8, 0, 24} && fb.width[0] == 8 && fb.width[1] == 8 && fb.width[2] == 8 {
+		// XRGB/ARGB8888, the Q2's: a word a pixel, no per-channel work
+		alpha := uint32(0)
+		if fb.width[3] > 0 {
+			alpha = 0xff000000
+		}
+		for vx := 0; vx < viewW; vx++ {
+			row := fb.mem[(page+vx)*fb.stride:]
+			p := vx * 4
+			for vy := 0; vy < viewH; vy++ {
+				c := im.Pix[p : p+3 : p+3]
+				v := alpha | uint32(c[0])<<16 | uint32(c[1])<<8 | uint32(c[2])
+				binary.LittleEndian.PutUint32(row[(panelW-1-vy)*4:], v)
+				p += im.Stride
+			}
+		}
+	} else {
+		fb.slowPresent(im, page, bytes)
+	}
+	if fb.double && fb.pan(page) != nil {
+		fb.double = false // the panel can't pan: draw on the shown page from now on
+		return fb.present(im)
+	}
+	return nil
+}
+
+func (fb *framebuffer) slowPresent(im *image.RGBA, page, bytes int) {
 	for vx := 0; vx < viewW; vx++ { // a panel row
 		row := fb.mem[(page+vx)*fb.stride:]
 		for vy := 0; vy < viewH; vy++ {
@@ -137,11 +164,6 @@ func (fb *framebuffer) present(im *image.RGBA) error {
 			}
 		}
 	}
-	if fb.double && fb.pan(page) != nil {
-		fb.double = false // the panel can't pan: draw on the shown page from now on
-		return fb.present(im)
-	}
-	return nil
 }
 
 func (fb *framebuffer) pan(y int) error {

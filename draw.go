@@ -85,7 +85,7 @@ func (f *face) draw(im *image.RGBA, x, y int, s string, c color.RGBA, caps bool)
 		for r := 0; r < f.h; r++ {
 			for i := 0; i < w; i++ {
 				if a := g[r*w+i]; a != 0 {
-					blend(im, x+i, y+r, c, float64(a)/255)
+					blendInt(im, x+i, y+r, c, int(a))
 				}
 			}
 		}
@@ -103,17 +103,21 @@ func (f *face) centred(im *image.RGBA, cx, y int, s string, c color.RGBA, caps b
 }
 
 func blend(im *image.RGBA, x, y int, c color.RGBA, a float64) {
-	if !(image.Point{x, y}.In(im.Rect)) || a <= 0 {
-		return
+	if a > 0 {
+		blendInt(im, x, y, c, int(min(a, 1)*255+0.5))
 	}
-	if a > 1 {
-		a = 1
+}
+
+// blendInt: c over the pixel at a/255, with integers (the hub is soft-float).
+func blendInt(im *image.RGBA, x, y int, c color.RGBA, a int) {
+	if a <= 0 || !(image.Point{x, y}.In(im.Rect)) {
+		return
 	}
 	o := im.PixOffset(x, y)
 	p := im.Pix[o : o+4 : o+4]
-	p[0] = uint8(float64(p[0]) + (float64(c.R)-float64(p[0]))*a + 0.5)
-	p[1] = uint8(float64(p[1]) + (float64(c.G)-float64(p[1]))*a + 0.5)
-	p[2] = uint8(float64(p[2]) + (float64(c.B)-float64(p[2]))*a + 0.5)
+	p[0] = uint8(int(p[0]) + (int(c.R)-int(p[0]))*a/255)
+	p[1] = uint8(int(p[1]) + (int(c.G)-int(p[1]))*a/255)
+	p[2] = uint8(int(p[2]) + (int(c.B)-int(p[2]))*a/255)
 	p[3] = 255
 }
 
@@ -135,11 +139,11 @@ func rrect(im *image.RGBA, x, y, w, h int, r float64, rows []color.RGBA) {
 
 // dim darkens the whole view under a pop-up, as Buddy's menu does.
 func dim(im *image.RGBA, by float64) {
-	k := 1 - by
+	k := 256 - int(by*256)
 	for i := 0; i < len(im.Pix); i += 4 {
-		im.Pix[i] = uint8(float64(im.Pix[i]) * k)
-		im.Pix[i+1] = uint8(float64(im.Pix[i+1]) * k)
-		im.Pix[i+2] = uint8(float64(im.Pix[i+2]) * k)
+		im.Pix[i] = uint8(int(im.Pix[i]) * k >> 8)
+		im.Pix[i+1] = uint8(int(im.Pix[i+1]) * k >> 8)
+		im.Pix[i+2] = uint8(int(im.Pix[i+2]) * k >> 8)
 	}
 }
 
