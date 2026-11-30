@@ -18,9 +18,9 @@
     "icon": "pico8.png"
   },
   {
-    "id": "ps1",
+    "id": "psxemu",
     "name": "PlayStation 1",
-    "source": "",
+    "source": "Carbon-66/Q2-PSXEmu",
     "icon": "ps1.png"
   },
   {

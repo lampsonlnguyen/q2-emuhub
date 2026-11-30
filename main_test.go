@@ -452,3 +452,13 @@ func TestTermToTheHubEndsTheGameFirst(t *testing.T) {
 		t.Fatal("the game outlived the hub")
 	}
 }
+
+func TestPSXMigration(t *testing.T) {
+	r := t.TempDir()
+	os.MkdirAll(filepath.Join(r, "q2-emuhub"), 0755)
+	os.WriteFile(filepath.Join(r, "q2-emuhub", "sources.json"), []byte(`[{"id":"ps1","name":"PlayStation 1","source":"","icon":"ps1.png"}]`), 0644)
+	g, e := config(r)
+	if e != nil || g[0].ID != "psxemu" || g[0].Repo != "Carbon-66/Q2-PSXEmu" || g[0].Icon != "ps1.png" {
+		t.Fatal(g, e)
+	}
+}

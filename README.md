@@ -1,6 +1,6 @@
 # Emu Hub
 
-A Q2 Pod card game that gathers the emulator card games in one carousel: Pocket Boy, N64, PICO-8, Atari 2600 and, once it is published, PlayStation 1. An installed emulator starts from the hub and comes back to it when it ends. A missing one installs from its newest GitHub release.
+A Q2 Pod card game that gathers the emulator card games in one carousel: Pocket Boy, N64, PICO-8, Atari 2600 and PlayStation 1 (Carbon-66/Q2-PSXEmu). An installed emulator starts from the hub and comes back to it when it ends. A missing one installs from its newest GitHub release.
 
 ## Controls
 
@@ -42,7 +42,9 @@ An emulator runs with the hub's user. One whose `q2app` says `root=1` (Pocket Bo
 
 `/mnt/mmc/q2-emuhub/sources.json` holds each entry's id, name, source (`owner/repo`), icon and order. It is written from the defaults on the first run. A source the card's copy leaves blank is taken from the defaults when they have one. PNG artwork in `q2-emuhub/artwork/` replaces the built-in sprites.
 
-Installs need a release ZIP named `q2-<id>.zip` or `<id>.zip` with a GitHub SHA-256 digest, holding `.<id>/q2app` (`game=1`) and a MIPS `.<id>/q2-<id>`. An existing folder is never overwritten. Each install records its source, tag and digest, so the update check can tell an up-to-date install from one with a newer release. Updates are reported but not applied, so ROMs and saves are never touched.
+PSX Emu uses its native .psxemu folder and psxemu-card.zip release asset. Install and start Devices separately for Bluetooth controllers. Games, BIOS and saves may live inside .psxemu; uninstall removes them.
+
+Other installs need a release ZIP named `q2-<id>.zip` or `<id>.zip` with a GitHub SHA-256 digest, holding `.<id>/q2app` (`game=1`) and a MIPS `.<id>/q2-<id>`. An existing folder is never overwritten. Each install records its source, tag and digest, so the update check can tell an up-to-date install from one with a newer release. Updates are reported but not applied, so ROMs and saves are never touched.
 
 ## Build
 

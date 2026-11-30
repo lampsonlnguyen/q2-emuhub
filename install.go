@@ -53,7 +53,7 @@ func discover(ctx context.Context, c *http.Client, g game) (game, error) {
 			continue
 		}
 		for _, a := range rel.Assets {
-			if a.Name != "q2-"+g.ID+".zip" && a.Name != g.ID+".zip" {
+			if a.Name != "q2-"+g.ID+".zip" && a.Name != g.ID+".zip" && !(g.ID == "psxemu" && strings.EqualFold(g.Repo, "Carbon-66/Q2-PSXEmu") && a.Name == "psxemu-card.zip") {
 				continue
 			}
 			d := strings.TrimPrefix(a.Digest, "sha256:")

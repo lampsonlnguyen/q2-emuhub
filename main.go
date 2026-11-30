@@ -84,7 +84,15 @@ func config(root string) ([]game, error) {
 	// published since the copy was written) is taken from the defaults.
 	var def []game
 	json.Unmarshal(defaults, &def)
+	hasPSX := false
+	for _, g := range gs {
+		if g.ID == "psxemu" { hasPSX = true }
+	}
 	for i := range gs {
+		if !hasPSX && gs[i].ID == "ps1" && gs[i].Repo == "" {
+			gs[i].ID = "psxemu"
+			hasPSX = true
+		}
 		for _, d := range def {
 			if gs[i].Repo == "" && d.ID == gs[i].ID {
 				gs[i].Repo = d.Repo
