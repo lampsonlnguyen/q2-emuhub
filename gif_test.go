@@ -189,3 +189,25 @@ func TestTheSoundIsAskedForAsTheLaunchBegins(t *testing.T) {
 		return launching && strings.TrimSpace(readState(hubFile("audio")).data) == "game"
 	})
 }
+
+func TestTheAppsArtFolderIsReadAndTheCardsWins(t *testing.T) {
+	r := t.TempDir()
+	gs, _ := config(r)
+	app := t.TempDir()
+	defer func(a string) { appArt = a }(appArt)
+	appArt = app
+	arts = map[string]*art{}
+	if a := artOf(r, gs[1]); a.src.Bounds().Dx() != 1 { // nothing anywhere: a blank, no crash
+		t.Fatal("art from nowhere")
+	}
+	writeGIF(t, filepath.Join(app, "n64.gif"), 3, 80, 60) // changed in .emuhub/artwork
+	arts = map[string]*art{}
+	if a := makeArt(r, artOf(r, gs[1])); !a.animated() || a.src.Bounds().Dx() != 80 {
+		t.Fatal("the app folder's GIF unused")
+	}
+	writeGIF(t, filepath.Join(r, "q2-emuhub", "artwork", "n64.gif"), 2, 50, 40) // the user's own
+	arts = map[string]*art{}
+	if a := makeArt(r, artOf(r, gs[1])); a.src.Bounds().Dx() != 50 {
+		t.Fatal("the card's art doesn't win")
+	}
+}

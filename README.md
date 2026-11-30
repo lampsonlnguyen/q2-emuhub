@@ -47,12 +47,17 @@ An emulator runs with the hub's user. One whose `q2app` says `root=1` (Pocket Bo
 
 ### Artwork
 
-Art in `q2-emuhub/artwork/` replaces the built-in sprites, as a PNG or an animated GIF. For an entry whose icon is `n64.png` (or `n64.gif`), the hub looks for `n64.gif`, then `n64.png`, on the card and then among its own, so dropping `n64.gif` beside or in place of `n64.png` is enough; with no GIF, the PNG is used.
+The console art ships as plain files in the app's folder, `/mnt/mmc/.emuhub/artwork/` (PNGs and animated GIFs, from `assets/sprites/` in this repository), not inside the binary, so it can be looked at and changed. For an entry whose icon is `n64.png` or `n64.gif`, the hub looks for:
+
+1. `/mnt/mmc/q2-emuhub/artwork/n64.gif`, then `n64.png`: your own art. It wins, and it is kept when the hub updates.
+2. `/mnt/mmc/.emuhub/artwork/n64.gif`, then `n64.png`: the art the hub shipped with. You can replace these files too, but an update of Emu Hub from the App Store puts its own versions of these file names back (files you add there are left alone).
+
+With neither, the console shows no picture.
 
 - An animated GIF plays on the chosen console while the shelf rests on it, at its own frame delays (40 ms at least; a frame with none shows 100 ms), looping; its neighbours, and the console while the shelf moves or a pop-up is open, show its first frame.
 - Its frames are made at the chosen console's size, one each idle tick, and it starts playing once all are made. Only the chosen console keeps its frames: moving on lets them go, and coming back makes them again, so at most one animation is in memory.
 - Art is never enlarged: a picture smaller than the chosen console's box (214 × 146) is shown at its own size.
-- The built-in art is `assets/sprites/`: GIFs and PNGs are both built in, and `sources.json`'s icons name which; a built-in GIF can still be replaced from the card.
+- `sources.json`'s icons name which picture each console starts from; a GIF beside a PNG of the same name is preferred.
 - Limits: 512 × 512 px, a 4 MB file, and at most 96 frames and 6 MB of frames at that size; past them it stays on its first frame. A one-frame GIF is a still. A PNG may be up to 512 KB.
 - GIF has 256 colours and no partial transparency, so its edges are harder than a PNG's: draw it on transparency, or on flat black, which the hub lifts away as it does for PNGs.
 - A GIF costs a redraw each frame while it plays, so a little battery; a PNG costs nothing at rest.

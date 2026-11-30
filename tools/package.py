@@ -20,4 +20,9 @@ with zipfile.ZipFile(out,"w",zipfile.ZIP_DEFLATED) as z:
         info.compress_type=zipfile.ZIP_DEFLATED
         info.external_attr=(0o100000 | (0o755 if name in ("q2-emuhub",) else 0o644))<<16
         z.writestr(info,(stage/name).read_bytes())
+    for art in sorted((stage/"artwork").iterdir()):  # the console art, as plain files
+        info=zipfile.ZipInfo(".emuhub/artwork/"+art.name,(2026,1,1,0,0,0))
+        info.compress_type=zipfile.ZIP_STORED if art.suffix==".gif" else zipfile.ZIP_DEFLATED
+        info.external_attr=(0o100000 | 0o644)<<16
+        z.writestr(info,art.read_bytes())
 print(out)

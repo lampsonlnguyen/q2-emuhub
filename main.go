@@ -18,13 +18,17 @@ import (
 	"strings"
 )
 
-//go:embed assets/sprites/*.png assets/sprites/*.gif assets/font/*.bin sources.json
+//go:embed assets/font/*.bin sources.json
 var assets embed.FS
 
 const hubID = "emuhub"
 
 // Paths the firmware fixes; tests point them elsewhere.
 var (
+	// appArt: the console art shipped as files in the app's folder
+	// (.emuhub/artwork/), beside the binary; main sets it. Tests read the
+	// repository's own.
+	appArt   = "assets/sprites"
 	tmpDir   = "/tmp"
 	capsFile = "/tmp/q2-addon.caps"
 	seenFile = "/tmp/q2-addon.seen"
@@ -154,6 +158,9 @@ func hasCap(word string) bool {
 func main() {
 	log.SetFlags(log.Ltime)
 	log.SetPrefix("q2-emuhub: ")
+	if exe, e := os.Executable(); e == nil {
+		appArt = filepath.Join(filepath.Dir(exe), "artwork")
+	}
 	root := os.Getenv("Q2_CARD")
 	if root == "" {
 		root = "/mnt/mmc"

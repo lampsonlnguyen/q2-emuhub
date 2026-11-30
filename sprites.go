@@ -6,8 +6,10 @@ package main
 // hub is built soft-float, so nothing scales or blends with floats per frame.
 //
 // A console's art is an animated GIF where one is supplied, else a PNG: for
-// an icon "n64.png" the hub looks for n64.gif and then n64.png, in the card's
-// q2-emuhub/artwork/ and then among its own. A GIF plays on the chosen
+// an icon "n64.png" the hub looks for n64.gif and then n64.png, first in the
+// card's q2-emuhub/artwork/ (the user's, kept across the hub's updates), then
+// in the app's own .emuhub/artwork/ (shipped with it as plain files, so they
+// can be looked at and changed; an update of the hub replaces them). A GIF plays on the chosen
 // console while the shelf rests on it; elsewhere it shows its first frame.
 // Its frames are made one an idle tick at the chosen console's size, and it
 // plays once all are made. Past animMaxFrames frames or animMaxBytes of them
@@ -45,18 +47,12 @@ func artPaths(root string, g game) []string {
 	card := filepath.Join(root, "q2-emuhub", "artwork")
 	return []string{
 		filepath.Join(card, base+".gif"), filepath.Join(card, base+".png"),
-		"assets/sprites/" + base + ".gif", "assets/sprites/" + base + ".png", "assets/sprites/" + g.ID + ".png",
+		filepath.Join(appArt, base+".gif"), filepath.Join(appArt, base+".png"), filepath.Join(appArt, g.ID+".png"),
 	}
 }
 
 func readArt(p string) ([]byte, bool) {
-	var f io.ReadCloser
-	var e error
-	if strings.HasPrefix(p, "assets/") {
-		f, e = assets.Open(p)
-	} else {
-		f, e = os.Open(p)
-	}
+	f, e := os.Open(p)
 	if e != nil {
 		return nil, false
 	}
