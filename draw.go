@@ -168,7 +168,7 @@ func popH(t *theme, n int) int {
 		h += 8
 	}
 	if n == 0 && t.style == styleClassic {
-		h += 6 // a title alone: the paper's edge under its strip
+		h = popRow // a title alone: the strip by itself
 	}
 	return h
 }
