@@ -168,7 +168,7 @@ func drawBattery(im *image.RGBA, x, y int, st status, ink color.RGBA) {
 // the signal's level faint.
 func drawWifi(im *image.RGBA, cx, by, level int, ink color.RGBA) {
 	rings := [3][2]int{{12, 20}, {36, 56}, {81, 110}} // squared radii: about 3.5-4.5, 6-7.5, 9-10.5
-	for y := by - 11; y <= by; y++ { // the battery's height, as Q2 Pod's arcs
+	for y := by - 11; y <= by; y++ {                  // the battery's height, as Q2 Pod's arcs
 		for x := cx - 11; x <= cx+11; x++ {
 			dx, dy := x-cx, by-y
 			d := dx*dx + dy*dy
