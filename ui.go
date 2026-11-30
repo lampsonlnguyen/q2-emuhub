@@ -18,9 +18,10 @@ const (
 	msgTime   = 2200 * time.Millisecond
 	seenEvery = 20 * time.Second // the firmware ends an idle game after 2 min
 
-	frameEvery = 33 * time.Millisecond // about 30 frames a second while anything moves
-	springW    = 17.0                  // the shelf's spring, rad/s: critically damped
-	dragPx     = 6                     // a touch that moves this far drags the shelf
+	playHold   = 700 * time.Millisecond // Play/Pause held this long: uninstall
+	frameEvery = 33 * time.Millisecond  // about 30 frames a second while anything moves
+	springW    = 17.0                   // the shelf's spring, rad/s: critically damped
+	dragPx     = 6                      // a touch that moves this far drags the shelf
 	launchTime = 560 * time.Millisecond
 	launchRise = 0.42 // of it, the console rising; the rest, the screen switching over
 	openTime   = 380 * time.Millisecond
@@ -77,23 +78,24 @@ type hub struct {
 		on   bool
 		from float64
 	}
-	minute   int
-	st       status      // the bar's battery and Wi-Fi
-	restAt   time.Time   // when the shelf came to rest: the chosen GIF plays from there
-	shown    *image.RGBA // the GIF frame last shown
-	stAt     time.Time   // when it was read
-	confirm  bool
-	askKind  int  // what the open question asks (confirm): askInstall, askUninstall, askUpdate
-	pending  game // the release an update question offers
-	playDown time.Time
-	askSel   int // the question's chosen row: 0 Install, 1 Cancel
-	job      *job
-	child    *child
-	msg      string
-	msgUntil time.Time
-	eat      map[int]bool // keys held through an emulator's end: their repeats and release
-	wheel    int
-	touch    struct {
+	minute    int
+	st        status      // the bar's battery and Wi-Fi
+	restAt    time.Time   // when the shelf came to rest: the chosen GIF plays from there
+	shown     *image.RGBA // the GIF frame last shown
+	stAt      time.Time   // when it was read
+	confirm   bool
+	askKind   int       // what the open question asks (confirm): askInstall, askUninstall, askUpdate
+	pending   game      // the release an update question offers
+	playDown  time.Time // Play/Pause's first press, while it is held (its repeats don't move it)
+	playFired bool      // the hold has opened its question: the release does nothing more
+	askSel    int       // the question's chosen row: 0 Install, 1 Cancel
+	job       *job
+	child     *child
+	msg       string
+	msgUntil  time.Time
+	eat       map[int]bool // keys held through an emulator's end: their repeats and release
+	wheel     int
+	touch     struct {
 		down      bool
 		x0, x, y0 int
 	}
@@ -265,6 +267,13 @@ func (h *hub) tick(now time.Time) {
 			h.dirty = true
 		}
 	}
+	// Play/Pause held: the uninstall question opens at the hold's time, the button still down
+	if !h.playDown.IsZero() && !h.playFired && now.Sub(h.playDown) >= playHold {
+		h.playFired = true
+		if h.job == nil && !h.confirm && installed(h.root, h.gs[h.idx]) {
+			h.ask(askUninstall, 1) // Cancel first: a deletion is never one press away
+		}
+	}
 	if now.Minute() != h.minute { // the clock turns
 		h.dirty = true
 	}
@@ -345,6 +354,20 @@ func (h *hub) onEvent(ev event) {
 		}
 		return
 	}
+	if ev.kind == 'k' && ev.code == keyPlay { // a press checks for an update; a hold uninstalls
+		if ev.act == 'd' {
+			if h.playDown.IsZero() { // the first press, not the firmware's repeats while held
+				h.playDown, h.playFired = time.Now(), false
+			}
+			return
+		}
+		pressed := !h.playDown.IsZero() && !h.playFired
+		h.playDown, h.playFired = time.Time{}, false
+		if pressed && !h.confirm {
+			h.check()
+		}
+		return
+	}
 	if h.confirm {
 		h.onAsk(ev)
 		return
@@ -357,23 +380,10 @@ func (h *hub) onEvent(ev event) {
 				h.move(-1)
 			case keyNext:
 				h.move(1)
-			case keyPlay:
-				h.playDown = time.Now()
 			}
 			return
 		}
 		switch ev.code { // on release, so the release reaches no emulator
-		case keyPlay:
-			if !h.playDown.IsZero() {
-				held := time.Since(h.playDown)
-				h.playDown = time.Time{}
-				if held >= 700*time.Millisecond && h.job == nil && installed(h.root, h.gs[h.idx]) {
-					h.ask(askUninstall, 1) // Cancel first: a deletion is never one press away
-					h.draw()
-				} else {
-					h.check()
-				}
-			}
 		case keyCentre:
 			h.choose()
 		case keyReturn:

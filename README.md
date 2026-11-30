@@ -9,7 +9,7 @@ A Q2 Pod card game that gathers the emulator card games in one carousel: Pocket 
 | Wheel, Previous/Next, swipe | Move through the emulators |
 | Centre, or tap the card | Play; on one not installed, asks first (wheel or Previous/Next choose Install or Cancel), then installs |
 | Play/Pause | Check the chosen emulator for a newer release, and offer to update it |
-| Hold Play/Pause | Uninstall the chosen emulator (asks first; Cancel is chosen) |
+| Hold Play/Pause | Uninstall the chosen emulator: after 0.7 s the question opens, the button still held (Cancel is chosen) |
 | Return | Leave the hub; cancel a question or a download |
 
 Inside an emulator, its own controls apply. An emulator without `gameview=1` ends on Return held, as from the Games page. Return and Centre held together end the hub and the emulator with it.

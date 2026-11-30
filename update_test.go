@@ -145,3 +145,44 @@ func TestAnUpdateCheckAsksAboutTheNewerRelease(t *testing.T) {
 		t.Fatal("Return left the hub instead of the question")
 	}
 }
+
+// Holding Play/Pause: the firmware repeats its key-down while it is held. The
+// question opens at the hold's time, still held, and the release does nothing.
+func TestHoldingPlayAsksToUninstallWhileHeld(t *testing.T) {
+	r := newRig(t, func(root string) []game { return []game{installFake(root, "held", "name=Held\ngame=1\n")} })
+	asking := func() (open bool, kind, sel int, job bool) {
+		r.get(func(h *hub) { open, kind, sel, job = h.confirm, h.askKind, h.askSel, h.job != nil })
+		return
+	}
+	r.send("k d 171")
+	for i := 0; i < 8; i++ { // repeats, as the firmware sends them, about every 100 ms
+		time.Sleep(100 * time.Millisecond)
+		r.send("k d 171")
+	}
+	r.wait("the question, the button still down", func() bool { open, _, _, _ := asking(); return open })
+	if _, kind, sel, _ := asking(); kind != askUninstall || sel != 1 {
+		t.Fatalf("kind %d sel %d: want uninstall with Cancel chosen", kind, sel)
+	}
+	r.send("k u 171")
+	time.Sleep(150 * time.Millisecond)
+	if open, kind, _, job := asking(); !open || kind != askUninstall || job {
+		t.Fatalf("the release changed it: open %v kind %d job %v", open, kind, job)
+	}
+}
+
+func TestAShortPlayPressDoesNotUninstall(t *testing.T) {
+	r := newRig(t, func(root string) []game { return []game{installFake(root, "tap", "name=Tap\ngame=1\n")} })
+	r.send("k d 171")
+	time.Sleep(200 * time.Millisecond)
+	r.send("k d 171") // one repeat
+	time.Sleep(100 * time.Millisecond)
+	var kind int
+	var open bool
+	r.get(func(h *hub) {
+		kind, open = h.askKind, h.confirm
+		h.playDown = time.Time{} // leave the release out: it would check GitHub
+	})
+	if open || kind == askUninstall {
+		t.Fatal("a short press asked to uninstall")
+	}
+}
