@@ -1,10 +1,10 @@
 package main
 
 // The shelf, after Slot's (slot-cfw.fyi) cartridge shelf, with consoles: Q2
-// Pod's status bar along the top (statusbar.go), a lit wall in the theme's
-// colours, a plank the consoles stand on, the chosen one lifted forward and
-// its neighbours smaller at the edges, and under the plank the name, its
-// state and the page dots. Launching collapses the screen like a CRT
+// Pod's status bar along the top (statusbar.go), the theme's page, a plank
+// the consoles stand on, the chosen one lifted forward and its neighbours
+// smaller at the edges, and under the plank, as under Cover Flow's covers, the
+// name and its state, then the page dots. Launching collapses the screen like a CRT
 // switching over; coming back opens it again.
 
 import (
@@ -15,14 +15,13 @@ import (
 )
 
 const (
-	plankTop    = 204 // the plank's top surface, where the consoles stand
-	plankFront  = 214 // its front edge
-	plankBottom = 228
+	plankTop    = 204 // the plank the consoles stand on
+	plankBottom = 216
 	feetY       = 210
-	nameY       = 238
-	statusY     = 263
-	dotsY       = 290
-	progressY   = 291
+	nameY       = 234
+	statusY     = 262
+	dotsY       = 294
+	progressY   = 293
 	spacing     = 150 // centre to neighbour
 	spacingFar  = 105 // and on past it
 	liftPx      = 8   // the chosen console, off the plank
@@ -44,7 +43,7 @@ type view struct {
 	rows     []string      // its rows
 	askSel   int           // its chosen row
 	menuDot  bool          // the menu button marks an update
-	msg      string        // a pop-up with a title alone
+	msg      string        // a toast
 	now      time.Time
 }
 
@@ -56,97 +55,6 @@ func statusOf(root string, g game) string {
 		return "Coming soon"
 	}
 	return "Not installed"
-}
-
-// --- the backdrop: made once per theme ---
-
-var backdropCache struct {
-	t  theme
-	im *image.RGBA
-}
-
-func luma(c color.RGBA) int { return (int(c.R)*299 + int(c.G)*587 + int(c.B)*114) / 1000 }
-
-func backdrop(t *theme) *image.RGBA {
-	if backdropCache.im != nil && backdropCache.t == *t {
-		return backdropCache.im
-	}
-	im := image.NewRGBA(image.Rect(0, 0, viewW, viewH))
-	dark := luma(t.box) < 128
-	black, white := rgb(0), rgb(0xffffff)
-	spot := mix(t.box, white, 0.10)
-	if !dark {
-		spot = mix(t.box, white, 0.6)
-	}
-	// the wall, in integers (fixed point, 4096 = 1; the hub is soft-float): darker up top, a soft
-	// light behind the chosen console, a faint grain, the corners falling off. Floats only make
-	// the per-row and per-column terms.
-	const one = 4096
-	const turn = 1024 // the sine table's length
-	sinT := make([]int, turn)
-	for i := range sinT {
-		sinT[i] = int(math.Round(math.Sin(2*math.Pi*float64(i)/turn) * one))
-	}
-	u := turn / (2 * math.Pi) // table steps a radian
-	colA, colB, colC := make([]int, viewW), make([]int, viewW), make([]int, viewW)
-	colV := make([]int, viewW)
-	for x := 0; x < viewW; x++ {
-		colA[x] = int(2.2 * u * math.Sin(float64(x)/53)) // a1's slow wander
-		colB[x] = int(float64(x) * u / 17)               // a1's inner sine, x's part
-		colC[x] = int(float64(x) * 1.7 * u)              // a2, x's part
-		vx := abs(x-viewW/2) * one / (viewW / 2)
-		colV[x] = vx * vx / one
-	}
-	for y := 0; y < plankTop; y++ {
-		base := mixI(t.box, black, 901*(plankTop-y)/plankTop) // 0.22 at the top, 0 at the plank
-		rowA, rowB, rowC := int(float64(y)*0.9*u), int(float64(y)*u/31), int(float64(y)*0.31*u)
-		vfall := one - y*one/plankTop/2
-		dyq := (y - 125) * one / 120
-		for x := 0; x < viewW; x++ {
-			c := base
-			dxq := (x - viewW/2) * one / 190
-			if d := (dxq*dxq + dyq*dyq) / one; d < one {
-				w := (one - d) * (one - d) / one
-				c = mixI(c, spot, w)
-			}
-			a1 := rowA + colA[x] + 8*sinT[(colB[x]+rowB)&(turn-1)]*int(u)/10/one
-			s1, s2 := sinT[a1&(turn-1)], sinT[(colC[x]+rowC)&(turn-1)]
-			if g := (6*s1 + 4*s2) * 11 / 10000; g > 0 {
-				c = mixI(c, white, g)
-			} else {
-				c = mixI(c, black, -g)
-			}
-			c = mixI(c, black, 737*colV[x]/one*vfall/one)
-			im.SetRGBA(x, y, c)
-		}
-	}
-	top := mix(t.box, t.title, 0.12)
-	edge := mix(t.box, t.title, 0.30)
-	front := mix(t.box, black, 0.35)
-	for y := plankTop; y < plankFront; y++ { // the top surface, lighter towards its edge
-		fill(im, image.Rect(0, y, viewW, y+1), mix(mix(top, black, 0.25), top, float64(y-plankTop)/float64(plankFront-plankTop)))
-	}
-	fill(im, image.Rect(0, plankFront, viewW, plankFront+1), edge)
-	for y := plankFront + 1; y < plankBottom; y++ {
-		fill(im, image.Rect(0, y, viewW, y+1), mix(front, black, float64(y-plankFront)/float64(plankBottom-plankFront)*0.4))
-	}
-	below := mix(t.box, black, 0.12)
-	for y := plankBottom; y < viewH; y++ { // the plank's shadow on the wall under it
-		k := float64(y-plankBottom) / 10
-		c := below
-		if k < 1 {
-			c = mix(mix(below, black, 0.5), below, k)
-		}
-		fill(im, image.Rect(0, y, viewW, y+1), c)
-	}
-	backdropCache.t, backdropCache.im = *t, im
-	return im
-}
-
-// mixI: a and b, k/4096 of the way to b, with integers.
-func mixI(a, b color.RGBA, k int) color.RGBA {
-	l := func(x, y uint8) uint8 { return uint8(int(x) + (int(y)-int(x))*k/4096) }
-	return color.RGBA{l(a.R, b.R), l(a.G, b.G), l(a.B, b.B), 255}
 }
 
 // --- the frame ---
@@ -170,8 +78,8 @@ func place(d float64) (x, pct, lift int) {
 
 func frame(root string, gs []game, v view, t *theme) *image.RGBA {
 	im := image.NewRGBA(image.Rect(0, 0, viewW, viewH))
-	copy(im.Pix, backdrop(t).Pix)
-	caps := t.caps()
+	fill(im, im.Rect, t.page)
+	fill(im, image.Rect(0, plankTop, viewW, plankBottom), t.rest)
 	n := len(gs)
 	pos := float64(v.idx)
 	if v.moving {
@@ -219,21 +127,21 @@ func frame(root string, gs []game, v view, t *theme) *image.RGBA {
 	}
 
 	cur := gs[v.idx]
-	font20.centred(im, viewW/2, nameY, cur.Name, t.title, caps)
+	t.big.centred(im, viewW/2, nameY, cur.Name, t.ink, false)
 	status := v.status
 	if status == "" {
 		status = statusOf(root, cur)
 	}
-	font14.centred(im, viewW/2, statusY, status, t.text, caps)
+	t.line.centred(im, viewW/2, statusY, status, t.quiet, false)
 	if v.progress >= 0 {
 		x := (viewW - progressW) / 2
-		fill(im, image.Rect(x, progressY, x+progressW, progressY+3), t.frame)
-		fill(im, image.Rect(x, progressY, x+progressW*min(v.progress, 100)/100, progressY+3), t.pick)
+		fill(im, image.Rect(x, progressY, x+progressW, progressY+3), t.unlit)
+		fill(im, image.Rect(x, progressY, x+progressW*min(v.progress, 100)/100, progressY+3), t.lit)
 	} else { // the page dots, as Q2 Pod's pages have them
 		for j := 0; j < n; j++ {
-			c := t.frame
+			c := t.unlit
 			if j == v.idx {
-				c = t.pick
+				c = t.lit
 			}
 			drawDot(im, viewW/2-(n-1)*7+j*14, dotsY, c)
 		}
@@ -246,8 +154,7 @@ func frame(root string, gs []game, v view, t *theme) *image.RGBA {
 		dim(im, 0.55)
 		popup(im, t, v.ask, v.rows, v.askSel)
 	case v.msg != "":
-		dim(im, 0.35)
-		popup(im, t, v.msg, nil, -1)
+		toast(im, t, v.msg)
 	}
 	if v.crt > 0 {
 		collapse(im, v.crt)
@@ -322,16 +229,16 @@ func collapse(im *image.RGBA, c float64) {
 		}
 	}
 	if k > 0 { // the dot's glow
-		drawLED(im, viewW/2, mid, mix(white, rgb(0xbfd8ff), 0.3))
+		drawLED(im, viewW/2, mid, rgb(0xecf3ff))
 	}
 }
 
 // The menu button, under the status bar at the right, as Q2 Pod's Now
-// Playing has its More: three dots in a soft disc, and the accent's dot on it
-// when the chosen console has an update.
+// Playing has its More: three dots in a disc, and the accent's dot on it when
+// the chosen console has an update.
 const menuR = 15
 
-func menuCentre(t *theme) (int, int) { return viewW - 30, barHeight(t) + 21 }
+func menuCentre(t *theme) (int, int) { return viewW - 30, t.barHeight() + 21 }
 
 const menuSlop = 24 // allow a tap to drift after it starts on the button
 
@@ -343,13 +250,13 @@ func menuHit(t *theme, x, y int) bool {
 
 func drawMenuButton(im *image.RGBA, t *theme, dot bool) {
 	cx, cy := menuCentre(t)
-	disc(im, cx, cy, menuR, mix(t.box, t.title, 0.16))
+	disc(im, cx, cy, menuR, t.rest)
 	for _, dx := range []int{-6, 0, 6} {
-		disc(im, cx+dx, cy, 2, t.title)
+		disc(im, cx+dx, cy, 2, t.ink)
 	}
 	if dot {
-		disc(im, cx+11, cy-11, 6, t.box)
-		disc(im, cx+11, cy-11, 4, t.pick)
+		disc(im, cx+11, cy-11, 6, t.page)
+		disc(im, cx+11, cy-11, 4, t.lit)
 	}
 }
 

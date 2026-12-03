@@ -110,7 +110,7 @@ type hub struct {
 
 func newHub(root string, gs []game, scr screen, in *input) *hub {
 	idx := loadSelection(root, gs)
-	return &hub{root: root, gs: gs, scr: scr, in: in, idx: idx, wheel: wheelMotion{units: wheelUnits("/mnt/data/config.ini")}, target: idx, pos: float64(idx), st: readStatus(), stAt: time.Now(), theme: parseTheme(os.Getenv("Q2_POPUP")), eat: map[int]bool{}, sig: make(chan os.Signal, 1), probe: make(chan func()),
+	return &hub{root: root, gs: gs, scr: scr, in: in, idx: idx, wheel: wheelMotion{units: wheelUnits(q2Config)}, target: idx, pos: float64(idx), st: readStatus(), stAt: time.Now(), theme: readTheme(), eat: map[int]bool{}, sig: make(chan os.Signal, 1), probe: make(chan func()),
 		updates: map[string]checkResult{}, checks: make(chan checkResult), stop: make(chan struct{})}
 }
 
@@ -680,7 +680,6 @@ func (h *hub) launch(g game) {
 	// reloaded from the card when the emulator exits or fails to start.
 	h.shown = nil
 	clear(arts)
-	backdropCache.im = nil
 	debug.FreeOSMemory()
 	c, e := startChild(h.root, g)
 	if e != nil {

@@ -5,7 +5,6 @@ import (
 	"image/color"
 	"image/draw"
 	_ "image/png"
-	"strings"
 )
 
 func blit(dst, src *image.RGBA, x, y int) {
@@ -14,17 +13,6 @@ func blit(dst, src *image.RGBA, x, y int) {
 
 func fill(im *image.RGBA, r image.Rectangle, c color.RGBA) {
 	draw.Draw(im, r, image.NewUniform(c), image.Point{}, draw.Src)
-}
-
-// fitHints: as many of the keys' hints, from the first, as fit the width;
-// Minimal's tracked capitals take more room.
-func fitHints(hints []string, caps bool) string {
-	for n := len(hints); n > 1; n-- {
-		if s := strings.Join(hints[:n], "     "); font14.width(s, caps) <= viewW-16 {
-			return s
-		}
-	}
-	return hints[0]
 }
 
 // rowAt: the row of a pop-up of n rows at a touch, else -1.

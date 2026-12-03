@@ -24,23 +24,26 @@ func classicValue() string {
 	return v
 }
 
-func TestThemeReadsQ2PopupAndRefusesPartValues(t *testing.T) {
-	c := parseTheme(classicValue())
-	if !c.set || c.style != styleClassic || c.pick != rgb(0x2f6fd6) || c.head[0] != rgb(0xeeeeee) || c.band[1] != rgb(0x307fde) {
+// testTheme: the look with no config, Minimal's dark one, and its own pop-up.
+var testTheme = newTheme(readLook("", "", time.Time{}), "")
+
+func TestThePopupReadsQ2PopupAndRefusesPartValues(t *testing.T) {
+	c, ok := parsePopup(classicValue())
+	if !ok || c.style != styleClassic || c.pick != rgb(0x2f6fd6) || c.head[0] != rgb(0xeeeeee) || c.band[1] != rgb(0x307fde) {
 		t.Fatalf("%+v", c)
 	}
-	m := parseTheme("modern 1c1c1c 3a3a3a ffffff aaaaaa ff3b30 ffffff")
-	if m.style != styleModern || m.pick != rgb(0xff3b30) || !m.set {
+	m, ok := parsePopup("modern 1c1c1c 3a3a3a ffffff aaaaaa ff3b30 ffffff")
+	if !ok || m.style != styleModern || m.pick != rgb(0xff3b30) {
 		t.Fatalf("%+v", m)
 	}
-	if parseTheme("minimal 000000 4a4a4a ffffff 8e8e93 ffffff ffffff more later").style != styleMinimal {
+	if m, ok := parsePopup("minimal 000000 4a4a4a ffffff 8e8e93 ffffff ffffff more later"); !ok || m.style != styleMinimal {
 		t.Fatal("later fields refused")
 	}
 	for _, junk := range []string{"", "minimal", "sepia 000000 000000 000000 000000 000000 000000",
 		"modern 000000 000000 000000 000000 000000", "modern 000000 000000 000000 000000 000000 00000g",
 		"modern 000000 000000 000000 000000 000000 0000000", "classic 000000 000000 000000 000000 000000 000000",
 		"modern 000000 000000 000000 000000 000000 FFFFFF"} {
-		if p := parseTheme(junk); p.set {
+		if _, ok := parsePopup(junk); ok {
 			t.Errorf("%q taken", junk)
 		}
 	}
@@ -51,53 +54,75 @@ func at(im *image.RGBA, x, y int) color.RGBA { return im.RGBAAt(x, y) }
 func TestTheScreenWearsTheTheme(t *testing.T) {
 	r := t.TempDir()
 	gs, _ := config(r)
-	for _, v := range []string{classicValue(), "modern 1c1c1c 3a3a3a ffffff aaaaaa ff3b30 ffffff",
-		"minimal 000000 4a4a4a ffffff 8e8e93 ffffff ffffff"} {
-		th := parseTheme(v)
+	for _, c := range []struct {
+		theme int
+		light bool
+		popup string
+	}{
+		{themeMinimal, false, ""}, {themeMinimal, true, "minimal f4f4f4 b4b4b4 161616 7a7a7a 161616 161616"},
+		{themeClassic, false, ""}, {themeClassic, true, classicValue()},
+		{themeModern, false, "modern 1c1c1c 3a3a3a ffffff aaaaaa ff3b30 ffffff"}, {themeModern, true, ""},
+		{themeClassicModern, true, ""},
+	} {
+		th := testLook(t, c.theme, c.light, c.popup)
+		name := fmt.Sprint(c.theme, c.light)
 		im := frame(r, gs, view{idx: 1, progress: -1}, &th)
-		// Q2 Pod's status bar: Classic's gloss over its line, else black on a dark theme
-		bar := rgb(0)
-		if th.style == styleClassic {
-			bar = th.head[3*popRow/(barClassic-1)]
-			if c := at(im, 30, barClassic-1); c != th.frame {
-				t.Errorf("classic: the bar's line %v", c)
+		// the page, the plank and nothing else behind the consoles
+		for _, p := range []struct {
+			y    int
+			want color.RGBA
+		}{{60, th.page}, {plankTop - 1, th.page}, {plankTop, th.rest}, {plankBottom - 1, th.rest}, {plankBottom, th.page}, {viewH - 1, th.page}} {
+			if got := at(im, 250, p.y); got != p.want {
+				t.Errorf("%s: row %d %v, want %v", name, p.y, got, p.want)
 			}
 		}
-		if c := at(im, 30, 3); c != bar {
-			t.Errorf("%s: bar %v, want %v", v[:7], c, bar)
+		bar := th.bar
+		if th.classic() {
+			bar = th.gloss(3, barClassic-1)
+			if got := at(im, 30, barClassic-1); got != th.barLine() {
+				t.Errorf("%s: the bar's line %v", name, got)
+			}
 		}
-		// the page dots: the chosen one in the accent, the others the frame
+		if got := at(im, 30, 3); got != bar {
+			t.Errorf("%s: bar %v, want %v", name, got, bar)
+		}
+		// the page dots: the chosen one lit
 		n := len(gs)
-		if c := at(im, viewW/2-(n-1)*7+1*14, dotsY); c != th.pick {
-			t.Errorf("%s: chosen dot %v", v[:7], c)
+		if got := at(im, viewW/2-(n-1)*7+1*14, dotsY); got != th.lit {
+			t.Errorf("%s: chosen dot %v", name, got)
 		}
-		if c := at(im, viewW/2-(n-1)*7+3*14, dotsY); c != th.frame {
-			t.Errorf("%s: other dot %v", v[:7], c)
+		if got := at(im, viewW/2-(n-1)*7+3*14, dotsY); got != th.unlit {
+			t.Errorf("%s: other dot %v", name, got)
 		}
-		// the question: its chosen row as the theme marks it
-		q := frame(r, gs, view{idx: 1, progress: -1, ask: "Install N64?", rows: []string{"Install", "Cancel"}, askSel: 1}, &th)
+		// the question: its chosen row as the pop-up marks it
+		q := frame(r, gs, view{idx: 1, progress: -1, ask: "Install N64?", rows: []string{"Cancel", "Install"}, askSel: 1}, &th)
 		h := popH(&th, 2)
 		y, x := (viewH-h)/2, (viewW-popW)/2
 		row := y + popTop(&th) + popRow
 		switch th.style {
 		case styleClassic:
-			if c := at(q, x+popW-20, row+16); c != th.band[16] {
-				t.Errorf("classic band %v", c)
+			if got := at(q, x+popW-20, row+16); got != th.band[16] {
+				t.Errorf("%s: band %v", name, got)
 			}
-			if c := at(q, x+popW-20, y+3); c != th.head[3] {
-				t.Errorf("classic strip %v", c)
+			if got := at(q, x+popW-20, y+3); got != th.head[3] {
+				t.Errorf("%s: strip %v", name, got)
 			}
 		case styleModern:
-			if c := at(q, x+popW-14, row+16); c != th.pick {
-				t.Errorf("modern bar %v", c)
+			if got := at(q, x+popW-14, row+16); got != th.pick {
+				t.Errorf("%s: row %v", name, got)
 			}
 		case styleMinimal:
-			if c := at(q, x+dotX+3, row+16); c != th.pick {
-				t.Errorf("minimal dot %v", c)
+			if got := at(q, x+dotX+3, row+16); got != th.pick {
+				t.Errorf("%s: dot %v", name, got)
 			}
 		}
 		if rowAt(&th, 2, viewW/2, row+5) != 1 || rowAt(&th, 2, 5, row+5) != -1 {
-			t.Errorf("%s: touch rows", v[:7])
+			t.Errorf("%s: touch rows", name)
+		}
+		// a message: one flat box in the middle
+		m := frame(r, gs, view{idx: 1, progress: -1, msg: "Removed"}, &th)
+		if got := at(m, viewW/2, 140); got != th.drawn(0x2b2b2b) {
+			t.Errorf("%s: toast %v", name, got)
 		}
 	}
 }
@@ -106,18 +131,11 @@ func TestMinimalWritesCapitals(t *testing.T) {
 	if string(shown("Pocket Boy", true)) != "POCKET BOY" || string(shown("Pocket Boy", false)) != "Pocket Boy" {
 		t.Fatal("capitals")
 	}
-	if font20.width("ab", true) != font20.adv['A'-32]+font20.adv['B'-32]+capsTrack {
+	if sans20.width("ab", true) != sans20.adv['A'-32]+sans20.adv['B'-32]+capsTrack {
 		t.Fatal("tracking")
 	}
-	all := []string{"Centre  Play", "Play/Pause  Updates", "Return  Exit"}
-	if h := fitHints(all, false); strings.Count(h, "     ") != 2 {
-		t.Fatalf("all three hints fit plain: %q", h)
-	}
-	if h := fitHints(all, true); font14.width(h, true) > viewW-16 || strings.Contains(h, "...") {
-		t.Fatalf("minimal's hints cut: %q", h)
-	}
-	if w := font14.width(font14.fit(strings.Repeat("Long name ", 20), 200, false), false); w > 200 {
-		t.Fatal("not fitted", w)
+	if s := sans17.fit(strings.Repeat("Long name ", 20), 200, false); sans17.width(s, false) > 200 || !strings.HasSuffix(s, "…") {
+		t.Fatalf("not fitted: %q", s)
 	}
 }
 
@@ -152,24 +170,19 @@ func TestTheBarReadsTheBatteryAndWifi(t *testing.T) {
 	d := t.TempDir()
 	powerDir, wirelessFile = d, filepath.Join(d, "wireless")
 	defer func() { powerDir, wirelessFile = "/sys/class/power_supply/battery", "/proc/net/wireless" }()
-	if s := readStatus(); s.battery != -1 || s.wifi != -1 {
+	if s := readStatus(); s.battery != -1 || s.wifi {
 		t.Fatalf("nothing to read: %+v", s)
 	}
 	os.WriteFile(filepath.Join(d, "capacity"), []byte("12\n"), 0644)
 	os.WriteFile(filepath.Join(d, "status"), []byte("Charging\n"), 0644)
 	os.WriteFile(wirelessFile, []byte("Inter-| sta-|   Quality        |   Discarded packets\n face | tus | link level noise |  nwid  crypt\n wlan0: 0000   54.  -56.  -256        0      0\n"), 0644)
 	s := readStatus()
-	if s.battery != 12 || !s.charging || s.wifi != 3 {
+	if s.battery != 12 || !s.charging || !s.wifi {
 		t.Fatalf("%+v", s)
 	}
-	th := fallbackTheme
 	im := image.NewRGBA(image.Rect(0, 0, viewW, viewH))
-	drawStatusBar(im, &th, s, time.Date(2026, 11, 30, 2, 9, 0, 0, time.UTC), "Emu Hub")
-	bx := viewW - barInset - 25
-	if c := at(im, bx+3, barModern/2); c != battCharge { // charging: green, though low
+	drawStatusBar(im, &testTheme, s, time.Date(2026, 11, 30, 2, 9, 0, 0, time.UTC), "Emu Hub")
+	if c := at(im, viewW-barRight-battW+3, barFlat/2); c != rgb(0x34c759) { // charging: green, though low
 		t.Fatalf("battery fill %v", c)
-	}
-	if clockText(time.Date(2026, 11, 30, 14, 9, 0, 0, time.UTC), false) != "2:09 PM" {
-		t.Fatal("clock")
 	}
 }

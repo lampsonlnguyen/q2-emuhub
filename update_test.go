@@ -176,7 +176,7 @@ func (r *rig) sheet() (title string, rows []string, sel int) {
 }
 
 func (r *rig) tapMenu() {
-	x, y := menuCentre(&fallbackTheme)
+	x, y := menuCentre(&testTheme)
 	r.send(fmt.Sprintf("t d %d %d", x, y))
 	r.send(fmt.Sprintf("t u %d %d", x, y))
 }
@@ -214,8 +214,8 @@ func TestTheMenuOffersAnUpdateTheCheckFound(t *testing.T) {
 	r.scr.mu.Lock()
 	im := r.scr.last
 	r.scr.mu.Unlock()
-	cx, cy := menuCentre(&fallbackTheme)
-	if c := im.RGBAAt(cx+11, cy-11); c != fallbackTheme.pick {
+	cx, cy := menuCentre(&testTheme)
+	if c := im.RGBAAt(cx+11, cy-11); c != testTheme.lit {
 		t.Errorf("no update mark on the menu button: %v", c)
 	}
 	r.tapMenu()

@@ -133,7 +133,7 @@ func TestPresentTurnsTheViewIntoThePanel(t *testing.T) {
 func TestFrameIsTheLandscapeView(t *testing.T) {
 	r := t.TempDir()
 	g, _ := config(r)
-	if b := frame(r, g, view{idx: 2, pos: 1.4, moving: true, msg: "Downloading 42%", progress: 42, crt: 0.3}, &fallbackTheme).Bounds(); b.Dx() != viewW || b.Dy() != viewH {
+	if b := frame(r, g, view{idx: 2, pos: 1.4, moving: true, msg: "Downloading 42%", progress: 42, crt: 0.3}, &testTheme).Bounds(); b.Dx() != viewW || b.Dy() != viewH {
 		t.Fatal(b)
 	}
 }
@@ -498,7 +498,7 @@ func TestWheelMatchesFirmwareSensitivity(t *testing.T) {
 
 func TestMenuOpensWithAForgivingTapAndPlayPause(t *testing.T) {
 	r := newRig(t, nil)
-	x, y := menuCentre(&fallbackTheme)
+	x, y := menuCentre(&testTheme)
 	r.send(fmt.Sprintf("t d %d %d", x-30, y+15))
 	r.send(fmt.Sprintf("t u %d %d", x-42, y+22))
 	r.wait("menu opened by touch", func() bool {

@@ -7,33 +7,39 @@ import (
 	"strings"
 )
 
-// face is one size of Liberation Sans Bold, an alpha byte a pixel (tools/font.py).
+const glyphs = 96 // a face's: printable ASCII and the ellipsis
+
+// face is one of Q2 Pod's faces at one size, an alpha byte a pixel (tools/font.py).
 type face struct {
 	h   int
-	adv [95]int
-	off [95]int
+	adv [glyphs]int
+	off [glyphs]int
 	px  []byte
 }
 
-var font20, font14 = loadFace("assets/font/20.bin"), loadFace("assets/font/14.bin")
+var (
+	sans20, sans17       = loadFace("sans20"), loadFace("sans17") // Minimal and Modern
+	bold18               = loadFace("bold18")                     // Modern's title
+	classic19, classic15 = loadFace("classic19"), loadFace("classic15")
+)
 
 func loadFace(name string) *face {
-	b, e := assets.ReadFile(name)
-	if e != nil || len(b) < 96 {
+	b, e := assets.ReadFile("assets/font/" + name + ".bin")
+	if e != nil || len(b) < 1+glyphs {
 		panic("font " + name)
 	}
-	f := &face{h: int(b[0]), px: b[96:]}
+	f := &face{h: int(b[0]), px: b[1+glyphs:]}
 	o := 0
-	for i := 0; i < 95; i++ {
+	for i := range f.adv {
 		f.adv[i], f.off[i] = int(b[1+i]), o
-		o += int(b[1+i]) * f.h
+		o += (f.adv[i] + 2) * f.h
 	}
 	return f
 }
 
 const capsTrack = 2 // Minimal's capitals, this far apart: Q2 Pod's SUDO_TRACK
 
-// shown: s as the theme writes it, with what the face lacks dropped.
+// shown: s as the theme writes it, with what the face lacks dropped, the ellipsis as 127.
 func shown(s string, caps bool) []byte {
 	if caps {
 		s = strings.ToUpper(s)
@@ -43,6 +49,8 @@ func shown(s string, caps bool) []byte {
 		switch {
 		case r == '·' || r == '•':
 			out = append(out, '-')
+		case r == '…':
+			out = append(out, 127)
 		case r >= 32 && r < 127:
 			out = append(out, byte(r))
 		}
@@ -65,31 +73,31 @@ func (f *face) width(s string, caps bool) int {
 	return w
 }
 
-// fit: s cut with an ellipsis of dots to at most w px.
+// fit: s cut with an ellipsis to at most w px.
 func (f *face) fit(s string, w int, caps bool) string {
 	if f.width(s, caps) <= w {
 		return s
 	}
 	r := []rune(s)
-	for len(r) > 0 && f.width(string(r)+"...", caps) > w {
+	for len(r) > 0 && f.width(string(r)+"…", caps) > w {
 		r = r[:len(r)-1]
 	}
-	return string(r) + "..."
+	return string(r) + "…"
 }
 
 func (f *face) draw(im *image.RGBA, x, y int, s string, c color.RGBA, caps bool) {
 	for _, ch := range shown(s, caps) {
 		k := ch - 32
-		w := f.adv[k]
+		w := f.adv[k] + 2
 		g := f.px[f.off[k]:]
 		for r := 0; r < f.h; r++ {
 			for i := 0; i < w; i++ {
 				if a := g[r*w+i]; a != 0 {
-					blendInt(im, x+i, y+r, c, int(a))
+					blendInt(im, x-1+i, y+r, c, int(a))
 				}
 			}
 		}
-		x += w
+		x += f.adv[k]
 		if caps {
 			x += capsTrack
 		}
@@ -147,12 +155,6 @@ func dim(im *image.RGBA, by float64) {
 	}
 }
 
-// mix: a and b, t of the way to b.
-func mix(a, b color.RGBA, t float64) color.RGBA {
-	l := func(x, y uint8) uint8 { return uint8(float64(x) + (float64(y)-float64(x))*t + 0.5) }
-	return color.RGBA{l(a.R, b.R), l(a.G, b.G), l(a.B, b.B), 255}
-}
-
 const (
 	popW  = 281 // a pop-up's width, as Q2 Pod's
 	dotX  = 24  // Minimal's dot, from the box's left
@@ -170,9 +172,6 @@ func popH(t *theme, n int) int {
 	h := popTop(t) + n*popRow
 	if t.style != styleClassic {
 		h += 8
-	}
-	if n == 0 && t.style == styleClassic {
-		h = popRow // a title alone: the strip by itself
 	}
 	return h
 }
@@ -210,14 +209,13 @@ func popup(im *image.RGBA, t *theme, title string, rows []string, sel int) int {
 		rrect(im, x, y, popW, h, r, []color.RGBA{t.frame})
 		rrect(im, x+2, y+2, popW-4, h-4, r-2, []color.RGBA{t.box})
 	}
-	ty := y + (popRow-font20.h)/2
+	tf := t.big // a title too wide for it takes the smaller face before it is cut
+	if tf.width(title, caps) > popW-24 {
+		tf = t.small
+	}
+	ty := y + (popRow-tf.h)/2
 	if t.style != styleClassic {
 		ty += 4
-	}
-	tf := font20 // a title too wide for it takes the smaller face before it is cut
-	if font20.width(title, caps) > popW-24 {
-		tf = font14
-		ty += (font20.h - font14.h) / 2
 	}
 	title = tf.fit(title, popW-24, caps)
 	tf.draw(im, viewW/2-tf.width(title, caps)/2, ty, title, t.title, caps)
@@ -229,7 +227,7 @@ func popup(im *image.RGBA, t *theme, title string, rows []string, sel int) int {
 		if on && t.style == styleMinimal {
 			rrect(im, x+dotX, ry+(popRow-6)/2, 6, 6, 3, []color.RGBA{t.pick})
 		}
-		rx := x + (popW-font20.width(s, caps))/2
+		rx := x + (popW-t.big.width(s, caps))/2
 		switch t.style {
 		case styleClassic:
 			rx = x + popIn
@@ -241,12 +239,12 @@ func popup(im *image.RGBA, t *theme, title string, rows []string, sel int) int {
 			c = t.pickText
 		}
 		// a row too wide for its room takes the smaller face, centred again, before it is cut
-		rf, room := font20, popW-(rx-x)-12
+		rf, room := t.big, popW-(rx-x)-12
 		if t.style == styleModern {
 			room = popW - 24
 		}
 		if rf.width(s, caps) > room {
-			rf = font14
+			rf = t.small
 			s = rf.fit(s, room, caps)
 			if t.style == styleModern {
 				rx = x + (popW-rf.width(s, caps))/2
@@ -255,4 +253,14 @@ func popup(im *image.RGBA, t *theme, title string, rows []string, sel int) int {
 		rf.draw(im, rx, ry+(popRow-rf.h)/2, s, c, caps)
 	}
 	return top
+}
+
+// toast: a message in the middle for a moment, as Q2 Pod's: one flat box.
+func toast(im *image.RGBA, t *theme, msg string) {
+	const h = 39
+	msg = t.small.fit(msg, 331-44, false)
+	w := t.small.width(msg, false) + 44
+	box := t.drawn(0x2b2b2b)
+	rrect(im, (viewW-w)/2, 138, w, h, 12, []color.RGBA{box})
+	t.small.centred(im, viewW/2, 138+(h-t.small.h)/2, msg, t.ink, false)
 }

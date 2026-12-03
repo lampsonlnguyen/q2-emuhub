@@ -62,7 +62,7 @@ func TestAGIFBesideThePNGIsPlayed(t *testing.T) {
 	}
 	// the chosen console shows the frame; a neighbour the still
 	v := view{idx: 1, progress: -1, animate: true, animT: 60 * time.Millisecond}
-	if frame(r, gs, v, &fallbackTheme) == nil {
+	if frame(r, gs, v, &testTheme) == nil {
 		t.Fatal("no frame")
 	}
 }
@@ -212,7 +212,7 @@ func TestTheScreenStaysBlackWhileTheEmulatorStarts(t *testing.T) {
 		t.Fatalf("the legacy firmware manifest is still visible: %v", e)
 	}
 	r.get(func(h *hub) {
-		if len(arts) != 0 || backdropCache.im != nil || h.shown != nil {
+		if len(arts) != 0 || h.shown != nil {
 			t.Error("carousel graphics retained while the emulator runs")
 		}
 	})
