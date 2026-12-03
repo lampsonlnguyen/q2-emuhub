@@ -217,15 +217,18 @@ func TestTheMenuOfAConsoleNotInstalled(t *testing.T) {
 	r.wait("its menu", func() bool { title, rows, _ := r.sheet(); return title == "PS9" && strings.Join(rows, ",") == "Cancel" })
 }
 
-func TestPlayPauseDoesNothingOnTheShelf(t *testing.T) {
+func TestHoldingPlayPauseOnlyOpensTheMenu(t *testing.T) {
 	r := newRig(t, func(root string) []game { return []game{installFake(root, "quiet", "name=Quiet\ngame=1\n")} })
 	r.send("k d 171")
 	time.Sleep(900 * time.Millisecond) // a long hold
 	r.send("k u 171")
-	time.Sleep(100 * time.Millisecond)
-	var open, job bool
-	r.get(func(h *hub) { open, job = h.sheet != nil, h.job != nil })
-	if open || job {
-		t.Fatalf("Play/Pause opened a sheet (%v) or a job (%v)", open, job)
-	}
+	r.wait("menu opened", func() bool {
+		title, rows, _ := r.sheet()
+		return title == "quiet" && strings.Join(rows, ",") == "Uninstall,Cancel"
+	})
+	r.get(func(h *hub) {
+		if h.job != nil || !installed(h.root, h.gs[0]) {
+			t.Error("holding Play/Pause changed the installation")
+		}
+	})
 }
