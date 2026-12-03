@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"image"
 	"image/color"
@@ -206,5 +207,85 @@ func TestTheBarReadsTheBatteryAndWifi(t *testing.T) {
 	drawStatusBar(im, &testTheme, s, time.Date(2026, 11, 30, 2, 9, 0, 0, time.UTC), "Emu Hub")
 	if c := at(im, viewW-barRight-battW+3, barFlat/2); c != rgb(0x34c759) { // charging: green, though low
 		t.Fatalf("battery fill %v", c)
+	}
+}
+
+func TestTheBarsMiddleAndTheBatterys(t *testing.T) {
+	bar := func(config string, st status, minute int) *image.RGBA {
+		th := newTheme(lookOf(t, config, "", noon), "")
+		im := image.NewRGBA(image.Rect(0, 0, viewW, viewH))
+		drawStatusBar(im, &th, st, time.Date(2026, 11, 30, 14, minute, 0, 0, time.UTC), "Emu Hub")
+		return im
+	}
+	for _, theme := range []string{"0", "1", "2", "3"} { // a title, or the clock
+		for title, clock := range map[string]bool{"": true, "TIMETITLE=0\n": false} {
+			c := "[IPOD]\nTHEME=" + theme + "\n" + title
+			if bytes.Equal(bar(c, status{battery: -1}, 9).Pix, bar(c, status{battery: -1}, 10).Pix) == clock {
+				t.Errorf("%q: the clock shows: %v", c, !clock)
+			}
+		}
+	}
+	const x = viewW - barRightC - battClassic
+	green, red, empty := rgb(0x92ce68), rgb(0xd9402e), rgb(0x85878d)
+	for _, c := range []struct {
+		st          status
+		left, right color.RGBA
+	}{
+		{status{battery: 100}, green, green}, {status{battery: 50}, green, empty},
+		{status{battery: 9}, red, empty}, {status{battery: 9, charging: true}, green, green},
+	} {
+		im := bar("[IPOD]\nTHEME=1\nLIGHT=1\n", c.st, 9)
+		for y := 6; y < 17; y++ { // flat: every row the same
+			if at(im, x+2, y) != c.left || at(im, x+24, y) != c.right {
+				t.Errorf("%+v: row %d %v %v", c.st, y, at(im, x+2, y), at(im, x+24, y))
+			}
+		}
+	}
+}
+
+func TestLongTextStaysInItsRoom(t *testing.T) {
+	r := t.TempDir()
+	long := strings.Repeat("Long name ", 20)
+	gs := []game{{ID: "x", Name: long, Icon: "x.png"}}
+	for theme := range accentRow {
+		th := testLook(t, theme, true, "")
+		im := framed(r, gs, view{progress: -1, status: long}, &th)
+		for y := nameY; y < dotsY-4; y++ {
+			for _, x := range []int{0, textEdge - 2, viewW - textEdge + 2, viewW - 1} {
+				if got := at(im, x, y); got != th.page {
+					t.Fatalf("theme %d: %d, %d %v", theme, x, y, got)
+				}
+			}
+		}
+		// over the page at half, and a pop-up's words in its box
+		q := framed(r, gs, view{progress: -1, ask: long, rows: []string{long, long}, askSel: 1}, &th)
+		for y := 120; y < 200; y++ {
+			for _, x := range []int{20, (viewW-popW)/2 - 3, (viewW+popW)/2 + 3} {
+				if got, p := at(q, x, y), th.page; got != (color.RGBA{p.R / 2, p.G / 2, p.B / 2, 255}) {
+					t.Fatalf("theme %d: beside the pop-up %d, %d %v", theme, x, y, got)
+				}
+			}
+			if got := at(q, (viewW+popW)/2-6, y); y > 150 && y < 170 && got != th.box && got != th.pick {
+				t.Fatalf("theme %d: at the pop-up's edge, row %d %v", theme, y, got)
+			}
+		}
+	}
+}
+
+func TestRoundBoxesAreRoundAndDrawingStaysOnTheScreen(t *testing.T) {
+	im := image.NewRGBA(image.Rect(0, 0, 40, 40))
+	c := rgb(0x123456)
+	rrect(im, 4, 4, 24, 24, 12, c) // a disc
+	for p, want := range map[image.Point]color.RGBA{{4, 4}: {}, {27, 27}: {}, {6, 6}: {}, {16, 4}: c, {4, 16}: c, {27, 16}: c, {16, 27}: c, {9, 9}: c} {
+		if got := at(im, p.X, p.Y); got != want {
+			t.Errorf("%v: %v", p, got)
+		}
+	}
+	fill(im, image.Rect(-9, -9, 2, 2), c)
+	fill(im, image.Rect(38, 38, 99, 99), c)
+	fill(im, image.Rect(50, 0, 60, 9), c)
+	rrect(im, 30, -6, 20, 20, 5, c)
+	if at(im, 1, 1) != c || at(im, 2, 2) == c || at(im, 39, 39) != c || at(im, 37, 39) == c {
+		t.Error("a box past the edge")
 	}
 }
