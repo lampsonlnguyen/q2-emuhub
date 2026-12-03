@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"net"
@@ -291,8 +292,8 @@ func TestKeysWheelAndTouchMoveTheCarousel(t *testing.T) {
 	step("k d 223", 1)
 	step("k d 222", 0)
 	step("k d 222", 5) // wraps
-	step("w -34", 0)   // clockwise: next
-	step("w 34", 5)    // anticlockwise: back
+	step("w -28", 0)   // clockwise: next
+	step("w 28", 5)    // anticlockwise: back
 	r.send("t d 300 100")
 	step("t u 200 100", 0) // swiped left: next
 	r.send("k u 170")
@@ -470,4 +471,49 @@ func TestPSXMigration(t *testing.T) {
 	if e != nil || g[0].ID != "psxemu" || g[0].Repo != "Carbon-66/Q2-PSXEmu" || g[0].Icon != "ps1.png" {
 		t.Fatal(g, e)
 	}
+}
+
+func TestWheelMatchesFirmwareSensitivity(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.ini")
+	if got := wheelUnits(path); got != 448 {
+		t.Fatalf("default = %d, want 448", got)
+	}
+	if err := os.WriteFile(path, []byte("[OTHER]\nWHEELSENSITIVITY=50\n[Q2POD]\nWHEELSENSITIVITY=150\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	w := wheelMotion{units: wheelUnits(path)}
+	if w.units != 149 {
+		t.Fatalf("150%% = %d, want 149", w.units)
+	}
+	at := time.Now()
+	for _, step := range []struct{ travel, want int }{{9, 0}, {1, -1}, {-9, 0}, {-1, 1}, {-27, 2}} {
+		if got := w.steps(step.travel, at); got != step.want {
+			t.Fatalf("travel %d: got %d steps, want %d", step.travel, got, step.want)
+		}
+	}
+	if got := w.steps(-2, at.Add(wheelIdle)); got != 0 {
+		t.Fatalf("idle gap retained travel: %d steps", got)
+	}
+}
+
+func TestMenuOpensWithAForgivingTapAndPlayPause(t *testing.T) {
+	r := newRig(t, nil)
+	x, y := menuCentre(&fallbackTheme)
+	r.send(fmt.Sprintf("t d %d %d", x-30, y+15))
+	r.send(fmt.Sprintf("t u %d %d", x-42, y+22))
+	r.wait("menu opened by touch", func() bool {
+		title, _, _ := r.sheet()
+		return title != ""
+	})
+	r.send("k u 170")
+	r.wait("menu closed", func() bool {
+		title, _, _ := r.sheet()
+		return title == ""
+	})
+	r.send("k d 171")
+	r.send("k u 171")
+	r.wait("menu opened by Play/Pause", func() bool {
+		title, _, _ := r.sheet()
+		return title != ""
+	})
 }

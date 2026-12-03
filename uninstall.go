@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 )
 
 // Like the firmware shelf, remove the entire hidden card-app directory.
@@ -19,7 +18,7 @@ func uninstallGame(ctx context.Context, root string, g game) error {
 	if e := ctx.Err(); e != nil {
 		return e
 	}
-	src := filepath.Join(root, "."+g.ID)
+	src := gameDir(root, g)
 	st, e := os.Lstat(src)
 	if e != nil {
 		return e

@@ -48,6 +48,13 @@ func TestAnUpdateReplacesThePackagesFilesAndKeepsTheRest(t *testing.T) {
 	if e := install(context.Background(), &http.Client{Transport: serveZip(v1)}, root, g, func(int) {}, false); e != nil {
 		t.Fatal(e)
 	}
+	if _, e := os.Stat(filepath.Join(gameDir(root, g), "q2app")); !os.IsNotExist(e) || !installed(root, g) {
+		t.Fatal("fresh install must be visible only to Emu Hub")
+	}
+	// Simulate a standalone install made by an older hub or the App Store.
+	if e := os.Rename(filepath.Join(gameDir(root, g), hubManifest), filepath.Join(gameDir(root, g), "q2app")); e != nil {
+		t.Fatal(e)
+	}
 	// the user's: ROMs, a save, settings
 	dir := filepath.Join(root, ".x")
 	os.MkdirAll(filepath.Join(dir, "ROMs"), 0755)
@@ -63,8 +70,11 @@ func TestAnUpdateReplacesThePackagesFilesAndKeepsTheRest(t *testing.T) {
 	if e := install(context.Background(), &http.Client{Transport: serveZip(v2)}, root, g, func(int) {}, true); e != nil {
 		t.Fatal(e)
 	}
+	if _, e := os.Stat(filepath.Join(dir, "q2app")); !os.IsNotExist(e) || !installed(root, g) {
+		t.Fatal("updated install must be visible only to Emu Hub")
+	}
 	for name, want := range map[string]string{
-		"q2-x": mipsELF + " v2", "core.so": "core v2", "lib/new.so": "new", "q2app": "name=X\ngame=1\naudio=2\n",
+		"q2-x": mipsELF + " v2", "core.so": "core v2", "lib/new.so": "new", hubManifest: "name=X\ngame=1\naudio=2\n",
 		"ROMs/game.rom": "rom", "save.dat": "save", "core.so.cfg": "cfg",
 	} {
 		if b, e := os.ReadFile(filepath.Join(dir, name)); e != nil || string(b) != want {
@@ -207,15 +217,18 @@ func TestTheMenuOfAConsoleNotInstalled(t *testing.T) {
 	r.wait("its menu", func() bool { title, rows, _ := r.sheet(); return title == "PS9" && strings.Join(rows, ",") == "Cancel" })
 }
 
-func TestPlayPauseDoesNothingOnTheShelf(t *testing.T) {
+func TestHoldingPlayPauseOnlyOpensTheMenu(t *testing.T) {
 	r := newRig(t, func(root string) []game { return []game{installFake(root, "quiet", "name=Quiet\ngame=1\n")} })
 	r.send("k d 171")
 	time.Sleep(900 * time.Millisecond) // a long hold
 	r.send("k u 171")
-	time.Sleep(100 * time.Millisecond)
-	var open, job bool
-	r.get(func(h *hub) { open, job = h.sheet != nil, h.job != nil })
-	if open || job {
-		t.Fatalf("Play/Pause opened a sheet (%v) or a job (%v)", open, job)
-	}
+	r.wait("menu opened", func() bool {
+		title, rows, _ := r.sheet()
+		return title == "quiet" && strings.Join(rows, ",") == "Uninstall,Cancel"
+	})
+	r.get(func(h *hub) {
+		if h.job != nil || !installed(h.root, h.gs[0]) {
+			t.Error("holding Play/Pause changed the installation")
+		}
+	})
 }

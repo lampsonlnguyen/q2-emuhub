@@ -333,10 +333,12 @@ const menuR = 15
 
 func menuCentre(t *theme) (int, int) { return viewW - 30, barHeight(t) + 21 }
 
+const menuSlop = 24 // allow a tap to drift after it starts on the button
+
 // menuHit: a touch at (x, y) is on the menu button (a finger's room round it).
 func menuHit(t *theme, x, y int) bool {
 	cx, cy := menuCentre(t)
-	return (x-cx)*(x-cx)+(y-cy)*(y-cy) <= 26*26
+	return abs(x-cx) <= 32 && abs(y-cy) <= 32
 }
 
 func drawMenuButton(im *image.RGBA, t *theme, dot bool) {

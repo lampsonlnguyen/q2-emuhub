@@ -207,6 +207,10 @@ func TestTheScreenStaysBlackWhileTheEmulatorStarts(t *testing.T) {
 	r := newRig(t, func(root string) []game { return []game{installFake(root, "slow", "name=Slow\ngame=1\n")} })
 	r.send("k u 218")
 	r.wait("the emulator's socket", childUp(r, "slow"))
+	dir := gameDir(r.root, game{ID: "slow"})
+	if _, e := os.Stat(filepath.Join(dir, "q2app")); !os.IsNotExist(e) {
+		t.Fatalf("the legacy firmware manifest is still visible: %v", e)
+	}
 	r.get(func(h *hub) {
 		if len(arts) != 0 || backdropCache.im != nil || h.shown != nil {
 			t.Error("carousel graphics retained while the emulator runs")

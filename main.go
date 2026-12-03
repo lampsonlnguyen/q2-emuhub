@@ -132,8 +132,9 @@ func config(root string) ([]game, error) {
 }
 
 func installed(root string, g game) bool {
-	for _, n := range []string{"q2app", "q2-" + g.ID} {
-		s, e := os.Stat(filepath.Join(root, "."+g.ID, n))
+	dir := gameDir(root, g)
+	for _, path := range []string{gameManifest(dir), filepath.Join(dir, "q2-"+g.ID)} {
+		s, e := os.Stat(path)
 		if e != nil || !s.Mode().IsRegular() {
 			return false
 		}
