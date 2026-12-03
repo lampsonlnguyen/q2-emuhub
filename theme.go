@@ -11,7 +11,7 @@ package main
 // (a rounded box, the chosen row on the accent's bar) or classic (a rounded
 // panel: box its paper, frame its line). Later fields after a space are
 // ignored, Classic's gradients among them: its title strip is the bar's colour
-// and its chosen row pick, each flat. Anything short of a whole value is no
+// and its chosen row the look's accent, each flat. Anything short of a whole value is no
 // pop-up: the hub then makes the look's own, as popup_env would. Emulators
 // started from the hub inherit the variable as it is.
 
@@ -61,6 +61,9 @@ func newTheme(l look, env string) theme {
 	var whole bool
 	if t.popupLook, whole = parsePopup(env); !whole {
 		t.popupLook = l.popup()
+	}
+	if t.classic() { // one flat colour, not the middle of the band's gradient
+		t.pick = l.accent
 	}
 	return t
 }

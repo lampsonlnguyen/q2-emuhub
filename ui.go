@@ -287,7 +287,7 @@ func (h *hub) tick(now time.Time) {
 }
 
 // animating: the chosen console's GIF plays now: the shelf rests and nothing
-// covers it (a pop-up's draw is too dear to repeat each frame here).
+// covers it.
 func (h *hub) animating(now time.Time) bool {
 	return h.child == nil && h.anim.kind == animNone && !h.drag.on && h.pos == float64(h.target) &&
 		h.sheet == nil && !now.Before(h.restAt) && !now.Before(h.msgUntil) && artOf(h.root, h.gs[h.idx]).animated()
@@ -624,7 +624,7 @@ func (h *hub) uninstallJob(g game) {
 }
 
 // checkAll looks for each installed emulator's newest release, one after
-// another, as the hub opens; what it finds marks the menu button.
+// another, as the hub opens; what it finds is told under the console's name.
 func (h *hub) checkAll() {
 	select { // the shelf first
 	case <-time.After(1500 * time.Millisecond):

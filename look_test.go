@@ -41,11 +41,11 @@ func TestTheLookOfEachTheme(t *testing.T) {
 		{"[IPOD]\nLIGHT=1\n", 0xf4f4f4, 0x161616, 0x7b7b7b, 0xf4f4f4, 0xbbbbbb, 0x383838, 0xe9e9ec},
 		{"[IPOD]\nMINIMAL_ACCENT=7\n", 0x000000, 0xffffff, 0x8c8c8c, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e}, // Ivory is Minimal's
 		{"[IPOD]\nMINIMAL_ACCENT=9\n", 0x000000, 0xffffff, 0x8c8c8c, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e}, // Classic Blue isn't
-		{"[IPOD]\nTHEME=1\nLIGHT=1\n", 0xffffff, 0x000000, 0x000000, 0xcecbce, 0x008ade, 0x207cde, 0xe9e9ec},
+		{"[IPOD]\nTHEME=1\nLIGHT=1\n", 0xffffff, 0x000000, 0x000000, 0xcecbce, 0x007dde, 0x207cde, 0xe9e9ec},
 		{"[IPOD]\nTHEME=3\nLIGHT=1\nCLASSIC_LIGHT_ACCENT=0\n", 0xffffff, 0x000000, 0x000000, 0xcecbce, 0x424242, 0x272727, 0xe9e9ec}, // Graphite's band, either half
-		{"[IPOD]\nTHEME=1\nCLASSIC_LIGHT_ACCENT=7\n", 0x000000, 0xffffff, 0x8a8a8a, 0x1c1c1c, 0x008ade, 0x207cde, 0x2c2c2e},          // Ivory isn't Classic's
+		{"[IPOD]\nTHEME=1\nCLASSIC_LIGHT_ACCENT=7\n", 0x000000, 0xffffff, 0x8a8a8a, 0x1c1c1c, 0x007dde, 0x207cde, 0x2c2c2e},          // Ivory isn't Classic's
 		{"[IPOD]\nTHEME=1\nCLASSIC_LIGHT_ACCENT=0\n", 0x000000, 0xffffff, 0x8a8a8a, 0x1c1c1c, 0x424242, 0xd8d8d8, 0x2c2c2e},
-		{"[IPOD]\nTHEME=3\nCLASSIC_LIGHT_ACCENT=10\nACCENT=1\n", 0x000000, 0xffffff, 0x8a8a8a, 0x1c1c1c, 0xffbbdd, 0xffb6de, 0x2c2c2e},
+		{"[IPOD]\nTHEME=3\nCLASSIC_LIGHT_ACCENT=10\nACCENT=1\n", 0x000000, 0xffffff, 0x8a8a8a, 0x1c1c1c, 0xffbbd9, 0xffb6de, 0x2c2c2e},
 		{"[IPOD]\nTHEME=2\nACCENT=4\n", 0x000000, 0xffffff, 0xaaaaaa, 0x000000, 0x2a6ad8, 0x2a6ad8, 0x2c2c2e},
 		{"[IPOD]\nTHEME=2\nACCENT=4\nLIGHT=1\n", 0xf4f4f4, 0x161616, 0x606060, 0xdedede, 0x2a6ad8, 0x2a6ad8, 0xe9e9ec},
 		{"[IPOD]\nTHEME=2\nACCENT=9\n", 0x000000, 0xffffff, 0xaaaaaa, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e},
@@ -81,7 +81,7 @@ func TestTheCardTheme(t *testing.T) {
 		}
 	}
 	for _, theme := range []string{"1", "3"} { // Classic doesn't
-		if l := lookOf(t, "[IPOD]\nTHEME="+theme+"\n", aubergine, noon); l.page != rgb(0) || l.accent != rgb(0x008ade) {
+		if l := lookOf(t, "[IPOD]\nTHEME="+theme+"\n", aubergine, noon); l.page != rgb(0) || l.accent != rgb(0x007dde) {
 			t.Errorf("theme %s: %+v", theme, l)
 		}
 	}

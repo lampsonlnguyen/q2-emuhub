@@ -43,19 +43,20 @@ type look struct {
 	titled, clock24  bool       // the bar's middle names the page; the clock's form
 }
 
-// accents: the firmware's ACCENTS, each its row colour and its lighter tone.
-var accents = [...][2]uint32{
-	{0x424242, 0xd8d8d8}, // Graphite
-	{0xe8123f, 0xff1448}, // Crimson
-	{0x13838d, 0x30929b}, // Tidal
-	{0x8c732c, 0x9a8446}, // Champagne
-	{0x2a6ad8, 0x447cdd}, // Cobalt
-	{0xc45400, 0xcb681e}, // Tangerine
-	{0x903868, 0x9d4f7a}, // Plum
-	{0x424242, 0xd8d8d8}, // Ivory
-	{0x647f34, 0x778e4c}, // Green
-	{0x008ade, 0x207cde}, // Classic Blue
-	{0xffbbdd, 0xffb6de}, // Pink
+// accents: the firmware's ACCENTS, each its row colour, its lighter tone and the
+// middle of the band Classic paints its chosen row with.
+var accents = [...][3]uint32{
+	{0x424242, 0xd8d8d8, 0x424242}, // Graphite
+	{0xe8123f, 0xff1448, 0xe81232}, // Crimson
+	{0x13838d, 0x30929b, 0x137c8d}, // Tidal
+	{0x8c732c, 0x9a8446, 0x8c792c}, // Champagne
+	{0x2a6ad8, 0x447cdd, 0x2a60d8}, // Cobalt
+	{0xc45400, 0xcb681e, 0xc45f00}, // Tangerine
+	{0x903868, 0x9d4f7a, 0x903863}, // Plum
+	{0x424242, 0xd8d8d8, 0x424242}, // Ivory
+	{0x647f34, 0x778e4c, 0x607f34}, // Green
+	{0x008ade, 0x207cde, 0x007dde}, // Classic Blue
+	{0xffbbdd, 0xffb6de, 0xffbbd9}, // Pink
 }
 
 // accentRow: each theme's accent key, its default and the accents it offers
@@ -138,7 +139,7 @@ func readLook(config, card string, now time.Time) look {
 			l.bar = rgb(0xdedede)
 		}
 	default:
-		l.accent = rgb(tone)
+		l.accent = rgb(accents[a][2])
 		if l.bar, l.barLine, l.quiet = rgb(0x1c1c1c), rgb(0x333333), rgb(0x8a8a8a); l.light {
 			l.bar, l.barLine, l.quiet = rgb(0xcecbce), rgb(0x5a595a), l.ink
 		}

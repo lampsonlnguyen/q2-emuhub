@@ -170,6 +170,11 @@ func TestTheHubTakesItsThemeFromQ2Popup(t *testing.T) {
 	if th.style != styleModern || th.pick != rgb(0xff3b30) {
 		t.Fatalf("%+v", th)
 	}
+	for _, value := range []string{classicValue(), ""} { // Classic Blue's flat row, not the value's 2f6fd6
+		if th := newTheme(lookOf(t, "[IPOD]\nTHEME=1\n", "", noon), value); th.pick != rgb(0x007dde) || th.style != styleClassic {
+			t.Errorf("%q: %+v", value, th.popupLook)
+		}
+	}
 }
 
 func TestTheShelfGlidesAndAFingerDragsIt(t *testing.T) {
