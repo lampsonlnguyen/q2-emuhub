@@ -7,8 +7,8 @@ A Q2 Pod card game that gathers the emulator card games in one carousel: Pocket 
 | | |
 |---|---|
 | Wheel, Previous/Next, swipe | Move through the emulators |
-| Centre, or tap the card | Play; on one not installed, asks first (wheel or Previous/Next choose Install or Cancel), then installs |
-| ••• (top right) | Tap the button or press Play/Pause for the chosen emulator's menu: Update (when a newer release is out), Uninstall, or Install |
+| Centre, or tap the card | Play; on one not installed, asks first (wheel or Previous/Next choose Cancel or Install), then installs |
+| ••• (top right) | Tap the button or press Play/Pause for the chosen emulator's menu: Update (when a newer release is out), Remove, or Install |
 | Return | Leave the hub; cancel a question or a download |
 
 The carousel and pop-up menus use Q2 Pod's saved Wheel Sensitivity from System settings → Controls. Reopen Emu Hub after changing it.
@@ -19,13 +19,15 @@ Inside an emulator, its own controls apply. An emulator without `gameview=1` end
 
 The hub is a shelf, after [Slot](https://slot-cfw.fyi)'s cartridge shelf on the RG SP, with consoles instead of cartridges:
 
-- the consoles stand on a plank against a lit wall; the chosen one is full size and lifted forward with its shadow under it, its neighbours smaller at the screen's edges;
+- the consoles stand on a plank on the theme's page; the chosen one is full size and lifted forward with its shadow under it, its neighbours smaller at the screen's edges;
 - the shelf glides on a critically damped spring, so a fast wheel spin or a run of Previous/Next carries it smoothly, and a finger drags it directly and lets it settle on the nearest console;
-- Q2 Pod's status bar runs along the top, as on its own pages: under Modern and Minimal 30 black rows (light in Light Mode) with the clock in the middle and Wi-Fi and the battery at the right; under Classic 26 rows of the theme's gloss with the title in the middle, the clock at the left and the icons at the right. The battery comes from `/sys/class/power_supply/battery`, Wi-Fi from `/proc/net/wireless`; where they can't be read their icons aren't drawn. Q2 Pod doesn't tell apps its 24-hour setting, so the clock is its 12-hour one;
-- the name, its state and the page dots sit under the plank;
-- selecting an installed emulator starts it directly. The hub releases its artwork and backdrop caches before starting the emulator and reloads them when you return.
+- Q2 Pod's status bar runs along the top, as on its own pages: under Modern and Minimal 30 rows with the clock in the middle (with Time in Title off, the title) and Wi-Fi and the battery at the right; under Classic and Classic Modern 26 rows with the title at the left, the clock in the middle and the icons at the right. The clock is in Q2 Pod's 12- or 24-hour form. The battery comes from `/sys/class/power_supply/battery`, Wi-Fi from `/proc/net/wireless`; where they can't be read their icons aren't drawn. The battery is always the plain icon;
+- the name and its state sit under the plank, written as Cover Flow writes an album and its artist, then the page dots;
+- selecting an installed emulator starts it directly. The hub releases its artwork before starting the emulator and reloads them when you return.
 
-It wears the Q2 Pod theme from `Q2_POPUP` (`<style> <box> <frame> <title> <text> <pick> <pick_text>`, and Classic's gradients; see q2-pod `docs/librespot.md`): the wall and plank are made from the theme's box, title and frame, the LED and progress bar are its accent, Classic's bezel is its title-strip gradient, and the install question and messages are Q2 Pod's own pop-up in each style. Text is Liberation Sans Bold, the face of Q2 Pod's game menus (`tools/font.py`; SIL Open Font License 1.1). Without `Q2_POPUP` the hub takes Modern's dark look, and emulators started from the hub get the same variable.
+It wears Q2 Pod's look (`look.go`), read as it opens: the theme, its accent, Light Mode (Auto by the clock), the clock's form and Time in Title from `/mnt/data/config.ini`, and under Minimal and Modern the card theme's accent and page. The page is the theme's, light or dark, the plank and the menu button a flat grey, the chosen page dot, the progress bar and the update mark the accent. The menu and the questions are Q2 Pod's own pop-up, from `Q2_POPUP` (`<style> <box> <frame> <title> <text> <pick> <pick_text>`, and Classic's gradients; see q2-pod `docs/librespot.md`), or without it made from the look; a message is a flat box in the middle, as Q2 Pod's. Emulators started from the hub get the same variable.
+
+Text is in Q2 Pod's faces at its sizes (`tools/font.py`): Liberation Sans for the system face and Liberation Sans Bold for Modern's title (SIL Open Font License 1.1), and under Classic Q2 Pod Classic Light, Q2 Pod's cut of TeX Gyre Heros Bold (`tools/GUST-FONT-LICENSE.txt`).
 
 Console art is drawn on a dark backdrop or cut out; a flat near-black backdrop reaching the picture's edges is lifted away when the art loads, so every console stands on the plank. Each is box-filtered once to a few sizes and drawn with integers only, as the hub is built soft-float.
 
@@ -66,16 +68,16 @@ With neither, the console shows no picture.
 - GIF has 256 colours and no partial transparency, so its edges are harder than a PNG's: draw it on transparency, or on flat black, which the hub lifts away as it does for PNGs.
 - A GIF costs a redraw each frame while it plays, so a little battery; a PNG costs nothing at rest.
 
-Installs take the newest release with a ZIP that GitHub gives a SHA-256 digest for, named `q2-<id>.zip` or `<id>.zip`, with a version (`q2-boy_v0.4.4.zip`, `q2-atari2600-v0.3.0-beta.zip`) or as a card package (`<id>-card.zip`, PSX Emu's `psxemu-card.zip`), the plain names first. From the ZIP only the app's own `.<id>/` folder is installed; anything beside it (a README, `Source/`) is left out. The folder needs a `q2app` with `game=1` (`takeover=1` is refused; `root=1` is allowed, as the App Store allows it, though started from the hub the game runs as the hub's user) and a `q2-<id>` that is a little-endian MIPS program or a `#!` script starting one; files the ZIP marks executable stay executable. An existing folder is never overwritten. A failed install says why on the screen (no release to install, package not as expected, not a Q2 card game, not built for the Q2, download damaged, can't reach GitHub). Each install records its source, tag and digest, so the update check can tell an up-to-date install from one with a newer release.  PSX Emu's games, BIOS and saves may live inside `.psxemu`; uninstall removes them. Install and start Devices separately for Bluetooth controllers.
+Installs take the newest release with a ZIP that GitHub gives a SHA-256 digest for, named `q2-<id>.zip` or `<id>.zip`, with a version (`q2-boy_v0.4.4.zip`, `q2-atari2600-v0.3.0-beta.zip`) or as a card package (`<id>-card.zip`, PSX Emu's `psxemu-card.zip`), the plain names first. From the ZIP only the app's own `.<id>/` folder is installed; anything beside it (a README, `Source/`) is left out. The folder needs a `q2app` with `game=1` (`takeover=1` is refused; `root=1` is allowed, as the App Store allows it, though started from the hub the game runs as the hub's user) and a `q2-<id>` that is a little-endian MIPS program or a `#!` script starting one; files the ZIP marks executable stay executable. An existing folder is never overwritten. A failed install says why on the screen (no release to install, package not as expected, not a Q2 card game, not built for the Q2, download damaged, can't reach GitHub). Each install records its source, tag and digest, so the update check can tell an up-to-date install from one with a newer release.  PSX Emu's games, BIOS and saves may live inside `.psxemu`; Remove deletes them. Install and start Devices separately for Bluetooth controllers.
 
 ## Build
 
 `sh build.sh` builds the static `mipsle` binary and `dist/q2-emuhub.zip`. `go test -race ./...` runs the checks. They include a hub run on the real socket with a fake panel and a fake emulator, covering input passing, sound handover, Return's hold and the end of the hub.
 
-## Update and uninstall
+## Update and remove
 
 Like Q2 Pod's App Store, from the menu: tap the ••• button at the top right, under the status bar, for the chosen emulator's menu. The wheel or Previous/Next move through it, Centre or a tap picks, Return or a tap outside closes it. Play/Pause opens the same menu.
 
-- **Updates are checked by themselves.** As the hub opens it asks GitHub for the newest release of each emulator with a recorded installation, one after another, in the background. An emulator whose newest release differs from the one the hub installed gets a dot on the menu button and "Update available: <version>" under its name, and its menu leads with "Update to <version>". Emu Hub also recognizes Q2 Pod App Store installs by their release tag. For an install with no version record, **Get latest** downloads the current release on request.
+- **Updates are checked by themselves.** As the hub opens it asks GitHub for the newest release of each emulator with a recorded installation, one after another, in the background. An emulator whose newest release differs from the one the hub installed gets a dot on the menu button and "Update available: <version>" under its name, and its menu leads with "Update to <version>". Emu Hub also recognizes Q2 Pod App Store installs by their release tag. For an install with no version record, **Get Latest** downloads the current release on request.
 - **Updating** downloads the release, checks its SHA-256 and replaces each of the package's files in the emulator's folder, its program last, so a half-done update never starts a new program among old files. Files the package doesn't have, such as ROMs, saves and settings, stay. Nothing is written through a link or over a folder.
-- **Uninstall** asks first ("Delete app and data", Cancel chosen). Like the App Store's remove, it deletes the emulator's whole hidden folder, saves and settings inside it included; data kept elsewhere is untouched. Reopen Games to refresh the firmware's list.
+- **Remove** asks first (Cancel, chosen, then Remove with Data). Like the App Store's remove, it deletes the emulator's whole hidden folder, saves and settings inside it included; data kept elsewhere is untouched. Reopen Games to refresh the firmware's list.
