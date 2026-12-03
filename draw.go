@@ -184,7 +184,7 @@ func popH(t *theme, n int) int {
 }
 
 // popup draws Q2 Pod's pop-up centred in the view: the title, then rows, sel
-// the chosen one (-1 none) on Classic's band, Modern's accent bar or beside
+// the chosen one on Classic's band, Modern's accent bar or beside
 // Minimal's dot.
 func popup(im *image.RGBA, t *theme, title string, rows []string, sel int) {
 	x, h := (viewW-popW)/2, popH(t, len(rows))
@@ -199,7 +199,7 @@ func popup(im *image.RGBA, t *theme, title string, rows []string, sel int) {
 				fill[i] = t.bar
 			case i == popRow:
 				fill[i] = t.frame
-			case sel >= 0 && (y+i-top)/popRow == sel:
+			case (y+i-top)/popRow == sel:
 				fill[i] = t.pick
 			default:
 				fill[i] = t.box
