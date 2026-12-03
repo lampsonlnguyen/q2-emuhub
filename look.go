@@ -5,6 +5,8 @@ package main
 // Mode, the clock's form and what the bar's middle shows, from its
 // config.ini, and, under Minimal and Modern, the card theme. A missing file,
 // or a key that is no number of its own, is the firmware's default.
+// ponytail: the hour is Go's, which reads a TZ that is a place's name; the four
+// zones Q2 Pod sets as rules (Baker Island, Mexico City, Tehran, Fiji) show UTC.
 
 import (
 	"bufio"

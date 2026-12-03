@@ -15,7 +15,8 @@ package main
 // emulator) their icons aren't drawn.
 // ponytail: the battery is always the plain icon (Q2 Pod's Battery setting can
 // add or choose the number), the bar the theme's own whatever Status Bar says,
-// and the play state at the left isn't drawn: the firmware tells a game none.
+// and nothing is drawn at the left: no Q2 mark, and no play state, which the
+// firmware doesn't tell a game.
 
 import (
 	"image"
