@@ -62,7 +62,7 @@ func newTheme(l look, env string) theme {
 	if t.popupLook, whole = parsePopup(env); !whole {
 		t.popupLook = l.popup()
 	}
-	if t.classic() { // one flat colour, not the middle of the band's gradient
+	if t.classic() && t.style == styleClassic { // the pages' flat row, not the band's middle
 		t.pick = l.accent
 	}
 	return t

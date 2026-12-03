@@ -215,13 +215,23 @@ func TestTheMenuOffersAnUpdateTheCheckFound(t *testing.T) {
 	r.scr.mu.Lock()
 	im := r.scr.last
 	r.scr.mu.Unlock()
-	var want *image.RGBA
+	var want, busy, wantBusy *image.RGBA
 	r.get(func(h *hub) {
 		want = framed(r.root, h.gs, view{progress: -1, status: "Update available: v2.0"}, &testTheme)
+		wantBusy = framed(r.root, h.gs, view{progress: -1, status: "Removing…"}, &testTheme)
+		h.job = &job{label: "Removing…"}
+		h.draw()
+		h.job = nil
+		r.scr.mu.Lock()
+		busy = r.scr.last
+		r.scr.mu.Unlock()
 	})
 	band := func(im *image.RGBA) []byte { return im.Pix[(nameY-2)*im.Stride : (dotsY-6)*im.Stride] }
 	if !bytes.Equal(band(im), band(want)) {
 		t.Error("the update isn't named under the console")
+	}
+	if !bytes.Equal(band(busy), band(wantBusy)) {
+		t.Error("the update's name hides what the hub is doing")
 	}
 	r.tapMenu()
 	r.wait("the menu", func() bool { title, _, _ := r.sheet(); return title == "upd" })

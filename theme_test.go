@@ -174,9 +174,30 @@ func TestTheHubTakesItsThemeFromQ2Popup(t *testing.T) {
 	if th.style != styleModern || th.pick != rgb(0xff3b30) {
 		t.Fatalf("%+v", th)
 	}
-	for _, value := range []string{classicValue(), ""} { // Classic Blue's flat row, not the value's 2f6fd6
-		if th := newTheme(lookOf(t, "[IPOD]\nTHEME=1\n", "", noon), value); th.pick != rgb(0x007dde) || th.style != styleClassic {
-			t.Errorf("%q: %+v", value, th.popupLook)
+	for _, config := range []string{"THEME=1", "THEME=3\nLIGHT=1"} { // Classic Blue's flat row, not the value's 2f6fd6
+		for _, value := range []string{classicValue(), ""} {
+			if th := newTheme(lookOf(t, "[IPOD]\n"+config+"\n", "", noon), value); th.pick != rgb(0x007dde) || th.style != styleClassic {
+				t.Errorf("%s, %.7q: %+v", config, value, th.popupLook)
+			}
+		}
+	}
+	// a pop-up that isn't Classic's keeps its own
+	if th := newTheme(lookOf(t, "[IPOD]\nTHEME=1\n", "", noon), "modern 1c1c1c 3a3a3a ffffff aaaaaa ff3b30 ffffff"); th.pick != rgb(0xff3b30) {
+		t.Errorf("%+v", th.popupLook)
+	}
+}
+
+func TestACaptionsLinesAreAsFarApartAsCoverFlows(t *testing.T) {
+	r := t.TempDir()
+	for theme, apart := range []int{themeMinimal: 32, themeClassic: 24, themeModern: 32, themeClassicModern: 24} {
+		th := testLook(t, theme, true, "")
+		draw := func(status string) *image.RGBA {
+			return framed(r, []game{{ID: "x", Name: "Hi", Icon: "x.png"}}, view{progress: -1, status: status}, &th)
+		}
+		want := draw(" ")
+		th.line.centred(want, viewW/2, nameY+apart, "Hi", th.quiet, false)
+		if !bytes.Equal(draw("Hi").Pix, want.Pix) {
+			t.Errorf("theme %d: the second line isn't %d under the first", theme, apart)
 		}
 	}
 }
