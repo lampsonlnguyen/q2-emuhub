@@ -8,8 +8,10 @@ A Q2 Pod card game that gathers the emulator card games in one carousel: Pocket 
 |---|---|
 | Wheel, Previous/Next, swipe | Move through the emulators |
 | Centre, or tap the card | Play; on one not installed, asks first (wheel or Previous/Next choose Install or Cancel), then installs |
-| ••• (top right) | Tap for the chosen emulator's menu: Update (when a newer release is out), Uninstall, or Install |
+| ••• (top right) | Tap the button or press Play/Pause for the chosen emulator's menu: Update (when a newer release is out), Uninstall, or Install |
 | Return | Leave the hub; cancel a question or a download |
+
+The carousel and pop-up menus use Q2 Pod's saved Wheel Sensitivity from System settings → Controls. Reopen Emu Hub after changing it.
 
 Inside an emulator, its own controls apply. An emulator without `gameview=1` ends on Return held, as from the Games page. Return and Centre held together end the hub and the emulator with it.
 

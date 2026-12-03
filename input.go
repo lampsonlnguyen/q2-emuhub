@@ -1,11 +1,13 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"net"
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // AWTK key codes, as the firmware sends them (q2-pod patch/addon.c).
@@ -134,4 +136,62 @@ func (in *input) close() {
 	close(in.closed)
 	in.conn.Close()
 	os.Remove(in.path)
+}
+
+const (
+	wheelFine    = 16
+	wheelDefault = 28 * wheelFine // Q2 Pod's travel per tick at 50%
+	wheelIdle    = time.Second
+)
+
+// wheelUnits reads Q2 Pod's saved sensitivity, using its rounding and default.
+func wheelUnits(path string) int {
+	f, err := os.Open(path)
+	if err != nil {
+		return wheelDefault
+	}
+	defer f.Close()
+
+	var section string
+	scan := bufio.NewScanner(f)
+	for scan.Scan() {
+		line := strings.TrimSpace(scan.Text())
+		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
+			section = line[1 : len(line)-1]
+			continue
+		}
+		key, value, ok := strings.Cut(line, "=")
+		if !ok || section != "Q2POD" || strings.TrimSpace(key) != "WHEELSENSITIVITY" {
+			continue
+		}
+		value = strings.TrimSpace(value)
+		pct, err := strconv.Atoi(value)
+		if err == nil && pct >= 10 && pct <= 200 && pct%10 == 0 && strconv.Itoa(pct) == value {
+			return (wheelDefault*50 + pct/2) / pct
+		}
+		return wheelDefault
+	}
+	return wheelDefault
+}
+
+type wheelMotion struct {
+	units int
+	carry int
+	last  time.Time
+}
+
+// Card games receive raw travel without wheel lift events. Discard the carry
+// after an idle gap or on reversal. Clockwise ticks advance the selection.
+func (w *wheelMotion) steps(travel int, now time.Time) int {
+	if travel == 0 {
+		return 0
+	}
+	if now.Sub(w.last) >= wheelIdle || (travel^w.carry) < 0 {
+		w.carry = 0
+	}
+	w.last = now
+	w.carry += travel * wheelFine
+	ticks := w.carry / w.units
+	w.carry %= w.units
+	return -ticks
 }

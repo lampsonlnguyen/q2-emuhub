@@ -14,15 +14,13 @@ import (
 )
 
 const (
-	wheelStep = 34 // raw travel a carousel step: about six a turn (200)
 	swipePx   = 40 // a touch that moves this far sideways is a swipe
 	msgTime   = 2200 * time.Millisecond
 	seenEvery = 20 * time.Second // the firmware ends an idle game after 2 min
 
-	playHold   = 700 * time.Millisecond // Play/Pause held this long: uninstall
-	frameEvery = 33 * time.Millisecond  // about 30 frames a second while anything moves
-	springW    = 17.0                   // the shelf's spring, rad/s: critically damped
-	dragPx     = 6                      // a touch that moves this far drags the shelf
+	frameEvery = 33 * time.Millisecond // about 30 frames a second while anything moves
+	springW    = 17.0                  // the shelf's spring, rad/s: critically damped
+	dragPx     = 6                     // a touch that moves this far drags the shelf
 	openTime   = 380 * time.Millisecond
 )
 
@@ -98,7 +96,7 @@ type hub struct {
 	msg      string
 	msgUntil time.Time
 	eat      map[int]bool // keys held through an emulator's end: their repeats and release
-	wheel    int
+	wheel    wheelMotion
 	touch    struct {
 		down      bool
 		menu      bool // it began on the menu button
@@ -112,7 +110,7 @@ type hub struct {
 
 func newHub(root string, gs []game, scr screen, in *input) *hub {
 	idx := loadSelection(root, gs)
-	return &hub{root: root, gs: gs, scr: scr, in: in, idx: idx, target: idx, pos: float64(idx), st: readStatus(), stAt: time.Now(), theme: parseTheme(os.Getenv("Q2_POPUP")), eat: map[int]bool{}, sig: make(chan os.Signal, 1), probe: make(chan func()),
+	return &hub{root: root, gs: gs, scr: scr, in: in, idx: idx, wheel: wheelMotion{units: wheelUnits("/mnt/data/config.ini")}, target: idx, pos: float64(idx), st: readStatus(), stAt: time.Now(), theme: parseTheme(os.Getenv("Q2_POPUP")), eat: map[int]bool{}, sig: make(chan os.Signal, 1), probe: make(chan func()),
 		updates: map[string]checkResult{}, checks: make(chan checkResult), stop: make(chan struct{})}
 }
 
@@ -361,18 +359,14 @@ func (h *hub) onEvent(ev event) {
 		switch ev.code { // on release, so the release reaches no emulator
 		case keyCentre:
 			h.choose()
+		case keyPlay:
+			h.openMenu()
 		case keyReturn:
 			h.back()
 		}
 	case 'w':
-		h.wheel += ev.code
-		for h.wheel >= wheelStep { // rising anticlockwise: back
-			h.wheel -= wheelStep
-			h.move(-1)
-		}
-		for h.wheel <= -wheelStep {
-			h.wheel += wheelStep
-			h.move(1)
+		if steps := h.wheel.steps(ev.code, time.Now()); steps != 0 {
+			h.move(steps)
 		}
 	case 't':
 		h.onTouch(ev)
@@ -400,12 +394,8 @@ func (h *hub) onSheet(ev event) {
 			h.closeSheet()
 		}
 	case 'w':
-		h.wheel += ev.code
-		for ; h.wheel >= wheelStep; h.wheel -= wheelStep { // anticlockwise: up
-			step(-1)
-		}
-		for ; h.wheel <= -wheelStep; h.wheel += wheelStep {
-			step(1)
+		if steps := h.wheel.steps(ev.code, time.Now()); steps != 0 {
+			step(steps)
 		}
 	case 't':
 		t := &h.touch
@@ -432,7 +422,7 @@ func (h *hub) openSheet(title string, sel int, rows ...row) {
 	for _, r := range rows {
 		sh.rows, sh.acts = append(sh.rows, r.label), append(sh.acts, r.act)
 	}
-	h.sheet, h.wheel = sh, 0
+	h.sheet, h.wheel.carry = sh, 0
 	h.draw()
 }
 
@@ -454,7 +444,7 @@ func (h *hub) pick(i int) {
 // openMenu: the menu button's pop-up for the chosen console: its update when a
 // newer release is out, Uninstall, or Install; and Cancel.
 func (h *hub) openMenu() {
-	if h.job != nil || h.anim.kind != animNone {
+	if h.job != nil {
 		return
 	}
 	g := h.gs[h.idx]
@@ -490,7 +480,13 @@ func (h *hub) onTouch(ev event) {
 		t.down, t.x0, t.x, t.y0 = true, ev.x, ev.x, ev.y
 		t.menu = menuHit(&h.theme, ev.x, ev.y)
 	case 'm':
-		if !t.down || h.job != nil || t.menu {
+		if !t.down || h.job != nil {
+			return
+		}
+		if t.menu {
+			if abs(ev.x-t.x0) > menuSlop || abs(ev.y-t.y0) > menuSlop {
+				t.down = false
+			}
 			return
 		}
 		t.x = ev.x
@@ -506,9 +502,9 @@ func (h *hub) onTouch(ev event) {
 			return
 		}
 		t.down = false
-		if t.menu { // the menu button: a tap that ends on it opens the menu
+		if t.menu {
 			t.menu = false
-			if menuHit(&h.theme, ev.x, ev.y) {
+			if abs(ev.x-t.x0) <= menuSlop && abs(ev.y-t.y0) <= menuSlop {
 				h.openMenu()
 			}
 			return
@@ -718,7 +714,7 @@ func (h *hub) childEnded(e error) {
 		h.eat[k] = true
 	}
 	h.touch.down = false
-	h.wheel = 0
+	h.wheel.carry = 0
 	if err := h.scr.refresh(); err != nil {
 		log.Print(err)
 	}
