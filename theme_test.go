@@ -134,8 +134,12 @@ func TestTheScreenWearsTheTheme(t *testing.T) {
 				t.Errorf("%s: row %v", name, got)
 			}
 		case styleMinimal:
-			if got := at(q, x+dotX+3, row+16); got != th.pick {
+			if got := at(q, x+76+3, row+16); got != th.pick {
 				t.Errorf("%s: dot %v", name, got)
+			}
+			long := framed(r, gs, view{idx: 1, progress: -1, ask: "N64", rows: []string{"Update to v1.4.0-beta.2", "Remove"}, askSel: 1}, &th)
+			if at(long, x+24+3, row+16) != th.pick || at(long, x+76+3, row+16) == th.pick {
+				t.Errorf("%s: the dot beside a long row", name)
 			}
 		}
 		if rowAt(&th, 2, viewW/2, row+5) != 1 || rowAt(&th, 2, 5, row+5) != -1 {

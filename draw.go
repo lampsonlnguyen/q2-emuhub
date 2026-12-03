@@ -164,7 +164,6 @@ func dim(im *image.RGBA) {
 
 const (
 	popW  = 281 // a pop-up's width, as Q2 Pod's
-	dotX  = 24  // Minimal's dot, from the box's left
 	popIn = 16  // Classic's rows, from the box's left
 )
 
@@ -181,6 +180,17 @@ func popH(t *theme, n int) int {
 		h += 8
 	}
 	return h
+}
+
+// dotIn: Minimal's dot from the box's left, its rows 16 px on: Q2 Pod's 76, or
+// 24 when a row is too long for that.
+func dotIn(t *theme, rows []string) int {
+	for _, s := range rows {
+		if t.row.width(s, true) > popW-76-16-12 {
+			return 24
+		}
+	}
+	return 76
 }
 
 // popup draws Q2 Pod's pop-up centred in the view: the title, then rows, sel
@@ -232,9 +242,10 @@ func popup(im *image.RGBA, t *theme, title string, rows []string, sel int) {
 				rrect(im, x+10, ry+1, popW-20, popRow-2, 6, t.pick)
 			}
 		case styleMinimal:
-			rx, room = x+dotX+16, popW-dotX-16-12
+			dot := dotIn(t, rows)
+			rx, room = x+dot+16, popW-dot-16-12
 			if on {
-				rrect(im, x+dotX, ry+(popRow-6)/2, 6, 6, 3, t.pick)
+				rrect(im, x+dot, ry+(popRow-6)/2, 6, 6, 3, t.pick)
 			}
 		}
 		t.row.draw(im, rx, ry+(popRow-t.row.h)/2, t.row.fit(s, room, caps), c, caps)
