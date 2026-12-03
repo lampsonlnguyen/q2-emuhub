@@ -116,3 +116,19 @@ func TestTheClockAndTheTitleAsTheFirmwareHasThem(t *testing.T) {
 		t.Error("Time in Title")
 	}
 }
+
+func TestAZoneThatIsARuleIsReadAsOne(t *testing.T) {
+	for tz, want := range map[string]int{"CST6": -6 * 3600, "<+0330>-3:30": 3*3600 + 1800, "<+12>-12": 12 * 3600, "<-12>12": -12 * 3600, "UTC0": 0} {
+		z := zoneOf(tz)
+		if z == nil {
+			t.Errorf("%q not read", tz)
+		} else if _, got := noon.In(z).Zone(); got != want {
+			t.Errorf("%q: %d, want %d", tz, got, want)
+		}
+	}
+	for _, tz := range []string{"", "UTC", "Asia/Kolkata", "EST5EDT", "EST5EDT,M3.2.0,M11.1.0", "<+12-12", "CST", "CST600", "Etc/GMT+5"} {
+		if zoneOf(tz) != nil {
+			t.Errorf("%q taken as a rule", tz)
+		}
+	}
+}

@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 )
 
 //go:embed assets/font/*.bin sources.json
@@ -161,6 +162,9 @@ func main() {
 	log.SetPrefix("q2-emuhub: ")
 	if exe, e := os.Executable(); e == nil {
 		appArt = filepath.Join(filepath.Dir(exe), "artwork")
+	}
+	if zone := zoneOf(os.Getenv("TZ")); zone != nil {
+		time.Local = zone
 	}
 	root := os.Getenv("Q2_CARD")
 	if root == "" {

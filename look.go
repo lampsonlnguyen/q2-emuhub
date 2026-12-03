@@ -5,13 +5,12 @@ package main
 // Mode, the clock's form and what the bar's middle shows, from its
 // config.ini, and, under Minimal and Modern, the card theme. A missing file,
 // or a key that is no number of its own, is the firmware's default.
-// ponytail: the hour is Go's, which reads a TZ that is a place's name; the four
-// zones Q2 Pod sets as rules (Baker Island, Mexico City, Tehran, Fiji) show UTC.
 
 import (
 	"bufio"
 	"image/color"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -148,6 +147,27 @@ func readLook(config, card string, now time.Time) look {
 		}
 	}
 	return l
+}
+
+// zoneRule: a TZ that is a rule of one offset, west of Greenwich: "CST6",
+// "<+0330>-3:30".
+var zoneRule = regexp.MustCompile(`^(?:[A-Za-z]{3,}|<[A-Za-z0-9+-]+>)([+-]?)(\d{1,2})(?::(\d\d))?$`)
+
+// zoneOf: the zone of such a TZ, else nil. Q2 Pod sets one where the Q2's zone
+// files are out of date (Mexico City, Tehran, Fiji, Baker Island); Go knows the
+// files' names alone.
+func zoneOf(tz string) *time.Location {
+	m := zoneRule.FindStringSubmatch(tz)
+	if m == nil {
+		return nil
+	}
+	hours, _ := strconv.Atoi(m[2])
+	minutes, _ := strconv.Atoi(m[3])
+	west := (hours*60 + minutes) * 60
+	if m[1] == "-" {
+		west = -west
+	}
+	return time.FixedZone(tz, -west)
 }
 
 // drawn: c as Light Mode, or a card theme's page, has it: a grey from the
