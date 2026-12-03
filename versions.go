@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 type versionRecord struct{ Source, Tag, Digest string }
@@ -36,9 +37,29 @@ func recordVersion(root string, g game) error {
 
 func installedVersion(root string, g game) (versionRecord, bool) {
 	var v versionRecord
-	b, err := os.ReadFile(versionPath(root, g))
-	ok := err == nil && json.Unmarshal(b, &v) == nil && v.Source == g.Repo && digestRE.MatchString(v.Digest)
-	return v, ok
+	hubPath := versionPath(root, g)
+	b, err := os.ReadFile(hubPath)
+	hubKnown := err == nil && json.Unmarshal(b, &v) == nil && v.Source == g.Repo && digestRE.MatchString(v.Digest)
+	storePath := filepath.Join(root, ".q2", "apps", g.ID+".tag")
+	storeInfo, err := os.Stat(storePath)
+	if err == nil && storeInfo.Mode().IsRegular() && storeInfo.Size() <= 256 {
+		hubInfo, err := os.Stat(hubPath)
+		if !hubKnown || err != nil || storeInfo.ModTime().After(hubInfo.ModTime()) {
+			if b, err := os.ReadFile(storePath); err == nil {
+				if tag := strings.TrimSpace(string(b)); partRE.MatchString(tag) {
+					return versionRecord{Source: g.Repo, Tag: tag}, true
+				}
+			}
+		}
+	}
+	return v, hubKnown
+}
+
+func (v versionRecord) matches(g game) bool {
+	if v.Digest != "" {
+		return v.Digest == g.SHA256
+	}
+	return v.Tag != "" && v.Tag == g.Tag
 }
 
 // checkResult describes an available update to a recorded installation.
@@ -65,7 +86,7 @@ func checkRelease(ctx context.Context, root string, g game) checkResult {
 	if e != nil {
 		return r
 	}
-	if v.Digest != latest.SHA256 {
+	if !v.matches(latest) {
 		r.latest, r.newer = &latest, true
 	}
 	return r

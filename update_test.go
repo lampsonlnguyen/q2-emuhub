@@ -63,7 +63,25 @@ func TestAnUpdateReplacesThePackagesFilesAndKeepsTheRest(t *testing.T) {
 	if e := install(context.Background(), nil, root, g, func(int) {}, false); !errors.Is(e, errOnTheCard) {
 		t.Fatalf("installed folder should be skipped before download: %v", e)
 	}
-	// Simulate the old public layout while keeping its version record.
+	// The App Store's tag must also stop a same-version download.
+	if e := os.Remove(versionPath(root, g)); e != nil {
+		t.Fatal(e)
+	}
+	storeDir := filepath.Join(root, ".q2", "apps")
+	if e := os.MkdirAll(storeDir, 0755); e != nil {
+		t.Fatal(e)
+	}
+	storeTag := filepath.Join(storeDir, "x.tag")
+	if e := os.WriteFile(storeTag, []byte("v1\n"), 0644); e != nil {
+		t.Fatal(e)
+	}
+	if e := install(context.Background(), nil, root, g, func(int) {}, true); !errors.Is(e, errAlreadyCurrent) {
+		t.Fatalf("current App Store release should skip the download: %v", e)
+	}
+	if e := os.Remove(storeTag); e != nil {
+		t.Fatal(e)
+	}
+	// Simulate the old public layout without a version record.
 	if e := os.Rename(filepath.Join(gameDir(root, g), hubManifest), filepath.Join(gameDir(root, g), "q2app")); e != nil {
 		t.Fatal(e)
 	}
@@ -205,7 +223,7 @@ func TestTheMenuOffersAnUpdateTheCheckFound(t *testing.T) {
 	if _, rows, _ := r.sheet(); strings.Join(rows, ",") != "Update to v2.0,Uninstall,Cancel" {
 		t.Fatalf("rows %v", rows)
 	}
-	// Same package or unknown version: no update action.
+	// An unknown installation can explicitly ask for the latest release.
 	r.get(func(h *hub) {
 		u := h.updates["upd"]
 		u.newer = false
@@ -213,7 +231,20 @@ func TestTheMenuOffersAnUpdateTheCheckFound(t *testing.T) {
 		h.closeSheet()
 	})
 	r.tapMenu()
-	r.wait("the menu again", func() bool { _, rows, _ := r.sheet(); return strings.Join(rows, ",") == "Uninstall,Cancel" })
+	r.wait("the menu again", func() bool { _, rows, _ := r.sheet(); return strings.Join(rows, ",") == "Get latest,Uninstall,Cancel" })
+	storeDir := filepath.Join(r.root, ".q2", "apps")
+	if err := os.MkdirAll(storeDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(storeDir, "upd.tag"), []byte("v2.0\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	r.get(func(h *hub) { h.closeSheet() })
+	r.tapMenu()
+	r.wait("the current App Store install has no download action", func() bool {
+		_, rows, _ := r.sheet()
+		return strings.Join(rows, ",") == "Uninstall,Cancel"
+	})
 }
 
 func TestTheMenuOfAConsoleNotInstalled(t *testing.T) {

@@ -191,11 +191,7 @@ func install(ctx context.Context, client *http.Client, root string, g game, prog
 		if !installed(root, g) {
 			return errNotInstalled
 		}
-		v, ok := installedVersion(root, g)
-		if !ok {
-			return errUnknownVersion
-		}
-		if v.Digest == g.SHA256 {
+		if v, ok := installedVersion(root, g); ok && v.matches(g) {
 			return errAlreadyCurrent
 		}
 	} else if _, e := os.Lstat(target); !os.IsNotExist(e) {
@@ -300,7 +296,6 @@ func install(ctx context.Context, client *http.Client, root string, g game, prog
 var (
 	errNotInstalled   = errors.New("not installed: nothing to update")
 	errAlreadyCurrent = errors.New("Already up to date")
-	errUnknownVersion = errors.New("Installed version unknown")
 )
 
 // placeUpdate moves each file staged in from over the same path in to, its
@@ -359,11 +354,14 @@ func placeUpdate(from, to, id string) error {
 // updateGame: g's release (found by checkUpdate) over the installed one.
 func updateGame(ctx context.Context, root string, g game, progress func(int)) jobResult {
 	c, e := newClient()
+	if e == nil && g.SHA256 == "" {
+		g, e = discover(ctx, c, g)
+	}
 	if e == nil {
 		e = install(ctx, c, root, g, progress, true)
 	}
 	if e != nil {
-		if errors.Is(e, errAlreadyCurrent) || errors.Is(e, errUnknownVersion) {
+		if errors.Is(e, errAlreadyCurrent) {
 			return jobResult{msg: e.Error()}
 		}
 		if errors.Is(e, errNotInstalled) {

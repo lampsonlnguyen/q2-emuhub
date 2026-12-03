@@ -454,6 +454,8 @@ func (h *hub) openMenu() {
 		if r := h.updates[g.ID]; r.newer && r.latest != nil {
 			latest := *r.latest
 			rows = append(rows, row{"Update to " + latest.Tag, func() { h.updateJob(latest) }})
+		} else if _, known := installedVersion(h.root, g); !known && g.Repo != "" {
+			rows = append(rows, row{"Get latest", func() { h.updateJob(g) }})
 		}
 		rows = append(rows, row{"Uninstall", func() {
 			h.openSheet("Uninstall "+g.Name+"?", 1, // Cancel first: a deletion is never one press away

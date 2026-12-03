@@ -1,4 +1,4 @@
-# Emu Hub v1.0.8
+# Emu Hub v1.0.9
 
-- Skip downloads for emulators that are already installed or already have the selected release.
-- Offer updates only when Emu Hub can verify that the installed package differs from the latest release.
+- Recognize Q2 Pod App Store release tags so an emulator already on the latest release shows no download action.
+- Offer Get latest for installs with no version record.
