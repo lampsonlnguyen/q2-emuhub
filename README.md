@@ -1,6 +1,6 @@
 # Emu Hub
 
-A Q2 Pod card game that gathers the emulator card games in one carousel: Pocket Boy, N64, PICO-8, Atari 2600 and PlayStation 1 (Carbon-66/Q2-PSXEmu). An installed emulator starts from the hub and comes back to it when it ends. A missing one installs from its newest GitHub release.
+A Q2 Pod card game that gathers the emulator card games in one carousel: Pocket Boy, N64, PICO-8, Atari 2600 and PlayStation 1 (Carbon-66/Q2-PSXEmu). An installed emulator starts from the hub and comes back to it when it ends. A missing one installs from its newest GitHub release. Emu Hub is the only launcher entry for the emulators it manages.
 
 ## Controls
 
@@ -28,6 +28,8 @@ It wears the Q2 Pod theme from `Q2_POPUP` (`<style> <box> <frame> <title> <text>
 Console art is drawn on a dark backdrop or cut out; a flat near-black backdrop reaching the picture's edges is lifted away when the art loads, so every console stands on the plank. Each is box-filtered once to a few sizes and drawn with integers only, as the hub is built soft-float.
 
 ## How it runs
+
+On startup, Emu Hub hides existing installs of the emulators in its list by renaming their firmware manifest to `q2app.emuhub`. New installs and updates use that private manifest too. Each emulator keeps its original card folder, including any ROMs, BIOS files, settings and saves stored there. Reopen the firmware library to refresh its app and game lists.
 
 The firmware sees one game, the hub (`game=1`, `gameview=1`, `audio=2`). It draws on `/dev/fb0` in the 375 × 320 view, turned into the portrait panel, and takes its input from the firmware's datagrams on `/tmp/q2-emuhub.input.sock` (it never reads `/dev/input`). If that socket fails, the hub exits with an error rather than waiting.
 

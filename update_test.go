@@ -48,6 +48,13 @@ func TestAnUpdateReplacesThePackagesFilesAndKeepsTheRest(t *testing.T) {
 	if e := install(context.Background(), &http.Client{Transport: serveZip(v1)}, root, g, func(int) {}, false); e != nil {
 		t.Fatal(e)
 	}
+	if _, e := os.Stat(filepath.Join(gameDir(root, g), "q2app")); !os.IsNotExist(e) || !installed(root, g) {
+		t.Fatal("fresh install must be visible only to Emu Hub")
+	}
+	// Simulate a standalone install made by an older hub or the App Store.
+	if e := os.Rename(filepath.Join(gameDir(root, g), hubManifest), filepath.Join(gameDir(root, g), "q2app")); e != nil {
+		t.Fatal(e)
+	}
 	// the user's: ROMs, a save, settings
 	dir := filepath.Join(root, ".x")
 	os.MkdirAll(filepath.Join(dir, "ROMs"), 0755)
@@ -63,8 +70,11 @@ func TestAnUpdateReplacesThePackagesFilesAndKeepsTheRest(t *testing.T) {
 	if e := install(context.Background(), &http.Client{Transport: serveZip(v2)}, root, g, func(int) {}, true); e != nil {
 		t.Fatal(e)
 	}
+	if _, e := os.Stat(filepath.Join(dir, "q2app")); !os.IsNotExist(e) || !installed(root, g) {
+		t.Fatal("updated install must be visible only to Emu Hub")
+	}
 	for name, want := range map[string]string{
-		"q2-x": mipsELF + " v2", "core.so": "core v2", "lib/new.so": "new", "q2app": "name=X\ngame=1\naudio=2\n",
+		"q2-x": mipsELF + " v2", "core.so": "core v2", "lib/new.so": "new", hubManifest: "name=X\ngame=1\naudio=2\n",
 		"ROMs/game.rom": "rom", "save.dat": "save", "core.so.cfg": "cfg",
 	} {
 		if b, e := os.ReadFile(filepath.Join(dir, name)); e != nil || string(b) != want {

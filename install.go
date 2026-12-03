@@ -252,9 +252,19 @@ func install(ctx context.Context, client *http.Client, root string, g game, prog
 	if e = ctx.Err(); e != nil {
 		return e
 	}
-	target := filepath.Join(root, "."+g.ID)
+	staged := gameDir(work, g)
+	if e = makeManifestPrivate(staged); e != nil {
+		return e
+	}
+	target := gameDir(root, g)
 	if update {
-		if e = placeUpdate(filepath.Join(work, "."+g.ID), target, g.ID); e != nil {
+		if st, err := os.Lstat(target); err != nil || !st.IsDir() {
+			return errNotInstalled
+		}
+		if e = makeManifestPrivate(target); e != nil {
+			return e
+		}
+		if e = placeUpdate(staged, target, g.ID); e != nil {
 			return e
 		}
 		progress(100)
@@ -263,7 +273,7 @@ func install(ctx context.Context, client *http.Client, root string, g game, prog
 	if _, e = os.Lstat(target); !os.IsNotExist(e) {
 		return errOnTheCard
 	}
-	if e = os.Rename(filepath.Join(work, "."+g.ID), target); e != nil {
+	if e = os.Rename(staged, target); e != nil {
 		return e
 	}
 	progress(100)
@@ -362,6 +372,9 @@ func extract(ctx context.Context, z *zip.Reader, work, id string) error {
 			continue // beside the app's folder (README.txt, Source/, other apps'): not installed
 		}
 		key := strings.ToLower(name)
+		if key == prefix+"/"+hubManifest || strings.HasPrefix(key, prefix+"/"+hubManifest+"/") {
+			return fmt.Errorf("%w: reserved manifest path", errPackage)
+		}
 		if seen[key] {
 			return fmt.Errorf("duplicate archive path")
 		}

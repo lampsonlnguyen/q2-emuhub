@@ -41,7 +41,46 @@ func gameFile(id, ext string) string     { return filepath.Join(tmpDir, "q2-"+id
 func gameSocket(id string) string        { return gameFile(id, "input.sock") }
 func gameDir(root string, g game) string { return filepath.Join(root, "."+g.ID) }
 
+const hubManifest = "q2app.emuhub"
+
+func gameManifest(dir string) string {
+	public := filepath.Join(dir, "q2app")
+	if _, err := os.Lstat(public); !os.IsNotExist(err) {
+		return public
+	}
+	return filepath.Join(dir, hubManifest)
+}
+
+// Keep the emulator at its original path for packages that hard-code it.
+// Q2 Pod registers only the public manifest in that directory.
+func makeManifestPrivate(dir string) error {
+	public := filepath.Join(dir, "q2app")
+	info, err := os.Lstat(public)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("%w: invalid q2app", errPackage)
+	}
+	m, err := readManifest(public)
+	if err != nil {
+		return err
+	}
+	if !m.game || m.takeover {
+		return errNotGame
+	}
+	private := filepath.Join(dir, hubManifest)
+	if info, err := os.Lstat(private); err == nil && !info.Mode().IsRegular() {
+		return fmt.Errorf("%w: invalid %s", errPackage, hubManifest)
+	}
+	return os.Rename(public, private)
+}
+
 type manifest struct {
+	takeover bool
 	name     string
 	game     bool
 	audio    int
@@ -71,6 +110,8 @@ func readManifest(path string) (manifest, error) {
 			m.audio, _ = strconv.Atoi(v)
 		case "gameview":
 			m.gameview = v == "1"
+		case "takeover":
+			m.takeover = v == "1"
 		case "root":
 			m.root = v == "1"
 		}
@@ -176,7 +217,7 @@ func giveSound() {
 
 func startChild(root string, g game) (*child, error) {
 	dir := gameDir(root, g)
-	m, e := readManifest(filepath.Join(dir, "q2app"))
+	m, e := readManifest(gameManifest(dir))
 	if e != nil {
 		return nil, e
 	}

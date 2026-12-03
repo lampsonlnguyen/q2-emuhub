@@ -117,6 +117,15 @@ func newHub(root string, gs []game, scr screen, in *input) *hub {
 }
 
 func (h *hub) run() error {
+	for _, g := range h.gs {
+		dir := gameDir(h.root, g)
+		if info, err := os.Lstat(dir); err == nil && info.IsDir() && installed(h.root, g) {
+			if err := makeManifestPrivate(dir); err != nil {
+				log.Printf("%s: could not hide its firmware entry: %v", g.ID, err)
+			}
+		}
+	}
+
 	signal.Notify(h.sig, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
 	defer signal.Stop(h.sig)
 	defer saveSelection(h.root, h.gs[h.idx].ID)
