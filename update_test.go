@@ -51,7 +51,19 @@ func TestAnUpdateReplacesThePackagesFilesAndKeepsTheRest(t *testing.T) {
 	if _, e := os.Stat(filepath.Join(gameDir(root, g), "q2app")); !os.IsNotExist(e) || !installed(root, g) {
 		t.Fatal("fresh install must be visible only to Emu Hub")
 	}
-	// Simulate a standalone install made by an older hub or the App Store.
+	if e := os.MkdirAll(filepath.Dir(versionPath(root, g)), 0755); e != nil {
+		t.Fatal(e)
+	}
+	if e := recordVersion(root, g); e != nil {
+		t.Fatal(e)
+	}
+	if e := install(context.Background(), nil, root, g, func(int) {}, true); !errors.Is(e, errAlreadyCurrent) {
+		t.Fatalf("same release should be skipped before download: %v", e)
+	}
+	if e := install(context.Background(), nil, root, g, func(int) {}, false); !errors.Is(e, errOnTheCard) {
+		t.Fatalf("installed folder should be skipped before download: %v", e)
+	}
+	// Simulate the old public layout while keeping its version record.
 	if e := os.Rename(filepath.Join(gameDir(root, g), hubManifest), filepath.Join(gameDir(root, g), "q2app")); e != nil {
 		t.Fatal(e)
 	}
@@ -91,7 +103,7 @@ func TestAnUpdateReplacesThePackagesFilesAndKeepsTheRest(t *testing.T) {
 		t.Errorf("staging left behind: %v", left)
 	}
 	// a damaged download changes nothing
-	g.SHA256 = sum1
+	g.SHA256 = strings.Repeat("0", 64)
 	if e := install(context.Background(), &http.Client{Transport: serveZip(v2)}, root, g, func(int) {}, true); !errors.Is(e, errDamaged) {
 		t.Fatalf("damaged: %v", e)
 	}
@@ -193,7 +205,7 @@ func TestTheMenuOffersAnUpdateTheCheckFound(t *testing.T) {
 	if _, rows, _ := r.sheet(); strings.Join(rows, ",") != "Update to v2.0,Uninstall,Cancel" {
 		t.Fatalf("rows %v", rows)
 	}
-	// installed some other way: offered, not marked
+	// Same package or unknown version: no update action.
 	r.get(func(h *hub) {
 		u := h.updates["upd"]
 		u.newer = false
@@ -201,7 +213,7 @@ func TestTheMenuOffersAnUpdateTheCheckFound(t *testing.T) {
 		h.closeSheet()
 	})
 	r.tapMenu()
-	r.wait("the menu again", func() bool { _, rows, _ := r.sheet(); return len(rows) > 0 && rows[0] == "Get latest: v2.0" })
+	r.wait("the menu again", func() bool { _, rows, _ := r.sheet(); return strings.Join(rows, ",") == "Uninstall,Cancel" })
 }
 
 func TestTheMenuOfAConsoleNotInstalled(t *testing.T) {

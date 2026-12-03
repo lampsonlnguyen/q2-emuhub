@@ -1,5 +1,4 @@
-# Emu Hub v1.0.7
+# Emu Hub v1.0.8
 
-- Open the emulator menu with a larger touch target or the Play/Pause button.
-- Match Q2 Pod's saved Wheel Sensitivity in the carousel and pop-up menus.
-- Apply all wheel ticks in a raw input packet with one redraw.
+- Skip downloads for emulators that are already installed or already have the selected release.
+- Offer updates only when Emu Hub can verify that the installed package differs from the latest release.

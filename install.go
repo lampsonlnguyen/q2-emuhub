@@ -137,6 +137,9 @@ func installNote(e error) string {
 
 // installGame: g's newest release, downloaded, checked and put on the card.
 func installGame(ctx context.Context, root string, g game, progress func(int)) jobResult {
+	if installed(root, g) {
+		return jobResult{msg: "Already installed"}
+	}
 	c, e := newClient()
 	if e == nil {
 		g, e = discover(ctx, c, g)
@@ -183,6 +186,21 @@ func newClient() (*http.Client, error) {
 // installed one's, the program last; files the package doesn't have (ROMs,
 // saves, settings) stay, as an App Store update leaves them.
 func install(ctx context.Context, client *http.Client, root string, g game, progress func(int), update bool) error {
+	target := gameDir(root, g)
+	if update {
+		if !installed(root, g) {
+			return errNotInstalled
+		}
+		v, ok := installedVersion(root, g)
+		if !ok {
+			return errUnknownVersion
+		}
+		if v.Digest == g.SHA256 {
+			return errAlreadyCurrent
+		}
+	} else if _, e := os.Lstat(target); !os.IsNotExist(e) {
+		return errOnTheCard
+	}
 	work, e := os.MkdirTemp(root, ".emuhub-stage-")
 	if e != nil {
 		return e
@@ -256,7 +274,6 @@ func install(ctx context.Context, client *http.Client, root string, g game, prog
 	if e = makeManifestPrivate(staged); e != nil {
 		return e
 	}
-	target := gameDir(root, g)
 	if update {
 		if st, err := os.Lstat(target); err != nil || !st.IsDir() {
 			return errNotInstalled
@@ -280,7 +297,11 @@ func install(ctx context.Context, client *http.Client, root string, g game, prog
 	return nil
 }
 
-var errNotInstalled = errors.New("not installed: nothing to update")
+var (
+	errNotInstalled   = errors.New("not installed: nothing to update")
+	errAlreadyCurrent = errors.New("Already up to date")
+	errUnknownVersion = errors.New("Installed version unknown")
+)
 
 // placeUpdate moves each file staged in from over the same path in to, its
 // folders made, the program (q2-<id>) last so a part update never runs a new
@@ -342,6 +363,9 @@ func updateGame(ctx context.Context, root string, g game, progress func(int)) jo
 		e = install(ctx, c, root, g, progress, true)
 	}
 	if e != nil {
+		if errors.Is(e, errAlreadyCurrent) || errors.Is(e, errUnknownVersion) {
+			return jobResult{msg: e.Error()}
+		}
 		if errors.Is(e, errNotInstalled) {
 			return jobResult{msg: "Not installed", err: e}
 		}

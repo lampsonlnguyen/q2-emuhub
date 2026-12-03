@@ -451,13 +451,9 @@ func (h *hub) openMenu() {
 	var rows []row
 	switch {
 	case installed(h.root, g):
-		if r := h.updates[g.ID]; r.latest != nil {
-			label := "Update to " + r.latest.Tag
-			if !r.newer { // its installed version isn't on record (the App Store's, or by hand)
-				label = "Get latest: " + r.latest.Tag
-			}
+		if r := h.updates[g.ID]; r.newer && r.latest != nil {
 			latest := *r.latest
-			rows = append(rows, row{label, func() { h.updateJob(latest) }})
+			rows = append(rows, row{"Update to " + latest.Tag, func() { h.updateJob(latest) }})
 		}
 		rows = append(rows, row{"Uninstall", func() {
 			h.openSheet("Uninstall "+g.Name+"?", 1, // Cancel first: a deletion is never one press away
