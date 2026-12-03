@@ -1,8 +1,5 @@
-# Emu Hub v1.0.2
+# Emu Hub v1.0.3
 
-- New three-dot emulator menu for installation, updates and uninstall.
-- Automatic background update checks and update availability indicators.
-- Apply emulator updates while retaining files not included in the update package, such as ROMs, saves and settings.
-- Unified confirmation dialogs and navigation; Play/Pause no longer manages apps.
-
-Latest pre-release-change CI passed. Physical Q2 validation remains pending.
+- Start installed emulators as soon as they are selected, with the firmware audio handoff for games that need it.
+- Release cached artwork, animation frames and backdrop memory before starting the emulator. This gives PlayStation 1 and other emulators more memory at startup.
+- Reload the carousel when the emulator closes.

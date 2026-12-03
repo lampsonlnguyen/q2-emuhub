@@ -22,16 +22,13 @@ const (
 	frameEvery = 33 * time.Millisecond  // about 30 frames a second while anything moves
 	springW    = 17.0                   // the shelf's spring, rad/s: critically damped
 	dragPx     = 6                      // a touch that moves this far drags the shelf
-	launchTime = 560 * time.Millisecond
-	launchRise = 0.42 // of it, the console rising; the rest, the screen switching over
 	openTime   = 380 * time.Millisecond
 )
 
 // What plays over the shelf.
 const (
-	animNone   = iota
-	animLaunch // the chosen console rises, the screen collapses, then the emulator
-	animOpen   // the screen opens again after one
+	animNone = iota
+	animOpen // the screen opens again after one
 )
 
 type jobResult struct {
@@ -80,7 +77,6 @@ type hub struct {
 	anim     struct {
 		kind  int
 		start time.Time
-		g     game
 		note  string // a message once the screen is open
 	}
 	drag struct {
@@ -193,12 +189,6 @@ func (h *hub) present(offset int) {
 	v := view{idx: h.idx, pos: h.pos, moving: h.pos != float64(h.target), progress: -1, now: now, st: h.st}
 	h.dirty, h.minute = false, now.Minute()
 	switch h.anim.kind {
-	case animLaunch:
-		u := float64(now.Sub(h.anim.start)) / float64(launchTime)
-		v.launch = ease(math.Min(u/launchRise, 1))
-		if u > launchRise {
-			v.crt = math.Min((u-launchRise)/(1-launchRise), 1)
-		}
 	case animOpen:
 		v.crt = 1 - math.Min(float64(now.Sub(h.anim.start))/float64(openTime), 1)
 	}
@@ -236,9 +226,6 @@ func (h *hub) say(msg string) {
 	h.draw()
 }
 
-// ease: slow out of rest, slow into it.
-func ease(u float64) float64 { return u * u * (3 - 2*u) }
-
 func (h *hub) tick(now time.Time) {
 	if h.child != nil {
 		h.child.tick(now)
@@ -246,17 +233,6 @@ func (h *hub) tick(now time.Time) {
 	}
 	h.stepSpring(now)
 	switch h.anim.kind {
-	case animLaunch:
-		h.dirty = true
-		if now.Sub(h.anim.start) >= launchTime {
-			// The last of it, black, drawn while the launch is still under way (present draws the
-			// switch-over from it): the screen stays black until the emulator's first frame, as
-			// the hub draws nothing more while it runs.
-			h.present(0)
-			h.anim.kind = animNone
-			h.launch(h.anim.g)
-			return
-		}
 	case animOpen:
 		h.dirty = true
 		if now.Sub(h.anim.start) >= openTime {
@@ -349,9 +325,6 @@ func touchSeen(now time.Time) {
 func (h *hub) onEvent(ev event) {
 	if h.child != nil {
 		h.child.event(h.in, ev)
-		return
-	}
-	if h.anim.kind == animLaunch { // the switch-over is under way
 		return
 	}
 	if ev.kind == 'k' && h.eat[ev.code] {
@@ -606,10 +579,8 @@ func (h *hub) choose() {
 	g := h.gs[h.idx]
 	switch {
 	case installed(h.root, g):
-		h.anim.kind, h.anim.start, h.anim.g = animLaunch, time.Now(), g
-		askSound(h.root, g)
-		h.pos, h.vel = float64(h.target), 0 // settled under it
-		h.draw()
+		h.pos, h.vel = float64(h.target), 0
+		h.launch(g)
 	case g.Repo == "":
 		h.say("No release yet")
 	default:
@@ -697,10 +668,19 @@ func (h *hub) jobEnded(r jobResult) {
 
 func (h *hub) launch(g game) {
 	saveSelection(h.root, g.ID)
+	if err := h.scr.present(image.NewRGBA(image.Rect(0, 0, viewW, viewH))); err != nil {
+		log.Print(err)
+	}
+
+	// The emulator gets the heap pages used by the carousel. Artwork is
+	// reloaded from the card when the emulator exits or fails to start.
+	h.shown = nil
+	clear(arts)
+	backdropCache.im = nil
+	debug.FreeOSMemory()
 	c, e := startChild(h.root, g)
 	if e != nil {
 		log.Printf("%s: %v", g.ID, e)
-		giveSound() // asked ahead for a game that didn't start
 		h.anim.kind, h.anim.start, h.anim.note = animOpen, time.Now(), launchNote(e)
 		h.draw()
 		return

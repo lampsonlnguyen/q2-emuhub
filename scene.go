@@ -39,7 +39,6 @@ type view struct {
 	st       status        // the bar's battery and Wi-Fi
 	animate  bool          // the chosen console's GIF plays: the shelf rests, nothing over it
 	animT    time.Duration // and how far into it
-	launch   float64       // 0..1: the chosen console rises, the rest step aside
 	crt      float64       // 0..1: the screen collapsing to a line, then a dot
 	ask      string        // a pop-up's title: the menu, or a question
 	rows     []string      // its rows
@@ -154,23 +153,18 @@ func mixI(a, b color.RGBA, k int) color.RGBA {
 
 // place: a console d places from the chosen one: its x, its size's percent
 // and its lift.
-func place(d, launch float64) (x, pct, lift int) {
+func place(d float64) (x, pct, lift int) {
 	a := math.Abs(d)
 	off := a * spacing
 	if a > 1 {
 		off = spacing + (a-1)*spacingFar
 	}
-	off *= 1 + 1.6*launch // the rest step aside
 	if d < 0 {
 		off = -off
 	}
 	near := 1 - math.Min(a, 1)
 	pct = 60 + int(40*near+0.5)
 	lift = int(liftPx*near + 0.5)
-	if a < 0.5 {
-		pct += int(12 * launch)
-		lift += int(14 * launch)
-	}
 	return viewW/2 + int(math.Round(off)), pct, lift
 }
 
@@ -207,7 +201,7 @@ func frame(root string, gs []game, v view, t *theme) *image.RGBA {
 		if n == 1 && it.d != 0 {
 			continue
 		}
-		x, pct, lift := place(it.d, v.launch)
+		x, pct, lift := place(it.d)
 		if r := artW * pct / 200; x+r < 0 || x-r > viewW { // off the screen: not even decoded
 			continue
 		}

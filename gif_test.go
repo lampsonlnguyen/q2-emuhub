@@ -179,17 +179,6 @@ func TestOnlyTheChosenConsoleKeepsItsFrames(t *testing.T) {
 	})
 }
 
-func TestTheSoundIsAskedForAsTheLaunchBegins(t *testing.T) {
-	r := newRig(t, func(root string) []game { return []game{installFake(root, "loud", "name=Loud\ngame=1\naudio=1\n")} })
-	r.send("k u 218")
-	// the request is there before the launch's animation is over
-	r.wait("the sound asked for during the launch", func() bool {
-		var launching bool
-		r.get(func(h *hub) { launching = h.anim.kind == animLaunch })
-		return launching && strings.TrimSpace(readState(hubFile("audio")).data) == "game"
-	})
-}
-
 func TestTheAppsArtFolderIsReadAndTheCardsWins(t *testing.T) {
 	r := t.TempDir()
 	gs, _ := config(r)
@@ -212,12 +201,17 @@ func TestTheAppsArtFolderIsReadAndTheCardsWins(t *testing.T) {
 	}
 }
 
-// The panel shows black from the launch's end until the emulator draws: the
+// The panel shows black from selection until the emulator draws: the
 // shelf must not come back in between.
 func TestTheScreenStaysBlackWhileTheEmulatorStarts(t *testing.T) {
 	r := newRig(t, func(root string) []game { return []game{installFake(root, "slow", "name=Slow\ngame=1\n")} })
 	r.send("k u 218")
 	r.wait("the emulator's socket", childUp(r, "slow"))
+	r.get(func(h *hub) {
+		if len(arts) != 0 || backdropCache.im != nil || h.shown != nil {
+			t.Error("carousel graphics retained while the emulator runs")
+		}
+	})
 	r.scr.mu.Lock()
 	last := r.scr.last
 	r.scr.mu.Unlock()
