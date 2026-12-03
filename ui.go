@@ -68,6 +68,7 @@ type hub struct {
 	scr  screen
 	in   *input
 
+	im       *image.RGBA // the screen, drawn again each frame
 	theme    theme
 	idx      int     // the chosen console: target, wrapped
 	target   int     // the shelf's goal, unwrapped
@@ -110,7 +111,7 @@ type hub struct {
 
 func newHub(root string, gs []game, scr screen, in *input) *hub {
 	idx := loadSelection(root, gs)
-	return &hub{root: root, gs: gs, scr: scr, in: in, idx: idx, wheel: wheelMotion{units: wheelUnits("/mnt/data/config.ini")}, target: idx, pos: float64(idx), st: readStatus(), stAt: time.Now(), theme: parseTheme(os.Getenv("Q2_POPUP")), eat: map[int]bool{}, sig: make(chan os.Signal, 1), probe: make(chan func()),
+	return &hub{root: root, gs: gs, scr: scr, in: in, idx: idx, wheel: wheelMotion{units: wheelUnits(q2Config)}, target: idx, pos: float64(idx), st: readStatus(), stAt: time.Now(), theme: readTheme(), eat: map[int]bool{}, sig: make(chan os.Signal, 1), probe: make(chan func()),
 		updates: map[string]checkResult{}, checks: make(chan checkResult), stop: make(chan struct{})}
 }
 
@@ -210,11 +211,8 @@ func (h *hub) present(offset int) {
 	case h.sheet != nil:
 		v.ask, v.rows, v.askSel = h.sheet.title, h.sheet.rows, h.sheet.sel
 	}
-	if g := h.gs[h.idx]; h.updates[g.ID].newer && installed(h.root, g) {
-		v.menuDot = true
-		if v.status == "" {
-			v.status = "Update available: " + h.updates[g.ID].latest.Tag
-		}
+	if g := h.gs[h.idx]; v.status == "" && h.updates[g.ID].newer && installed(h.root, g) {
+		v.status = "Update available: " + h.updates[g.ID].latest.Tag
 	}
 	if time.Now().Before(h.msgUntil) {
 		v.msg = h.msg
@@ -224,7 +222,11 @@ func (h *hub) present(offset int) {
 		v.animate, v.animT = true, now.Sub(h.restAt)
 		h.shown = artOf(h.root, h.gs[h.idx]).frameAt(v.animT)
 	}
-	if e := h.scr.present(frame(h.root, h.gs, v, &h.theme)); e != nil {
+	if h.im == nil {
+		h.im = image.NewRGBA(image.Rect(0, 0, viewW, viewH))
+	}
+	frame(h.im, h.root, h.gs, v, &h.theme)
+	if e := h.scr.present(h.im); e != nil {
 		log.Print(e)
 	}
 }
@@ -285,7 +287,7 @@ func (h *hub) tick(now time.Time) {
 }
 
 // animating: the chosen console's GIF plays now: the shelf rests and nothing
-// covers it (a pop-up's draw is too dear to repeat each frame here).
+// covers it.
 func (h *hub) animating(now time.Time) bool {
 	return h.child == nil && h.anim.kind == animNone && !h.drag.on && h.pos == float64(h.target) &&
 		h.sheet == nil && !now.Before(h.restAt) && !now.Before(h.msgUntil) && artOf(h.root, h.gs[h.idx]).animated()
@@ -442,7 +444,7 @@ func (h *hub) pick(i int) {
 }
 
 // openMenu: the menu button's pop-up for the chosen console: its update when a
-// newer release is out, Uninstall, or Install; and Cancel.
+// newer release is out, Remove, or Install. Return closes it.
 func (h *hub) openMenu() {
 	if h.job != nil {
 		return
@@ -455,16 +457,18 @@ func (h *hub) openMenu() {
 			latest := *r.latest
 			rows = append(rows, row{"Update to " + latest.Tag, func() { h.updateJob(latest) }})
 		} else if _, known := installedVersion(h.root, g); !known && g.Repo != "" {
-			rows = append(rows, row{"Get latest", func() { h.updateJob(g) }})
+			rows = append(rows, row{"Get Latest", func() { h.updateJob(g) }})
 		}
-		rows = append(rows, row{"Uninstall", func() {
-			h.openSheet("Uninstall "+g.Name+"?", 1, // Cancel first: a deletion is never one press away
-				row{"Delete app and data", func() { h.uninstallJob(g) }}, row{"Cancel", nil})
+		rows = append(rows, row{"Remove", func() { // Cancel chosen: a deletion is never one press away
+			h.openSheet("Remove "+g.Name+"?", 0, row{"Cancel", nil}, row{"Remove with Data", func() { h.uninstallJob(g) }})
 		}})
 	case g.Repo != "":
 		rows = append(rows, row{"Install", func() { h.installJob(g) }})
 	}
-	rows = append(rows, row{"Cancel", nil})
+	if len(rows) == 0 {
+		h.say("No release yet")
+		return
+	}
 	h.openSheet(g.Name, 0, rows...)
 }
 
@@ -588,7 +592,7 @@ func (h *hub) choose() {
 	case g.Repo == "":
 		h.say("No release yet")
 	default:
-		h.openSheet("Install "+g.Name+"?", 0, row{"Install", func() { h.installJob(g) }}, row{"Cancel", nil})
+		h.openSheet("Install "+g.Name+"?", 1, row{"Cancel", nil}, row{"Install", func() { h.installJob(g) }})
 	}
 }
 
@@ -611,16 +615,16 @@ func (h *hub) updateJob(latest game) {
 }
 
 func (h *hub) uninstallJob(g game) {
-	h.startJob("Uninstalling", false, func(ctx context.Context, _ func(int)) jobResult {
+	h.startJob("Removing…", false, func(ctx context.Context, _ func(int)) jobResult {
 		if e := uninstallGame(ctx, h.root, g); e != nil {
-			return jobResult{msg: "Uninstall failed", err: e}
+			return jobResult{msg: "Can't remove it", err: e}
 		}
-		return jobResult{msg: "Uninstalled", fresh: g.ID}
+		return jobResult{msg: "Removed", fresh: g.ID}
 	})
 }
 
 // checkAll looks for each installed emulator's newest release, one after
-// another, as the hub opens; what it finds marks the menu button.
+// another, as the hub opens; what it finds is told under the console's name.
 func (h *hub) checkAll() {
 	select { // the shelf first
 	case <-time.After(1500 * time.Millisecond):
@@ -678,9 +682,8 @@ func (h *hub) launch(g game) {
 
 	// The emulator gets the heap pages used by the carousel. Artwork is
 	// reloaded from the card when the emulator exits or fails to start.
-	h.shown = nil
+	h.im, h.shown = nil, nil
 	clear(arts)
-	backdropCache.im = nil
 	debug.FreeOSMemory()
 	c, e := startChild(h.root, g)
 	if e != nil {

@@ -112,7 +112,7 @@ func discover(ctx context.Context, c *http.Client, g game) (game, error) {
 func installNote(e error) string {
 	switch {
 	case errors.Is(e, context.Canceled):
-		return "Cancelled"
+		return "Download cancelled"
 	case errors.Is(e, errOnTheCard):
 		return "Its folder is already on the card"
 	case errors.Is(e, errNoRelease):

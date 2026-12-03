@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"net"
 	"os"
@@ -146,30 +145,10 @@ const (
 
 // wheelUnits reads Q2 Pod's saved sensitivity, using its rounding and default.
 func wheelUnits(path string) int {
-	f, err := os.Open(path)
-	if err != nil {
-		return wheelDefault
-	}
-	defer f.Close()
-
-	var section string
-	scan := bufio.NewScanner(f)
-	for scan.Scan() {
-		line := strings.TrimSpace(scan.Text())
-		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
-			section = line[1 : len(line)-1]
-			continue
-		}
-		key, value, ok := strings.Cut(line, "=")
-		if !ok || section != "Q2POD" || strings.TrimSpace(key) != "WHEELSENSITIVITY" {
-			continue
-		}
-		value = strings.TrimSpace(value)
-		pct, err := strconv.Atoi(value)
-		if err == nil && pct >= 10 && pct <= 200 && pct%10 == 0 && strconv.Itoa(pct) == value {
-			return (wheelDefault*50 + pct/2) / pct
-		}
-		return wheelDefault
+	value := readSettings(path)["Q2POD WHEELSENSITIVITY"]
+	pct, err := strconv.Atoi(value)
+	if err == nil && pct >= 10 && pct <= 200 && pct%10 == 0 && strconv.Itoa(pct) == value {
+		return (wheelDefault*50 + pct/2) / pct
 	}
 	return wheelDefault
 }

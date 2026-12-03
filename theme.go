@@ -1,6 +1,7 @@
 package main
 
-// Q2 Pod's look, as it hands it to a card game in Q2_POPUP (q2-pod
+// The theme the hub draws in: Q2 Pod's look (look.go) for its screen, and for
+// its pop-ups the one the firmware hands a card game in Q2_POPUP (q2-pod
 // docs/librespot.md, patch/games.c popup_env):
 //
 //	<style> <box> <frame> <title> <text> <pick> <pick_text>
@@ -8,16 +9,18 @@ package main
 // each colour RRGGBB as the screen shows it, Light Mode included. style is
 // minimal (a dark box, rows in capitals, a dot beside the chosen one), modern
 // (a rounded box, the chosen row on the accent's bar) or classic (a rounded
-// panel: box its paper, frame its line; then 64 more colours, the title
-// strip's 32 rows and the chosen row's band, a gradient each). Later fields
-// after a space are ignored. Anything short of a whole value is no theme: the
-// hub then takes Modern's dark look, as firmware before the variable had.
-// Emulators started from the hub inherit the variable as it is.
+// panel: box its paper, frame its line). Later fields after a space are
+// ignored, Classic's gradients among them: its title strip is the bar's colour
+// and its chosen row the look's accent, each flat. Anything short of a whole value is no
+// pop-up: the hub then makes the look's own, as popup_env would. Emulators
+// started from the hub inherit the variable as it is.
 
 import (
 	"image/color"
+	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const popRow = 32 // a pop-up's title strip and each of its rows
@@ -30,21 +33,52 @@ const (
 	styleClassic
 )
 
-type theme struct {
+type popupLook struct {
 	style                                   style
-	set                                     bool // from Q2_POPUP, not the fallback
 	box, frame, title, text, pick, pickText color.RGBA
-	head, band                              [popRow]color.RGBA // classic's title strip and chosen row
 }
 
-// fallbackTheme: Modern's dark pop-up (popup_env's own colours, accent blue).
-var fallbackTheme = theme{
-	style: styleModern,
-	box:   rgb(0x1c1c1c), frame: rgb(0x3a3a3a), title: rgb(0xffffff),
-	text: rgb(0xaaaaaa), pick: rgb(0x0a84ff), pickText: rgb(0xffffff),
+type theme struct {
+	look
+	popupLook
+	// its faces: a name, a name's second line, the bar and a pop-up's title, the
+	// bar's title, a pop-up's rows, a message
+	big, line, small, bold, row, note *face
 }
 
-func rgb(v uint32) color.RGBA { return color.RGBA{uint8(v >> 16), uint8(v >> 8), uint8(v), 255} }
+func readTheme() theme {
+	return newTheme(readLook(q2Config, q2Card, time.Now()), os.Getenv("Q2_POPUP"))
+}
+
+func newTheme(l look, env string) theme {
+	t := theme{look: l, big: sans20, line: sans17, small: sans17, bold: sans17, row: sans15, note: sans19}
+	switch {
+	case l.classic():
+		t.big, t.line, t.small, t.bold, t.row, t.note = classic19, classic19, classic15, classic15, classic16, classic15
+	case l.theme == themeModern:
+		t.bold = bold18
+	}
+	var whole bool
+	if t.popupLook, whole = parsePopup(env); !whole {
+		t.popupLook = l.popup()
+	}
+	if t.classic() && t.style == styleClassic { // the pages' flat row, not the band's middle
+		t.pick = l.accent
+	}
+	return t
+}
+
+// popup: the look's own pop-up, as popup_env has it.
+func (l *look) popup() popupLook {
+	grey := func(v uint32) color.RGBA { return l.drawn(v * 0x010101) }
+	switch l.theme {
+	case themeMinimal:
+		return popupLook{style: styleMinimal, box: l.page, frame: grey(0x4a), title: l.ink, text: grey(0x8c), pick: l.ink, pickText: l.ink}
+	case themeModern:
+		return popupLook{style: styleModern, box: grey(0x1c), frame: grey(0x3a), title: l.ink, text: grey(0xaa), pick: l.accent, pickText: l.on}
+	}
+	return popupLook{style: styleClassic, box: l.page, frame: l.barLine, title: l.ink, text: l.ink, pick: l.accent, pickText: l.on}
+}
 
 func hexColour(s string) (color.RGBA, bool) {
 	if len(s) != 6 || strings.ToLower(s) != s {
@@ -54,45 +88,30 @@ func hexColour(s string) (color.RGBA, bool) {
 	return rgb(uint32(v)), e == nil
 }
 
-func parseTheme(s string) theme {
+func parsePopup(s string) (t popupLook, whole bool) {
 	f := strings.Split(s, " ")
-	t := theme{set: true}
-	switch {
-	case len(f) == 0:
-		return fallbackTheme
-	case f[0] == "minimal":
+	switch f[0] {
+	case "minimal":
 		t.style = styleMinimal
-	case f[0] == "modern":
+	case "modern":
 		t.style = styleModern
-	case f[0] == "classic":
+	case "classic":
 		t.style = styleClassic
 	default:
-		return fallbackTheme
+		return t, false
 	}
-	need := 7
-	if t.style == styleClassic {
-		need += 2 * popRow
+	if len(f) < 7 {
+		return t, false
 	}
-	if len(f) < need {
-		return fallbackTheme
-	}
-	cs := []*color.RGBA{&t.box, &t.frame, &t.title, &t.text, &t.pick, &t.pickText}
-	for i := 1; i < need; i++ {
-		c, ok := hexColour(f[i])
+	for i, to := range []*color.RGBA{&t.box, &t.frame, &t.title, &t.text, &t.pick, &t.pickText} {
+		c, ok := hexColour(f[i+1])
 		if !ok {
-			return fallbackTheme
+			return t, false
 		}
-		switch {
-		case i <= 6:
-			*cs[i-1] = c
-		case i <= 6+popRow:
-			t.head[i-7] = c
-		default:
-			t.band[i-7-popRow] = c
-		}
+		*to = c
 	}
-	return t
+	return t, true
 }
 
-// caps: Minimal writes its rows in capitals, a little apart.
+// caps: Minimal writes a pop-up's rows in capitals, a little apart.
 func (t *theme) caps() bool { return t.style == styleMinimal }

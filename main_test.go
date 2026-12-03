@@ -130,11 +130,23 @@ func TestPresentTurnsTheViewIntoThePanel(t *testing.T) {
 	}
 }
 
-func TestFrameIsTheLandscapeView(t *testing.T) {
+// framed: v drawn over a screen of another colour, as the hub draws over its last.
+func framed(root string, gs []game, v view, t *theme) *image.RGBA {
+	im := image.NewRGBA(image.Rect(0, 0, viewW, viewH))
+	fill(im, im.Rect, rgb(0xff00ff))
+	frame(im, root, gs, v, t)
+	return im
+}
+
+func TestTheScreenOpensFromALine(t *testing.T) {
 	r := t.TempDir()
 	g, _ := config(r)
-	if b := frame(r, g, view{idx: 2, pos: 1.4, moving: true, msg: "Downloading 42%", progress: 42, crt: 0.3}, &fallbackTheme).Bounds(); b.Dx() != viewW || b.Dy() != viewH {
-		t.Fatal(b)
+	im := framed(r, g, view{idx: 2, pos: 1.4, moving: true, msg: "Downloading 42%", progress: 42, crt: 0.3}, &testTheme)
+	if c := im.RGBAAt(viewW/2, 10); c != rgb(0) {
+		t.Error("over the picture", c)
+	}
+	if c := im.RGBAAt(viewW/2, viewH/2); c == rgb(0) {
+		t.Error("the picture", c)
 	}
 }
 
@@ -169,7 +181,8 @@ type fakeScreen struct {
 func (f *fakeScreen) present(im *image.RGBA) error {
 	f.mu.Lock()
 	f.frames++
-	f.last = im
+	f.last = image.NewRGBA(im.Rect) // the hub draws on im again
+	copy(f.last.Pix, im.Pix)
 	f.mu.Unlock()
 	return nil
 }
@@ -311,6 +324,9 @@ func TestInstallAsksFirstAndReturnCancels(t *testing.T) {
 	r.send("k d 223")
 	r.send("k u 218")
 	r.wait("the question", asking)
+	if title, rows, sel := r.sheet(); title != "Install N64?" || strings.Join(rows, ",") != "Cancel,Install" || sel != 1 {
+		t.Fatalf("%q %v sel %d", title, rows, sel)
+	}
 	r.send("k u 170")
 	r.wait("the question withdrawn", func() bool { return !asking() })
 	if _, ok := r.ended(); ok {
@@ -496,9 +512,29 @@ func TestWheelMatchesFirmwareSensitivity(t *testing.T) {
 	}
 }
 
+func TestACardPulledWhileOpenLeavesTheHubRunning(t *testing.T) {
+	r := newRig(t, func(root string) []game {
+		a, b := installFake(root, "one", "name=One\ngame=1\n"), installFake(root, "two", "name=Two\ngame=1\n")
+		a.Repo = "o/q2-one"
+		return []game{a, b}
+	})
+	os.RemoveAll(r.root)
+	r.send("k u 171")
+	r.wait("the menu of one no longer there", func() bool { _, rows, _ := r.sheet(); return strings.Join(rows, ",") == "Install" })
+	r.send("k u 170")
+	r.send("k u 218") // Centre asks, and starts nothing
+	r.wait("the question", func() bool { title, _, _ := r.sheet(); return title == "Install one?" })
+	r.send("k u 170")
+	r.send("k d 223")
+	r.send("k u 218")
+	r.wait("told", func() bool { var m string; r.get(func(h *hub) { m = h.msg }); return m == "No release yet" })
+	r.send("k u 170")
+	r.wait("Return to end the hub", func() bool { e, ok := r.ended(); return ok && e == nil })
+}
+
 func TestMenuOpensWithAForgivingTapAndPlayPause(t *testing.T) {
 	r := newRig(t, nil)
-	x, y := menuCentre(&fallbackTheme)
+	x, y := menuCentre(&testTheme)
 	r.send(fmt.Sprintf("t d %d %d", x-30, y+15))
 	r.send(fmt.Sprintf("t u %d %d", x-42, y+22))
 	r.wait("menu opened by touch", func() bool {
