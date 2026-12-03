@@ -311,6 +311,9 @@ func TestInstallAsksFirstAndReturnCancels(t *testing.T) {
 	r.send("k d 223")
 	r.send("k u 218")
 	r.wait("the question", asking)
+	if title, rows, sel := r.sheet(); title != "Install N64?" || strings.Join(rows, ",") != "Cancel,Install" || sel != 1 {
+		t.Fatalf("%q %v sel %d", title, rows, sel)
+	}
 	r.send("k u 170")
 	r.wait("the question withdrawn", func() bool { return !asking() })
 	if _, ok := r.ended(); ok {

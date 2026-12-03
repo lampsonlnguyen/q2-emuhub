@@ -181,22 +181,22 @@ func (r *rig) tapMenu() {
 	r.send(fmt.Sprintf("t u %d %d", x, y))
 }
 
-func TestTheMenuButtonUninstallsAfterAsking(t *testing.T) {
+func TestTheMenuButtonRemovesAfterAsking(t *testing.T) {
 	r := newRig(t, func(root string) []game { return []game{installFake(root, "menu", "name=Menu\ngame=1\n")} })
 	r.tapMenu()
 	r.wait("the menu", func() bool { title, _, _ := r.sheet(); return title == "menu" })
-	if _, rows, sel := r.sheet(); strings.Join(rows, ",") != "Uninstall,Cancel" || sel != 0 {
+	if _, rows, sel := r.sheet(); strings.Join(rows, ",") != "Remove" || sel != 0 {
 		t.Fatalf("rows %v sel %d", rows, sel)
 	}
-	r.send("k u 218") // Uninstall: asks first, Cancel chosen
-	r.wait("the question", func() bool { title, _, _ := r.sheet(); return title == "Uninstall menu?" })
-	if _, rows, sel := r.sheet(); strings.Join(rows, ",") != "Delete app and data,Cancel" || sel != 1 {
+	r.send("k u 218") // Remove: asks first, Cancel chosen
+	r.wait("the question", func() bool { title, _, _ := r.sheet(); return title == "Remove menu?" })
+	if _, rows, sel := r.sheet(); strings.Join(rows, ",") != "Cancel,Remove with Data" || sel != 0 {
 		t.Fatalf("rows %v sel %d", rows, sel)
 	}
-	r.send("k d 222") // up to Delete
+	r.send("k d 223") // down to Remove
 	r.send("k u 218")
 	r.wait("the folder gone", func() bool { _, e := os.Stat(filepath.Join(r.root, ".menu")); return os.IsNotExist(e) })
-	r.wait("told", func() bool { var m string; r.get(func(h *hub) { m = h.msg }); return m == "Uninstalled" })
+	r.wait("told", func() bool { var m string; r.get(func(h *hub) { m = h.msg }); return m == "Removed" })
 }
 
 func TestTheMenuOffersAnUpdateTheCheckFound(t *testing.T) {
@@ -220,7 +220,7 @@ func TestTheMenuOffersAnUpdateTheCheckFound(t *testing.T) {
 	}
 	r.tapMenu()
 	r.wait("the menu", func() bool { title, _, _ := r.sheet(); return title == "upd" })
-	if _, rows, _ := r.sheet(); strings.Join(rows, ",") != "Update to v2.0,Uninstall,Cancel" {
+	if _, rows, _ := r.sheet(); strings.Join(rows, ",") != "Update to v2.0,Remove" {
 		t.Fatalf("rows %v", rows)
 	}
 	// An unknown installation can explicitly ask for the latest release.
@@ -231,7 +231,7 @@ func TestTheMenuOffersAnUpdateTheCheckFound(t *testing.T) {
 		h.closeSheet()
 	})
 	r.tapMenu()
-	r.wait("the menu again", func() bool { _, rows, _ := r.sheet(); return strings.Join(rows, ",") == "Get latest,Uninstall,Cancel" })
+	r.wait("the menu again", func() bool { _, rows, _ := r.sheet(); return strings.Join(rows, ",") == "Get Latest,Remove" })
 	storeDir := filepath.Join(r.root, ".q2", "apps")
 	if err := os.MkdirAll(storeDir, 0755); err != nil {
 		t.Fatal(err)
@@ -243,7 +243,7 @@ func TestTheMenuOffersAnUpdateTheCheckFound(t *testing.T) {
 	r.tapMenu()
 	r.wait("the current App Store install has no download action", func() bool {
 		_, rows, _ := r.sheet()
-		return strings.Join(rows, ",") == "Uninstall,Cancel"
+		return strings.Join(rows, ",") == "Remove"
 	})
 }
 
@@ -252,12 +252,12 @@ func TestTheMenuOfAConsoleNotInstalled(t *testing.T) {
 		return []game{{ID: "n64", Name: "N64", Repo: "lampsonlnguyen/q2-n64", Icon: "n64.png"}, {ID: "ps9", Name: "PS9", Icon: "x.png"}}
 	})
 	r.tapMenu()
-	r.wait("the menu", func() bool { _, rows, _ := r.sheet(); return strings.Join(rows, ",") == "Install,Cancel" })
+	r.wait("the menu", func() bool { _, rows, _ := r.sheet(); return strings.Join(rows, ",") == "Install" })
 	r.send("k u 170") // Return closes it
 	r.wait("closed", func() bool { title, _, _ := r.sheet(); return title == "" })
-	r.send("k d 223") // a console with no release: Cancel alone
+	r.send("k d 223") // a console with no release has no menu
 	r.tapMenu()
-	r.wait("its menu", func() bool { title, rows, _ := r.sheet(); return title == "PS9" && strings.Join(rows, ",") == "Cancel" })
+	r.wait("told", func() bool { var m string; r.get(func(h *hub) { m = h.msg }); return m == "No release yet" })
 }
 
 func TestHoldingPlayPauseOnlyOpensTheMenu(t *testing.T) {
@@ -267,7 +267,7 @@ func TestHoldingPlayPauseOnlyOpensTheMenu(t *testing.T) {
 	r.send("k u 171")
 	r.wait("menu opened", func() bool {
 		title, rows, _ := r.sheet()
-		return title == "quiet" && strings.Join(rows, ",") == "Uninstall,Cancel"
+		return title == "quiet" && strings.Join(rows, ",") == "Remove"
 	})
 	r.get(func(h *hub) {
 		if h.job != nil || !installed(h.root, h.gs[0]) {

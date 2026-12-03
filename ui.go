@@ -442,7 +442,7 @@ func (h *hub) pick(i int) {
 }
 
 // openMenu: the menu button's pop-up for the chosen console: its update when a
-// newer release is out, Uninstall, or Install; and Cancel.
+// newer release is out, Remove, or Install. Return closes it.
 func (h *hub) openMenu() {
 	if h.job != nil {
 		return
@@ -455,16 +455,18 @@ func (h *hub) openMenu() {
 			latest := *r.latest
 			rows = append(rows, row{"Update to " + latest.Tag, func() { h.updateJob(latest) }})
 		} else if _, known := installedVersion(h.root, g); !known && g.Repo != "" {
-			rows = append(rows, row{"Get latest", func() { h.updateJob(g) }})
+			rows = append(rows, row{"Get Latest", func() { h.updateJob(g) }})
 		}
-		rows = append(rows, row{"Uninstall", func() {
-			h.openSheet("Uninstall "+g.Name+"?", 1, // Cancel first: a deletion is never one press away
-				row{"Delete app and data", func() { h.uninstallJob(g) }}, row{"Cancel", nil})
+		rows = append(rows, row{"Remove", func() { // Cancel chosen: a deletion is never one press away
+			h.openSheet("Remove "+g.Name+"?", 0, row{"Cancel", nil}, row{"Remove with Data", func() { h.uninstallJob(g) }})
 		}})
 	case g.Repo != "":
 		rows = append(rows, row{"Install", func() { h.installJob(g) }})
 	}
-	rows = append(rows, row{"Cancel", nil})
+	if len(rows) == 0 {
+		h.say("No release yet")
+		return
+	}
 	h.openSheet(g.Name, 0, rows...)
 }
 
@@ -588,7 +590,7 @@ func (h *hub) choose() {
 	case g.Repo == "":
 		h.say("No release yet")
 	default:
-		h.openSheet("Install "+g.Name+"?", 0, row{"Install", func() { h.installJob(g) }}, row{"Cancel", nil})
+		h.openSheet("Install "+g.Name+"?", 1, row{"Cancel", nil}, row{"Install", func() { h.installJob(g) }})
 	}
 }
 
@@ -611,11 +613,11 @@ func (h *hub) updateJob(latest game) {
 }
 
 func (h *hub) uninstallJob(g game) {
-	h.startJob("Uninstalling", false, func(ctx context.Context, _ func(int)) jobResult {
+	h.startJob("Removing…", false, func(ctx context.Context, _ func(int)) jobResult {
 		if e := uninstallGame(ctx, h.root, g); e != nil {
-			return jobResult{msg: "Uninstall failed", err: e}
+			return jobResult{msg: "Can't remove it", err: e}
 		}
-		return jobResult{msg: "Uninstalled", fresh: g.ID}
+		return jobResult{msg: "Removed", fresh: g.ID}
 	})
 }
 
