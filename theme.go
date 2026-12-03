@@ -9,10 +9,10 @@ package main
 // each colour RRGGBB as the screen shows it, Light Mode included. style is
 // minimal (a dark box, rows in capitals, a dot beside the chosen one), modern
 // (a rounded box, the chosen row on the accent's bar) or classic (a rounded
-// panel: box its paper, frame its line; then 64 more colours, the title
-// strip's 32 rows and the chosen row's band, a gradient each). Later fields
-// after a space are ignored. Anything short of a whole value is no pop-up: the
-// hub then makes the look's own, as popup_env would, Classic's flat. Emulators
+// panel: box its paper, frame its line). Later fields after a space are
+// ignored, Classic's gradients among them: its title strip is the bar's colour
+// and its chosen row pick, each flat. Anything short of a whole value is no
+// pop-up: the hub then makes the look's own, as popup_env would. Emulators
 // started from the hub inherit the variable as it is.
 
 import (
@@ -36,15 +36,14 @@ const (
 type popupLook struct {
 	style                                   style
 	box, frame, title, text, pick, pickText color.RGBA
-	head, band                              [popRow]color.RGBA // classic's title strip and chosen row
 }
 
 type theme struct {
 	look
 	popupLook
-	set bool // the pop-up is Q2_POPUP's
-	// its faces: a name, a name's second line, the bar and small print, the bar's title
-	big, line, small, bold *face
+	// its faces: a name, a name's second line, the bar and a pop-up's title, the
+	// bar's title, a pop-up's rows, a message
+	big, line, small, bold, row, note *face
 }
 
 func readTheme() theme {
@@ -52,14 +51,15 @@ func readTheme() theme {
 }
 
 func newTheme(l look, env string) theme {
-	t := theme{look: l, big: sans20, line: sans17, small: sans17, bold: sans17}
+	t := theme{look: l, big: sans20, line: sans17, small: sans17, bold: sans17, row: sans15, note: sans19}
 	switch {
 	case l.classic():
-		t.big, t.line, t.small, t.bold = classic19, classic19, classic15, classic15
+		t.big, t.line, t.small, t.bold, t.row, t.note = classic19, classic19, classic15, classic15, classic16, classic15
 	case l.theme == themeModern:
 		t.bold = bold18
 	}
-	if t.popupLook, t.set = parsePopup(env); !t.set {
+	var whole bool
+	if t.popupLook, whole = parsePopup(env); !whole {
 		t.popupLook = l.popup()
 	}
 	return t
@@ -74,11 +74,7 @@ func (l *look) popup() popupLook {
 	case themeModern:
 		return popupLook{style: styleModern, box: grey(0x1c), frame: grey(0x3a), title: l.ink, text: grey(0xaa), pick: l.accent, pickText: l.on}
 	}
-	p := popupLook{style: styleClassic, box: l.page, frame: l.barLine(), title: l.ink, text: l.ink, pick: l.accent, pickText: l.on}
-	for i := range p.head {
-		p.head[i], p.band[i] = l.gloss(i, popRow), l.accent
-	}
-	return p
+	return popupLook{style: styleClassic, box: l.page, frame: l.barLine, title: l.ink, text: l.ink, pick: l.accent, pickText: l.on}
 }
 
 func hexColour(s string) (color.RGBA, bool) {
@@ -101,27 +97,15 @@ func parsePopup(s string) (t popupLook, whole bool) {
 	default:
 		return t, false
 	}
-	need := 7
-	if t.style == styleClassic {
-		need += 2 * popRow
-	}
-	if len(f) < need {
+	if len(f) < 7 {
 		return t, false
 	}
-	cs := []*color.RGBA{&t.box, &t.frame, &t.title, &t.text, &t.pick, &t.pickText}
-	for i := 1; i < need; i++ {
-		c, ok := hexColour(f[i])
+	for i, to := range []*color.RGBA{&t.box, &t.frame, &t.title, &t.text, &t.pick, &t.pickText} {
+		c, ok := hexColour(f[i+1])
 		if !ok {
 			return t, false
 		}
-		switch {
-		case i <= 6:
-			*cs[i-1] = c
-		case i <= 6+popRow:
-			t.head[i-7] = c
-		default:
-			t.band[i-7-popRow] = c
-		}
+		*to = c
 	}
 	return t, true
 }

@@ -68,6 +68,7 @@ type hub struct {
 	scr  screen
 	in   *input
 
+	im       *image.RGBA // the screen, drawn again each frame
 	theme    theme
 	idx      int     // the chosen console: target, wrapped
 	target   int     // the shelf's goal, unwrapped
@@ -210,11 +211,8 @@ func (h *hub) present(offset int) {
 	case h.sheet != nil:
 		v.ask, v.rows, v.askSel = h.sheet.title, h.sheet.rows, h.sheet.sel
 	}
-	if g := h.gs[h.idx]; h.updates[g.ID].newer && installed(h.root, g) {
-		v.menuDot = true
-		if v.status == "" {
-			v.status = "Update available: " + h.updates[g.ID].latest.Tag
-		}
+	if g := h.gs[h.idx]; v.status == "" && h.updates[g.ID].newer && installed(h.root, g) {
+		v.status = "Update available: " + h.updates[g.ID].latest.Tag
 	}
 	if time.Now().Before(h.msgUntil) {
 		v.msg = h.msg
@@ -224,7 +222,11 @@ func (h *hub) present(offset int) {
 		v.animate, v.animT = true, now.Sub(h.restAt)
 		h.shown = artOf(h.root, h.gs[h.idx]).frameAt(v.animT)
 	}
-	if e := h.scr.present(frame(h.root, h.gs, v, &h.theme)); e != nil {
+	if h.im == nil {
+		h.im = image.NewRGBA(image.Rect(0, 0, viewW, viewH))
+	}
+	frame(h.im, h.root, h.gs, v, &h.theme)
+	if e := h.scr.present(h.im); e != nil {
 		log.Print(e)
 	}
 }
@@ -680,7 +682,7 @@ func (h *hub) launch(g game) {
 
 	// The emulator gets the heap pages used by the carousel. Artwork is
 	// reloaded from the card when the emulator exits or fails to start.
-	h.shown = nil
+	h.im, h.shown = nil, nil
 	clear(arts)
 	debug.FreeOSMemory()
 	c, e := startChild(h.root, g)

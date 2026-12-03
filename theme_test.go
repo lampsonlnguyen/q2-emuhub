@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// classicValue: a whole classic Q2_POPUP, the strip a grey ramp and the band a blue one.
+// classicValue: a whole classic Q2_POPUP, its gradients (the strip a grey ramp, the band a blue one) not read.
 func classicValue() string {
 	v := "classic ffffff 8a8a8a 000000 222222 2f6fd6 ffffff"
 	for i := 0; i < popRow; i++ {
@@ -29,7 +29,7 @@ var testTheme = newTheme(readLook("", "", time.Time{}), "")
 
 func TestThePopupReadsQ2PopupAndRefusesPartValues(t *testing.T) {
 	c, ok := parsePopup(classicValue())
-	if !ok || c.style != styleClassic || c.pick != rgb(0x2f6fd6) || c.head[0] != rgb(0xeeeeee) || c.band[1] != rgb(0x307fde) {
+	if !ok || c.style != styleClassic || c.box != rgb(0xffffff) || c.frame != rgb(0x8a8a8a) || c.title != rgb(0) || c.text != rgb(0x222222) || c.pick != rgb(0x2f6fd6) || c.pickText != rgb(0xffffff) {
 		t.Fatalf("%+v", c)
 	}
 	m, ok := parsePopup("modern 1c1c1c 3a3a3a ffffff aaaaaa ff3b30 ffffff")
@@ -41,7 +41,7 @@ func TestThePopupReadsQ2PopupAndRefusesPartValues(t *testing.T) {
 	}
 	for _, junk := range []string{"", "minimal", "sepia 000000 000000 000000 000000 000000 000000",
 		"modern 000000 000000 000000 000000 000000", "modern 000000 000000 000000 000000 000000 00000g",
-		"modern 000000 000000 000000 000000 000000 0000000", "classic 000000 000000 000000 000000 000000 000000",
+		"modern 000000 000000 000000 000000 000000 0000000", "classic 000000 000000 000000 000000 000000", " ",
 		"modern 000000 000000 000000 000000 000000 FFFFFF"} {
 		if _, ok := parsePopup(junk); ok {
 			t.Errorf("%q taken", junk)
@@ -66,7 +66,7 @@ func TestTheScreenWearsTheTheme(t *testing.T) {
 	} {
 		th := testLook(t, c.theme, c.light, c.popup)
 		name := fmt.Sprint(c.theme, c.light)
-		im := frame(r, gs, view{idx: 1, progress: -1}, &th)
+		im := framed(r, gs, view{idx: 1, progress: -1}, &th)
 		// the page, the plank and nothing else behind the consoles
 		for _, p := range []struct {
 			y    int
@@ -76,36 +76,57 @@ func TestTheScreenWearsTheTheme(t *testing.T) {
 				t.Errorf("%s: row %d %v, want %v", name, p.y, got, p.want)
 			}
 		}
-		bar := th.bar
+		// the bar: one colour, and Classic's line under it
+		line, rows := th.bar, th.barHeight()
 		if th.classic() {
-			bar = th.gloss(3, barClassic-1)
-			if got := at(im, 30, barClassic-1); got != th.barLine() {
-				t.Errorf("%s: the bar's line %v", name, got)
+			line = th.barLine
+		}
+		for y := 0; y < rows; y++ {
+			want := th.bar
+			if y == rows-1 {
+				want = line
+			}
+			if got := at(im, 30, y); got != want {
+				t.Errorf("%s: bar's row %d %v, want %v", name, y, got, want)
 			}
 		}
-		if got := at(im, 30, 3); got != bar {
-			t.Errorf("%s: bar %v, want %v", name, got, bar)
+		if got := at(im, 30, rows); got != th.page {
+			t.Errorf("%s: under the bar %v", name, got)
 		}
-		// the page dots: the chosen one lit
+		// the page dots, the chosen one in the ink's tone; the menu's three dots, on no disc
 		n := len(gs)
-		if got := at(im, viewW/2-(n-1)*7+1*14, dotsY); got != th.lit {
+		if got := at(im, viewW/2-(n-1)*8+1*16, dotsY); got != th.drawn(0xeeeeee) {
 			t.Errorf("%s: chosen dot %v", name, got)
 		}
-		if got := at(im, viewW/2-(n-1)*7+3*14, dotsY); got != th.unlit {
+		if got := at(im, viewW/2-(n-1)*8+3*16, dotsY); got != th.drawn(0x555555) {
 			t.Errorf("%s: other dot %v", name, got)
 		}
+		cx, cy := menuCentre(&th)
+		for dx, want := range map[int]color.RGBA{-9: th.ink, 0: th.ink, 9: th.ink, 5: th.page, 14: th.page} {
+			if got := at(im, cx+dx, cy); got != want {
+				t.Errorf("%s: menu button at %d %v, want %v", name, dx, got, want)
+			}
+		}
 		// the question: its chosen row as the pop-up marks it
-		q := frame(r, gs, view{idx: 1, progress: -1, ask: "Install N64?", rows: []string{"Cancel", "Install"}, askSel: 1}, &th)
+		q := framed(r, gs, view{idx: 1, progress: -1, ask: "Install N64?", rows: []string{"Cancel", "Install"}, askSel: 1}, &th)
 		h := popH(&th, 2)
 		y, x := (viewH-h)/2, (viewW-popW)/2
 		row := y + popTop(&th) + popRow
 		switch th.style {
 		case styleClassic:
-			if got := at(q, x+popW-20, row+16); got != th.band[16] {
-				t.Errorf("%s: band %v", name, got)
-			}
-			if got := at(q, x+popW-20, y+3); got != th.head[3] {
-				t.Errorf("%s: strip %v", name, got)
+			for i := 0; i < h; i++ { // flat: the strip the bar's colour, its line, the rows, the chosen one pick
+				want := th.box
+				switch {
+				case i < popRow:
+					want = th.bar
+				case i == popRow:
+					want = th.frame
+				case i >= row-y:
+					want = th.pick
+				}
+				if got := at(q, x+popW-20, y+i); got != want {
+					t.Errorf("%s: pop-up's row %d %v, want %v", name, i, got, want)
+				}
 			}
 		case styleModern:
 			if got := at(q, x+popW-14, row+16); got != th.pick {
@@ -120,9 +141,10 @@ func TestTheScreenWearsTheTheme(t *testing.T) {
 			t.Errorf("%s: touch rows", name)
 		}
 		// a message: one flat box in the middle
-		m := frame(r, gs, view{idx: 1, progress: -1, msg: "Removed"}, &th)
-		if got := at(m, viewW/2, 140); got != th.drawn(0x2b2b2b) {
-			t.Errorf("%s: toast %v", name, got)
+		m := framed(r, gs, view{idx: 1, progress: -1, msg: "Removed"}, &th)
+		box, under, got := th.drawn(0x2b2b2b), at(im, viewW/2, 140), at(m, viewW/2, 140)
+		if want := uint8(int(under.R) + (int(box.R)-int(under.R))*0xee/255); got.R != want {
+			t.Errorf("%s: toast %v, want %d", name, got, want)
 		}
 	}
 }
@@ -144,7 +166,7 @@ func TestTheHubTakesItsThemeFromQ2Popup(t *testing.T) {
 	r := newRig(t, nil)
 	var th theme
 	r.get(func(h *hub) { th = h.theme })
-	if !th.set || th.pick != rgb(0xff3b30) {
+	if th.style != styleModern || th.pick != rgb(0xff3b30) {
 		t.Fatalf("%+v", th)
 	}
 }

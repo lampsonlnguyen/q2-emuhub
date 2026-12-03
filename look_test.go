@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -33,27 +34,29 @@ func testLook(t *testing.T, theme int, light bool, popup string) theme {
 
 func TestTheLookOfEachTheme(t *testing.T) {
 	for _, c := range []struct {
-		config                            string
-		page, ink, bar, accent, lit, rest uint32
+		config                                   string
+		page, ink, quiet, bar, accent, lit, rest uint32
 	}{
-		{"", 0x000000, 0xffffff, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e},
-		{"[IPOD]\nLIGHT=1\n", 0xf4f4f4, 0x161616, 0xf4f4f4, 0xbbbbbb, 0x383838, 0xe9e9ec},
-		{"[IPOD]\nMINIMAL_ACCENT=7\n", 0x000000, 0xffffff, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e}, // Ivory is Minimal's
-		{"[IPOD]\nMINIMAL_ACCENT=9\n", 0x000000, 0xffffff, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e}, // Classic Blue isn't
-		{"[IPOD]\nTHEME=1\nLIGHT=1\n", 0xffffff, 0x000000, 0xffffff, 0x008ade, 0x207cde, 0xe9e9ec},
-		{"[IPOD]\nTHEME=1\nCLASSIC_LIGHT_ACCENT=7\n", 0x000000, 0xffffff, 0x000000, 0x008ade, 0x207cde, 0x2c2c2e}, // Ivory isn't Classic's
-		{"[IPOD]\nTHEME=1\nCLASSIC_LIGHT_ACCENT=0\n", 0x000000, 0xffffff, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e},
-		{"[IPOD]\nTHEME=3\nCLASSIC_LIGHT_ACCENT=10\nACCENT=1\n", 0x000000, 0xffffff, 0x000000, 0xffbbdd, 0xffb6de, 0x2c2c2e},
-		{"[IPOD]\nTHEME=2\nACCENT=4\n", 0x000000, 0xffffff, 0x000000, 0x2a6ad8, 0x2a6ad8, 0x2c2c2e},
-		{"[IPOD]\nTHEME=2\nACCENT=4\nLIGHT=1\n", 0xf4f4f4, 0x161616, 0xdedede, 0x2a6ad8, 0x2a6ad8, 0xe9e9ec},
-		{"[IPOD]\nTHEME=2\nACCENT=9\n", 0x000000, 0xffffff, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e},
+		{"", 0x000000, 0xffffff, 0x8c8c8c, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e},
+		{"[IPOD]\nLIGHT=1\n", 0xf4f4f4, 0x161616, 0x7b7b7b, 0xf4f4f4, 0xbbbbbb, 0x383838, 0xe9e9ec},
+		{"[IPOD]\nMINIMAL_ACCENT=7\n", 0x000000, 0xffffff, 0x8c8c8c, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e}, // Ivory is Minimal's
+		{"[IPOD]\nMINIMAL_ACCENT=9\n", 0x000000, 0xffffff, 0x8c8c8c, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e}, // Classic Blue isn't
+		{"[IPOD]\nTHEME=1\nLIGHT=1\n", 0xffffff, 0x000000, 0x000000, 0xcecbce, 0x008ade, 0x207cde, 0xe9e9ec},
+		{"[IPOD]\nTHEME=3\nLIGHT=1\nCLASSIC_LIGHT_ACCENT=0\n", 0xffffff, 0x000000, 0x000000, 0xcecbce, 0x424242, 0x272727, 0xe9e9ec}, // Graphite's band, either half
+		{"[IPOD]\nTHEME=1\nCLASSIC_LIGHT_ACCENT=7\n", 0x000000, 0xffffff, 0x8a8a8a, 0x1c1c1c, 0x008ade, 0x207cde, 0x2c2c2e},          // Ivory isn't Classic's
+		{"[IPOD]\nTHEME=1\nCLASSIC_LIGHT_ACCENT=0\n", 0x000000, 0xffffff, 0x8a8a8a, 0x1c1c1c, 0x424242, 0xd8d8d8, 0x2c2c2e},
+		{"[IPOD]\nTHEME=3\nCLASSIC_LIGHT_ACCENT=10\nACCENT=1\n", 0x000000, 0xffffff, 0x8a8a8a, 0x1c1c1c, 0xffbbdd, 0xffb6de, 0x2c2c2e},
+		{"[IPOD]\nTHEME=2\nACCENT=4\n", 0x000000, 0xffffff, 0xaaaaaa, 0x000000, 0x2a6ad8, 0x2a6ad8, 0x2c2c2e},
+		{"[IPOD]\nTHEME=2\nACCENT=4\nLIGHT=1\n", 0xf4f4f4, 0x161616, 0x606060, 0xdedede, 0x2a6ad8, 0x2a6ad8, 0xe9e9ec},
+		{"[IPOD]\nTHEME=2\nACCENT=9\n", 0x000000, 0xffffff, 0xaaaaaa, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e},
 		// not as the firmware writes it: its defaults
-		{"THEME=2\n[IPOD]\nTHEME=4\nMINIMAL_ACCENT=x\nLIGHT=3\n[Q2POD]\nTHEME=2\n", 0x000000, 0xffffff, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e},
-		{"[IPOD]\r\n THEME = 2 \r\nACCENT=0004\r\nTHEME=1\r\n", 0x000000, 0xffffff, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e},
+		{"THEME=2\n[IPOD]\nTHEME=4\nMINIMAL_ACCENT=x\nLIGHT=3\n[Q2POD]\nTHEME=2\n", 0x000000, 0xffffff, 0x8c8c8c, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e},
+		{"[IPOD]\r\n THEME = 2 \r\nACCENT=0004\r\nTHEME=1\r\n", 0x000000, 0xffffff, 0xaaaaaa, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e},
+		{"[IPOD]\nTHEME=-1\nMINIMAL_ACCENT=\nLIGHT=+1\n[", 0x000000, 0xffffff, 0x8c8c8c, 0x000000, 0x424242, 0xd8d8d8, 0x2c2c2e},
 	} {
 		l := lookOf(t, c.config, "", noon)
-		if l.page != rgb(c.page) || l.ink != rgb(c.ink) || l.bar != rgb(c.bar) || l.accent != rgb(c.accent) || l.lit != rgb(c.lit) || l.rest != rgb(c.rest) {
-			t.Errorf("%q: %+v", c.config, l)
+		if l.page != rgb(c.page) || l.ink != rgb(c.ink) || l.quiet != rgb(c.quiet) || l.bar != rgb(c.bar) || l.accent != rgb(c.accent) || l.lit != rgb(c.lit) || l.rest != rgb(c.rest) {
+			t.Errorf("%.80q: %+v", c.config, l)
 		}
 	}
 	if l := lookOf(t, "[IPOD]\nTHEME=3\nCLASSIC_LIGHT_ACCENT=10\n", "", noon); l.on != rgb(0x171717) || !l.classic() {
@@ -73,7 +76,7 @@ func TestTheCardTheme(t *testing.T) {
 	const aubergine = "q2theme 1\nname Aubergine\naccent #c04a8a\ncolor bg #1e1226\nbattery inside\nend\n"
 	for _, theme := range []string{"0", "2"} { // Minimal and Modern take it, in its own half
 		l := lookOf(t, "[IPOD]\nLIGHT=1\nTHEME="+theme+"\n", aubergine, noon)
-		if l.light || l.page != rgb(0x1e1226) || l.bar != rgb(0x1e1226) || l.accent != rgb(0xc04a8a) || l.lit != rgb(0xc04a8a) || l.ink != rgb(0xffffff) {
+		if l.light || l.page != rgb(0x1e1226) || l.bar != rgb(0x1e1226) || l.accent != rgb(0xc04a8a) || l.lit != rgb(0xc04a8a) || l.ink != rgb(0xffffff) || l.rest != l.drawn(0x2c2c2c) || l.rest == rgb(0x2c2c2c) {
 			t.Errorf("theme %s: %+v", theme, l)
 		}
 	}
@@ -94,9 +97,10 @@ func TestTheCardTheme(t *testing.T) {
 	plain := lookOf(t, "", "", noon)
 	for _, junk := range []string{"q2theme 1\naccent #c04a8a\n", "q2theme 2\naccent #c04a8a\nend\n", "accent #c04a8a\nend\n",
 		"q2theme 1\naccent #c04a8a\nend\nmore\n", "q2theme 1\naccent #c04a8a\x00\nend\n", "q2theme 1\naccent #c04a8\nend\n",
-		"q2theme 1\naccent  #c04a8a\nend\n", "q2theme 1\naccent #c04a8ag\nend\n", "q2theme 1\naccent #+04a8a\nend\n"} {
+		"q2theme 1\naccent  #c04a8a\nend\n", "q2theme 1\naccent #c04a8ag\nend\n", "q2theme 1\naccent #+04a8a\nend\n",
+		"\n", "q2theme 1", "end", "q2theme 1\naccent #c04a8a\n#" + strings.Repeat("x", 16384) + "\nend\n"} {
 		if l := lookOf(t, "", junk, noon); l != plain {
-			t.Errorf("%q taken", junk)
+			t.Errorf("%.80q taken", junk)
 		}
 	}
 }

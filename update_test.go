@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"image"
 	"io"
 	"net/http"
 	"os"
@@ -214,9 +215,13 @@ func TestTheMenuOffersAnUpdateTheCheckFound(t *testing.T) {
 	r.scr.mu.Lock()
 	im := r.scr.last
 	r.scr.mu.Unlock()
-	cx, cy := menuCentre(&testTheme)
-	if c := im.RGBAAt(cx+11, cy-11); c != testTheme.lit {
-		t.Errorf("no update mark on the menu button: %v", c)
+	var want *image.RGBA
+	r.get(func(h *hub) {
+		want = framed(r.root, h.gs, view{progress: -1, status: "Update available: v2.0"}, &testTheme)
+	})
+	band := func(im *image.RGBA) []byte { return im.Pix[(nameY-2)*im.Stride : (dotsY-6)*im.Stride] }
+	if !bytes.Equal(band(im), band(want)) {
+		t.Error("the update isn't named under the console")
 	}
 	r.tapMenu()
 	r.wait("the menu", func() bool { title, _, _ := r.sheet(); return title == "upd" })

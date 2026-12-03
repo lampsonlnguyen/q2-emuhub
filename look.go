@@ -36,8 +36,9 @@ type look struct {
 	theme            int
 	light            bool
 	page, ink, quiet color.RGBA // the page, its text, a caption's second line
-	rest, unlit, lit color.RGBA // a control at rest; a page dot, and the chosen one's
-	bar              color.RGBA // the status bar's, but for Classic's gloss
+	rest, lit        color.RGBA // a surface at rest; what is on
+	dot, dots        color.RGBA // the chosen page's dot, and the others'
+	bar, barLine     color.RGBA // the status bar, and Classic's line under it
 	accent, on       color.RGBA // the chosen row's, and its text
 	titled, clock24  bool       // the bar's middle names the page; the clock's form
 }
@@ -125,26 +126,35 @@ func readLook(config, card string, now time.Time) look {
 	if luma(tone) > 160 { // a pale accent: Pink
 		l.on = rgb(0x171717)
 	}
-	if l.theme == themeModern && l.light && paged == 0 {
-		l.bar = rgb(0xdedede)
-	}
-	l.quiet, l.unlit = l.drawn(0xaaaaaa), l.drawn(0x4a4a4a)
-	if l.classic() { // Cover Flow's artist there
-		if l.quiet = l.ink; !l.light {
-			l.quiet = rgb(0x8a8a8a)
+	l.dot, l.dots = l.drawn(0xeeeeee), l.drawn(0x555555) // Now Playing's page dots
+	// a caption's second line is Cover Flow's artist; Classic's bar is one flat
+	// colour, in the light the middle of the firmware's gloss
+	switch l.theme {
+	case themeMinimal:
+		l.quiet = l.drawn(0x8c8c8c)
+	case themeModern:
+		l.quiet = l.drawn(0xaaaaaa)
+		if l.light && paged == 0 {
+			l.bar = rgb(0xdedede)
+		}
+	default:
+		l.accent = rgb(tone)
+		if l.bar, l.barLine, l.quiet = rgb(0x1c1c1c), rgb(0x333333), rgb(0x8a8a8a); l.light {
+			l.bar, l.barLine, l.quiet = rgb(0xcecbce), rgb(0x5a595a), l.ink
 		}
 	}
-	l.rest = rgb(0x2c2c2e)
-	if l.light {
+	switch {
+	case paged != 0:
+		l.rest = l.drawn(0x2c2c2c)
+	case l.light:
 		l.rest = rgb(0xe9e9ec)
+	default:
+		l.rest = rgb(0x2c2c2e)
 	}
 	// what is on: the chosen row's colour, or where that is a grey, and over
 	// Classic's pages, its lighter tone
 	if l.lit = l.accent; l.classic() || neutral(tone) {
-		l.lit = rgb(lit)
-		if l.light {
-			l.lit = l.drawn(lit)
-		}
+		l.lit = l.drawn(lit)
 	}
 	return l
 }

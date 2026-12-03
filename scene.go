@@ -18,14 +18,14 @@ const (
 	plankTop    = 204 // the plank the consoles stand on
 	plankBottom = 216
 	feetY       = 210
-	nameY       = 234
-	statusY     = 262
+	nameY       = 232
 	dotsY       = 294
 	progressY   = 293
 	spacing     = 150 // centre to neighbour
 	spacingFar  = 105 // and on past it
 	liftPx      = 8   // the chosen console, off the plank
 	progressW   = 120
+	dotStep     = 16 // from a page dot to the next
 )
 
 // view is what the screen shows.
@@ -42,7 +42,6 @@ type view struct {
 	ask      string        // a pop-up's title: the menu, or a question
 	rows     []string      // its rows
 	askSel   int           // its chosen row
-	menuDot  bool          // the menu button marks an update
 	msg      string        // a toast
 	now      time.Time
 }
@@ -76,8 +75,8 @@ func place(d float64) (x, pct, lift int) {
 	return viewW/2 + int(math.Round(off)), pct, lift
 }
 
-func frame(root string, gs []game, v view, t *theme) *image.RGBA {
-	im := image.NewRGBA(image.Rect(0, 0, viewW, viewH))
+// frame draws v on im, a whole view.
+func frame(im *image.RGBA, root string, gs []game, v view, t *theme) {
 	fill(im, im.Rect, t.page)
 	fill(im, image.Rect(0, plankTop, viewW, plankBottom), t.rest)
 	n := len(gs)
@@ -132,47 +131,37 @@ func frame(root string, gs []game, v view, t *theme) *image.RGBA {
 	if status == "" {
 		status = statusOf(root, cur)
 	}
+	statusY := nameY + 32 // the two lines as far apart as Cover Flow's
+	if t.classic() {
+		statusY = nameY + 24
+	}
 	t.line.centred(im, viewW/2, statusY, status, t.quiet, false)
 	if v.progress >= 0 {
 		x := (viewW - progressW) / 2
-		fill(im, image.Rect(x, progressY, x+progressW, progressY+3), t.unlit)
+		fill(im, image.Rect(x, progressY, x+progressW, progressY+3), t.dots)
 		fill(im, image.Rect(x, progressY, x+progressW*min(v.progress, 100)/100, progressY+3), t.lit)
-	} else { // the page dots, as Q2 Pod's pages have them
+	} else { // the page dots, as Now Playing has them
 		for j := 0; j < n; j++ {
-			c := t.unlit
+			c := t.dots
 			if j == v.idx {
-				c = t.lit
+				c = t.dot
 			}
-			drawDot(im, viewW/2-(n-1)*7+j*14, dotsY, c)
+			x := viewW/2 - (n-1)*dotStep/2 + j*dotStep
+			rrect(im, x-4, dotsY-4, 8, 8, 4, c)
 		}
 	}
 	drawStatusBar(im, t, v.st, v.now, "Emu Hub")
-	drawMenuButton(im, t, v.menuDot)
+	drawMenuButton(im, t)
 
 	switch {
 	case v.ask != "":
-		dim(im, 0.55)
+		dim(im)
 		popup(im, t, v.ask, v.rows, v.askSel)
 	case v.msg != "":
 		toast(im, t, v.msg)
 	}
 	if v.crt > 0 {
 		collapse(im, v.crt)
-	}
-	return im
-}
-
-// drawDot: a page dot, 7 px across, at (cx, cy).
-func drawDot(im *image.RGBA, cx, cy int, c color.RGBA) {
-	for y := -4; y <= 4; y++ {
-		for x := -4; x <= 4; x++ {
-			switch d := x*x + y*y; {
-			case d <= 9:
-				blendInt(im, cx+x, cy+y, c, 255)
-			case d <= 16:
-				blendInt(im, cx+x, cy+y, c, 255*(16-d)/7)
-			}
-		}
 	}
 }
 
@@ -233,12 +222,9 @@ func collapse(im *image.RGBA, c float64) {
 	}
 }
 
-// The menu button, under the status bar at the right, as Q2 Pod's Now
-// Playing has its More: three dots in a disc, and the accent's dot on it when
-// the chosen console has an update.
-const menuR = 15
-
-func menuCentre(t *theme) (int, int) { return viewW - 30, t.barHeight() + 21 }
+// The menu button, under the status bar at the right, as Q2 Pod's Now Playing
+// has its More: three bare dots.
+func menuCentre(t *theme) (int, int) { return viewW - 48, t.barHeight() + 20 }
 
 const menuSlop = 24 // allow a tap to drift after it starts on the button
 
@@ -248,30 +234,9 @@ func menuHit(t *theme, x, y int) bool {
 	return abs(x-cx) <= 32 && abs(y-cy) <= 32
 }
 
-func drawMenuButton(im *image.RGBA, t *theme, dot bool) {
+func drawMenuButton(im *image.RGBA, t *theme) {
 	cx, cy := menuCentre(t)
-	disc(im, cx, cy, menuR, t.rest)
-	for _, dx := range []int{-6, 0, 6} {
-		disc(im, cx+dx, cy, 2, t.ink)
-	}
-	if dot {
-		disc(im, cx+11, cy-11, 6, t.page)
-		disc(im, cx+11, cy-11, 4, t.lit)
-	}
-}
-
-// disc: a filled circle of radius r at (cx, cy), its edge softened, with integers.
-func disc(im *image.RGBA, cx, cy, r int, c color.RGBA) {
-	for y := -r - 1; y <= r+1; y++ {
-		for x := -r - 1; x <= r+1; x++ {
-			d := x*x + y*y
-			switch {
-			case d <= (r-1)*(r-1):
-				blendInt(im, cx+x, cy+y, c, 255)
-			case d <= (r+1)*(r+1):
-				// across the 2 px rim, d runs (r-1)^2..(r+1)^2: 4r wide
-				blendInt(im, cx+x, cy+y, c, 255*((r+1)*(r+1)-d)/(4*r))
-			}
-		}
+	for dx := -9; dx <= 9; dx += 9 {
+		rrect(im, cx+dx-2, cy-2, 5, 4, 2, t.ink)
 	}
 }

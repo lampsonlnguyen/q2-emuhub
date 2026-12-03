@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"image/color/palette"
@@ -62,8 +63,10 @@ func TestAGIFBesideThePNGIsPlayed(t *testing.T) {
 	}
 	// the chosen console shows the frame; a neighbour the still
 	v := view{idx: 1, progress: -1, animate: true, animT: 60 * time.Millisecond}
-	if frame(r, gs, v, &testTheme) == nil {
-		t.Fatal("no frame")
+	still := v
+	still.animate = false
+	if bytes.Equal(framed(r, gs, v, &testTheme).Pix, framed(r, gs, still, &testTheme).Pix) {
+		t.Fatal("the chosen console stands still")
 	}
 }
 

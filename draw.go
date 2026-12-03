@@ -3,7 +3,6 @@ package main
 import (
 	"image"
 	"image/color"
-	"math"
 	"strings"
 )
 
@@ -18,9 +17,12 @@ type face struct {
 }
 
 var (
-	sans20, sans17       = loadFace("sans20"), loadFace("sans17") // Minimal and Modern
-	bold18               = loadFace("bold18")                     // Modern's title
-	classic19, classic15 = loadFace("classic19"), loadFace("classic15")
+	sans20, sans19 = loadFace("sans20"), loadFace("sans19") // Minimal and Modern
+	sans17, sans15 = loadFace("sans17"), loadFace("sans15")
+	bold18         = loadFace("bold18") // Modern's title
+	classic19      = loadFace("classic19")
+	classic16      = loadFace("classic16")
+	classic15      = loadFace("classic15")
 )
 
 func loadFace(name string) *face {
@@ -104,16 +106,12 @@ func (f *face) draw(im *image.RGBA, x, y int, s string, c color.RGBA, caps bool)
 	}
 }
 
+const textEdge = 36 // a line's room from the sides, clear of the glass's corners: Cover Flow's captions'
+
 // centred draws s centred on cx.
 func (f *face) centred(im *image.RGBA, cx, y int, s string, c color.RGBA, caps bool) {
-	s = f.fit(s, im.Bounds().Dx()-16, caps)
+	s = f.fit(s, viewW-2*textEdge, caps)
 	f.draw(im, cx-f.width(s, caps)/2, y, s, c, caps)
-}
-
-func blend(im *image.RGBA, x, y int, c color.RGBA, a float64) {
-	if a > 0 {
-		blendInt(im, x, y, c, int(min(a, 1)*255+0.5))
-	}
 }
 
 // blendInt: c over the pixel at a/255, with integers (the hub is soft-float).
@@ -129,29 +127,38 @@ func blendInt(im *image.RGBA, x, y int, c color.RGBA, a int) {
 	p[3] = 255
 }
 
-// rrect: a box rounded r, antialiased, its row i rows[i] (the last past them),
-// as Q2 Pod's and Buddy's pop-ups draw theirs.
-func rrect(im *image.RGBA, x, y, w, h int, r float64, rows []color.RGBA) {
-	hw, hh := float64(w)/2, float64(h)/2
-	cx, cy := float64(x)+hw, float64(y)+hh
-	for Y := y; Y < y+h; Y++ {
-		c := rows[min(Y-y, len(rows)-1)]
-		for X := x; X < x+w; X++ {
-			qx := math.Abs(float64(X)+0.5-cx) - hw + r
-			qy := math.Abs(float64(Y)+0.5-cy) - hh + r
-			d := math.Hypot(math.Max(qx, 0), math.Max(qy, 0)) + math.Min(math.Max(qx, qy), 0) - r
-			blend(im, X, Y, c, 0.5-d)
+// rrect: a box rounded r, its edge softened with integers, at its colours'
+// alpha; row i is rows[i] (the last past them).
+func rrect(im *image.RGBA, x, y, w, h, r int, rows ...color.RGBA) {
+	for j := 0; j < h; j++ {
+		c, in, edge := rows[min(j, len(rows)-1)], 0, min(j, h-1-j)
+		for ; edge < r && in < r; in++ { // a corner's pixel: how much of it is in the circle, by sixteen samples
+			n := 0
+			for k := 0; k < 16; k++ {
+				dx, dy := 8*(r-in)-(2*(k&3)+1), 8*(r-edge)-(2*(k>>2)+1)
+				if dx*dx+dy*dy <= 64*r*r {
+					n++
+				}
+			}
+			blendInt(im, x+in, y+j, c, n*int(c.A)/16)
+			blendInt(im, x+w-1-in, y+j, c, n*int(c.A)/16)
+		}
+		if c.A == 255 {
+			fill(im, image.Rect(x+in, y+j, x+w-in, y+j+1), c)
+			continue
+		}
+		for i := x + in; i < x+w-in; i++ {
+			blendInt(im, i, y+j, c, int(c.A))
 		}
 	}
 }
 
-// dim darkens the whole view under a pop-up, as Buddy's menu does.
-func dim(im *image.RGBA, by float64) {
-	k := 256 - int(by*256)
+// dim darkens the whole view by half under a pop-up, as Q2 Pod's do.
+func dim(im *image.RGBA) {
 	for i := 0; i < len(im.Pix); i += 4 {
-		im.Pix[i] = uint8(int(im.Pix[i]) * k >> 8)
-		im.Pix[i+1] = uint8(int(im.Pix[i+1]) * k >> 8)
-		im.Pix[i+2] = uint8(int(im.Pix[i+2]) * k >> 8)
+		im.Pix[i] >>= 1
+		im.Pix[i+1] >>= 1
+		im.Pix[i+2] >>= 1
 	}
 }
 
@@ -178,89 +185,69 @@ func popH(t *theme, n int) int {
 
 // popup draws Q2 Pod's pop-up centred in the view: the title, then rows, sel
 // the chosen one (-1 none) on Classic's band, Modern's accent bar or beside
-// Minimal's dot. It returns the first row's y.
-func popup(im *image.RGBA, t *theme, title string, rows []string, sel int) int {
+// Minimal's dot.
+func popup(im *image.RGBA, t *theme, title string, rows []string, sel int) {
 	x, h := (viewW-popW)/2, popH(t, len(rows))
 	y := (viewH - h) / 2
-	top := y + popTop(t)
-	caps := t.caps()
+	top, caps, ty := y+popTop(t), t.caps(), y
 	if t.style == styleClassic {
-		rrect(im, x-1, y-1, popW+2, h+2, 13, []color.RGBA{t.frame})
+		rrect(im, x-1, y-1, popW+2, h+2, 13, t.frame)
 		fill := make([]color.RGBA, h)
 		for i := range fill {
 			switch {
 			case i < popRow:
-				fill[i] = t.head[i]
+				fill[i] = t.bar
 			case i == popRow:
 				fill[i] = t.frame
+			case sel >= 0 && (y+i-top)/popRow == sel:
+				fill[i] = t.pick
 			default:
 				fill[i] = t.box
 			}
 		}
-		for i := 0; sel >= 0 && i < popRow; i++ {
-			fill[top-y+sel*popRow+i] = t.band[i]
-		}
-		rrect(im, x, y, popW, h, 12, fill)
+		rrect(im, x, y, popW, h, 12, fill...)
 	} else {
-		r := 6.0
+		r := 6
 		if t.style == styleModern {
 			r = 12
 		}
-		rrect(im, x, y, popW, h, r, []color.RGBA{t.frame})
-		rrect(im, x+2, y+2, popW-4, h-4, r-2, []color.RGBA{t.box})
-	}
-	tf := t.big // a title too wide for it takes the smaller face before it is cut
-	if tf.width(title, caps) > popW-24 {
-		tf = t.small
-	}
-	ty := y + (popRow-tf.h)/2
-	if t.style != styleClassic {
+		rrect(im, x, y, popW, h, r, t.frame)
+		rrect(im, x+2, y+2, popW-4, h-4, r-2, t.box)
 		ty += 4
 	}
-	title = tf.fit(title, popW-24, caps)
-	tf.draw(im, viewW/2-tf.width(title, caps)/2, ty, title, t.title, caps)
+	title = t.small.fit(title, popW-24, caps)
+	t.small.draw(im, viewW/2-t.small.width(title, caps)/2, ty+(popRow-t.small.h)/2, title, t.title, caps)
 	for i, s := range rows {
-		ry, on := top+i*popRow, i == sel
-		if on && t.style == styleModern {
-			rrect(im, x+10, ry+1, popW-20, popRow-2, 6, []color.RGBA{t.pick})
-		}
-		if on && t.style == styleMinimal {
-			rrect(im, x+dotX, ry+(popRow-6)/2, 6, 6, 3, []color.RGBA{t.pick})
-		}
-		rx := x + (popW-t.big.width(s, caps))/2
-		switch t.style {
-		case styleClassic:
-			rx = x + popIn
-		case styleMinimal:
-			rx = x + dotX + 16
-		}
-		c := t.text
+		ry, on, c := top+i*popRow, i == sel, t.text
 		if on {
 			c = t.pickText
 		}
-		// a row too wide for its room takes the smaller face, centred again, before it is cut
-		rf, room := t.big, popW-(rx-x)-12
-		if t.style == styleModern {
+		rx, room := x+popIn, popW-popIn-12
+		switch t.style {
+		case styleModern:
 			room = popW - 24
-		}
-		if rf.width(s, caps) > room {
-			rf = t.small
-			s = rf.fit(s, room, caps)
-			if t.style == styleModern {
-				rx = x + (popW-rf.width(s, caps))/2
+			s = t.row.fit(s, room, caps)
+			rx = x + (popW-t.row.width(s, caps))/2
+			if on {
+				rrect(im, x+10, ry+1, popW-20, popRow-2, 6, t.pick)
+			}
+		case styleMinimal:
+			rx, room = x+dotX+16, popW-dotX-16-12
+			if on {
+				rrect(im, x+dotX, ry+(popRow-6)/2, 6, 6, 3, t.pick)
 			}
 		}
-		rf.draw(im, rx, ry+(popRow-rf.h)/2, s, c, caps)
+		t.row.draw(im, rx, ry+(popRow-t.row.h)/2, t.row.fit(s, room, caps), c, caps)
 	}
-	return top
 }
 
 // toast: a message in the middle for a moment, as Q2 Pod's: one flat box.
 func toast(im *image.RGBA, t *theme, msg string) {
 	const h = 39
-	msg = t.small.fit(msg, 331-44, false)
-	w := t.small.width(msg, false) + 44
+	msg = t.note.fit(msg, 331-44, false)
+	w := t.note.width(msg, false) + 44
 	box := t.drawn(0x2b2b2b)
-	rrect(im, (viewW-w)/2, 138, w, h, 12, []color.RGBA{box})
-	t.small.centred(im, viewW/2, 138+(h-t.small.h)/2, msg, t.ink, false)
+	box.A = 0xee
+	rrect(im, (viewW-w)/2, 138, w, h, 12, box)
+	t.note.centred(im, viewW/2, 138+(h-t.note.h)/2, msg, t.ink, false)
 }
