@@ -40,10 +40,10 @@ jobs:
         with:
           name: host-test-frames
           path: test/out/
-  beta:
+  release:
     needs: build
     if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'beta: ')
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && (startsWith(github.event.head_commit.message, 'beta: ') || startsWith(github.event.head_commit.message, 'release: '))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -52,13 +52,15 @@ jobs:
         with:
           name: emuhub-card
           path: dist
-      - name: Publish hardware-test prerelease
+      - name: Publish tested release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           set -euo pipefail
-          tag=$(printf '%s\n' "$MESSAGE" | head -n1 | sed 's/^beta: //')
-          [[ "$tag" =~ ^v[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
-          gh release create "$tag" dist/emuhub-card.zip --target "$GITHUB_SHA" --prerelease --title "EmuHub $tag" --notes "Shared ROM library hardware-test build. CI uses Liberation Sans instead of the nonredistributable Ronaldo font. Back up your SD card before installation. Physical Q2 validation pending."
+          tag=$(printf '%s\n' "$MESSAGE" | head -n1 | sed -E 's/^(beta|release): //')
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
+          flags=(--latest)
+          if [[ "$tag" == *-beta.* ]]; then flags=(--prerelease); fi
+          gh release create "$tag" dist/emuhub-card.zip --target "$GITHUB_SHA" "${flags[@]}" --title "EmuHub $tag" --notes "Shared ROM library release. Playdate is Coming Soon; PS1 storage is unchanged. CI uses Liberation Sans instead of the nonredistributable Ronaldo font. Back up your SD card before installation. Physical Q2 validation pending."
