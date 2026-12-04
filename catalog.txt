@@ -55,9 +55,4 @@ keep: ROMs Covers .cover-cache
 env: Q2_ATARI_ROMS={dir}/ROMs
 folders: ROMs Covers
 
-repo: lampsonlnguyen/q2-playdate
-console: playdate
-name: Playdate
-needs: ROMs/playdate or Get Games (shared-library release required)
-keep: games saves
-root: yes
+# Playdate remains a Coming soon preview until hardware validation is complete.
