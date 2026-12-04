@@ -423,6 +423,17 @@ int update_available(const Emu *g) {
  * first, so a stop part-way leaves no half emulator. */
 
 /* is this one of the player's own (catalogue "keep:", names separated by spaces)? */
+/* Preserve legacy user data even before the updated emulator has migrated it.
+ * Do not apply this policy to PSX, whose existing catalogue remains authoritative. */
+static const char *legacy_keep(const char *id) {
+    if (!strcmp(id, "boy")) return "ROMs Saves saves bios settings.cfg favorites.txt recent.txt config.cfg";
+    if (!strcmp(id, "n64")) return "ROMs Roms SaveGames SaveStates Covers settings.ini .cover-cache";
+    if (!strcmp(id, "pico8")) return "carts covers cdata library.cfg recent.txt";
+    if (!strcmp(id, "atari2600")) return "ROMs Covers .cover-cache";
+    if (!strcmp(id, "playdate")) return "games saves";
+    return "";
+}
+
 static int kept(const char *keep, const char *name) {
     size_t l = strlen(name);
     for (const char *p = keep; *p;) {
@@ -435,7 +446,7 @@ static int kept(const char *keep, const char *name) {
 }
 
 /* everything under path (a folder); 1 if all went */
-static int remove_tree(const char *path, const char *keep, int depth) {
+static int remove_tree(const char *path, const char *keep, const char *legacy, int depth) {
     DIR *d = opendir(path);
     if (!d) return 0;
     struct dirent *e;
@@ -443,12 +454,12 @@ static int remove_tree(const char *path, const char *keep, int depth) {
     char sub[512];
     while ((e = readdir(d))) {
         if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
-        if (keep && kept(keep, e->d_name)) continue;
+        if ((keep && kept(keep, e->d_name)) || (legacy && kept(legacy, e->d_name))) continue;
         snprintf(sub, sizeof sub, "%s/%s", path, e->d_name);
         DIR *s = depth < 8 ? opendir(sub) : 0; /* a folder if it opens as one */
         if (s) {
             closedir(s);
-            ok &= remove_tree(sub, 0, depth + 1);
+            ok &= remove_tree(sub, 0, 0, depth + 1);
             ok &= rmdir(sub) == 0;
         } else
             ok &= unlink(sub) == 0;
@@ -466,7 +477,7 @@ int game_uninstall(int gi, char *err, size_t errn) {
     game_dir(g->id, dir, sizeof dir);
     snprintf(bin, sizeof bin, "%s/q2-%s", dir, g->id);
     if (access(bin, F_OK) == 0 && unlink(bin)) return snprintf(err, errn, "its program couldn't be deleted (is the card read-only?)"), 0;
-    int ok = remove_tree(dir, g->keep, 0);
+    int ok = remove_tree(dir, g->keep, legacy_keep(g->id), 0);
     rmdir(dir); /* goes only if nothing was kept */
     printf("uninstalled %s%s\n", g->id, ok ? "" : " (some files stayed)");
     g->version[0] = 0;
@@ -838,7 +849,7 @@ static int zip_card(const uint8_t *d, unsigned n, unsigned *count_out, unsigned 
     return 1;
 }
 
-static int unpack(const uint8_t *d, unsigned n, const char *folder, char *err, size_t errn) {
+static int unpack(const uint8_t *d, unsigned n, const char *folder, const Emu *g, char *err, size_t errn) {
     unsigned count, cd;
     char prefix[200];
     if (!zip_card(d, n, &count, &cd, prefix, sizeof prefix, err, errn)) return 0;
@@ -868,6 +879,18 @@ static int unpack(const uint8_t *d, unsigned n, const char *folder, char *err, s
             return snprintf(err, errn, "the zip is damaged (%s)", rel), 0;
         }
         snprintf(path, sizeof path, "%s%s", dir, rel);
+        /* Never replace a user's retained file with a packaged default. */
+        char top[256];
+        size_t tl = strcspn(rel, "/");
+        if (tl < sizeof top) {
+            memcpy(top, rel, tl);
+            top[tl] = 0;
+            if ((kept(g->keep, top) || kept(legacy_keep(g->id), top)) && !access(path, F_OK)) {
+                free(out);
+                ++files;
+                continue;
+            }
+        }
         snprintf(tmp, sizeof tmp, "%s.part", path);
         mkdirs(path);
         FILE *f = fopen(tmp, "wb");
@@ -1068,7 +1091,7 @@ static void *install_main(void *arg) {
     if (!pinned && dir_exists(root) && !dir_exists(in)) rename(root, in);
     if (pinned && dir_exists(in) && !dir_exists(root)) rename(in, root);
     printf("net: installing %s into %s\n", g->id, pinned ? root : in);
-    int ok = unpack((const uint8_t *)b.d, b.n, pinned ? root : in, err, sizeof err);
+    int ok = unpack((const uint8_t *)b.d, b.n, pinned ? root : in, g, err, sizeof err);
     free(b.d);
     if (!ok) {
         copy(net.msg, sizeof net.msg, err);
