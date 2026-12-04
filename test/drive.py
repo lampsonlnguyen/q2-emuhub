@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""Runs the host build of q2-emuhub as Q2 Pod would (fake /dev/fb0 from fbshim.so, input as
+datagrams on /tmp/q2-emuhub.input.sock, TERM to end it), against a GitHub made of files (AT_API:
+a file:// folder), with test/fakegame standing in for PSX Emu's binary.
+
+It checks: a .psxemu at the card's root (the player's games only) moves into .emuhub/emus; Centre
+on a console with no emulator installed opens Downloads at it, which asks GitHub; GET installs the
+release; the sheet's Play starts it from its folder with Q2 Pod's sound arguments and every datagram
+is passed on; Centre on the console starts it straight away; Uninstall keeps the player's games;
+a console with no emulator says so; every frame shown matches the whole frame. Frames land in
+OUT_DIR/*.raw (view.py makes them PNGs).
+
+Usage: drive.py BUILD_DIR OUT_DIR"""
+import json, os, shutil, socket, subprocess, sys, tempfile, time, zipfile
+
+build, outdir = map(os.path.abspath, sys.argv[1:3])
+repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SOCK = '/tmp/q2-emuhub.input.sock'
+tmp = tempfile.mkdtemp()
+card, gh = os.path.join(tmp, 'card'), os.path.join(tmp, 'github')
+app = os.path.join(card, '.emuhub')
+os.makedirs(app)
+shutil.copy(os.path.join(build, 'q2-emuhub'), app)
+shutil.copy(os.path.join(repo, 'card', '.emuhub', 'q2app'), app)
+shutil.copytree(os.path.join(repo, 'card', '.emuhub', 'assets'), os.path.join(app, 'assets'))
+# an older copy's leftovers in the folder itself: the Game Boy Color's model, and a look that assets/ has
+open(os.path.join(app, '03-gameboycolor.q2m'), 'wb').write(b'old')
+shutil.copy(os.path.join(app, 'assets', 'look.q2l'), app)
+shutil.copy(os.path.join(repo, 'catalog.txt'), app)
+fake = open(os.path.join(build, 'fakegame'), 'rb').read() + b'\0/mnt/mmc/.psxemu\0'  # its fallback folder, as PSX Emu has
+
+def release(owner_repo, tag, zipname, members):
+    d = os.path.join(gh, 'api', 'repos', owner_repo)
+    os.makedirs(d, exist_ok=True)
+    zp = os.path.join(gh, 'dl', owner_repo, tag, zipname)
+    os.makedirs(os.path.dirname(zp), exist_ok=True)
+    with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED) as z:
+        for name, data in members.items():
+            z.writestr(name, data)
+    rel = [{'tag_name': tag, 'name': tag, 'published_at': '2026-11-30T10:00:00Z', 'body': 'Faster.', 'draft': False,
+            'prerelease': False, 'assets': [{'name': zipname, 'size': os.path.getsize(zp), 'browser_download_url': 'file://' + zp}]}]
+    json.dump(rel, open(os.path.join(d, 'releases'), 'w'))
+
+release('Carbon-66/Q2-PSXEmu', 'v0.3', 'q2-psxemu-card.zip',
+        {'.psxemu/q2-psxemu': fake, '.psxemu/q2app': b'name=PSX Emu\ngame=1\naudio=1\nneeds=devices\n',
+         '.psxemu/README.txt': b'psx\n', '.psxemu/games/': b''})
+
+release('lampsonlnguyen/q2-n64', 'v0.9.0', 'n64.zip',
+        {'.n64/q2-n64': open(os.path.join(build, 'fakegame'), 'rb').read(), '.n64/q2app': b'name=N64\ngame=1\naudio=1\nrow=games\nneeds=devices\n',
+         '.n64/roms.ini': b'db\n'})
+
+release('SlayTheEarth/q2-boy', 'v0.4.4', 'q2-boy_v0.4.4.zip',
+        {'Copy-to-SD/.boy/q2-boy': open(os.path.join(build, 'fakegame'), 'rb').read(),
+         'Copy-to-SD/.boy/q2app': b'name=Pocket Boy\ngame=1\naudio=2\ngameview=1\nrow=games\nroot=1\nneeds=devices\n',
+         'Source/package/Copy-to-SD/.boy/q2app': b'name=Pocket Boy\n'})
+
+# a .psxemu at the root with only the player's games and BIOS (an old install's leftovers)
+root_psx = os.path.join(card, '.psxemu')
+os.makedirs(os.path.join(root_psx, 'games'))
+os.makedirs(os.path.join(root_psx, 'bios'))
+open(os.path.join(root_psx, 'games', 'Crash.cue'), 'w').write('the player\'s own')
+open(os.path.join(root_psx, 'bios', 'scph1001.bin'), 'w').write('bios')
+psx = os.path.join(app, 'emus', 'psxemu')
+# ASCII Turn, this launcher's earlier name, left an emulator in .asciiturn/emus and its record
+old = os.path.join(card, '.asciiturn')
+os.makedirs(os.path.join(old, 'emus', 'pico8'))
+open(os.path.join(old, 'emus', 'pico8', 'cart.p8'), 'w').write('cart')
+open(os.path.join(old, 'asciiturn.sav'), 'w').write('# old\n')
+# N64's data folder at the root, as an N64 run from .n64 makes it, with a ROM and a save
+os.makedirs(os.path.join(card, 'q2-n64', 'ROMs'))
+os.makedirs(os.path.join(card, 'q2-n64', 'SaveGames'))
+open(os.path.join(card, 'q2-n64', 'ROMs', 'Mario.z64'), 'w').write('rom')
+open(os.path.join(card, 'q2-n64', 'SaveGames', 'Mario.eep'), 'w').write('save')
+
+dump = os.path.join(tmp, 'fb.raw')
+env = dict(os.environ, LD_PRELOAD=os.path.join(build, 'fbshim.so'), FB_DUMP=dump, FB_FINAL=os.path.join(tmp, 'fb.final'),
+           AT_API='file://' + os.path.join(gh, 'api'), TZ='UTC', AT_TEST_DELAY_MS='1200',
+           FB_MEM=os.path.join(tmp, 'fb.mem'), FAKE_DRAW='1')
+if os.path.exists(SOCK):
+    os.unlink(SOCK)
+# Q2 Pod's side of the sound: Emu Hub (audio=2) and the emulators ask in /tmp/q2-emuhub.audio
+import threading
+CAPS = '/tmp/q2-addon.caps'
+had_caps = open(CAPS).read() if os.path.exists(CAPS) else None
+open(CAPS, 'w').write('game audio2 gameview dim volume\n')
+HUB_AUDIO = '/tmp/q2-emuhub.audio'
+sound_log, fw_stop = [], threading.Event()
+def firmware():
+    while not fw_stop.is_set():
+        try:
+            a = open(HUB_AUDIO).read().strip()
+        except OSError:
+            a = None
+        if a == 'game':
+            open(HUB_AUDIO + '.t', 'w').write('plughw:0,0 80\n'); os.rename(HUB_AUDIO + '.t', HUB_AUDIO)
+            sound_log.append('take')
+        elif a == 'music':
+            os.unlink(HUB_AUDIO); sound_log.append('back')
+        time.sleep(0.03)
+threading.Thread(target=firmware, daemon=True).start()
+proc = subprocess.Popen([os.path.join(app, 'q2-emuhub')], env=env, cwd=tmp)
+log = os.path.join(app, 'emuhub.log')
+fails = []
+
+def logtext():
+    return open(log).read() if os.path.exists(log) else ''
+
+def wait_for(cond, secs, what):
+    end = time.time() + secs
+    while time.time() < end:
+        if cond():
+            return True
+        time.sleep(0.05)
+    fails.append(f'no {what} after {secs} s')
+    return False
+
+def check(ok, what):
+    print(('ok: ' if ok else 'FAIL: ') + what)
+    if not ok:
+        fails.append(what)
+
+wait_for(lambda: os.path.exists(SOCK), 5, 'input socket')
+s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+
+def send(m):
+    s.sendto(m.encode(), SOCK)
+    time.sleep(0.03)
+
+def key(code):
+    send(f'k d {code}'); send(f'k u {code}'); time.sleep(0.3)
+
+def wheel(steps):  # clockwise (next) for positive steps
+    for _ in range(abs(steps)):
+        send(f'w {-30 if steps > 0 else 30}')
+    time.sleep(0.4)
+
+def tap(x, y):
+    send(f't d {x} {y}'); send(f't u {x} {y}'); time.sleep(0.4)
+
+def snap(name, wait=0.6):
+    time.sleep(wait)
+    open(os.path.join(outdir, name + '.raw'), 'wb').write(open(dump, 'rb').read())
+
+time.sleep(1.0)
+check(not os.path.exists(root_psx) and os.path.exists(os.path.join(psx, 'games', 'Crash.cue')),
+      "PSX Emu's folder at the card's root moved into .emuhub/emus with the player's games")
+check(not os.path.exists(os.path.join(card, 'q2-n64')) and os.path.exists(os.path.join(app, 'emus', 'n64', 'ROMs', 'Mario.z64'))
+      and os.path.exists(os.path.join(app, 'emus', 'n64', 'SaveGames', 'Mario.eep')), "N64's q2-n64 at the root moved into emus/n64")
+check(os.path.exists(os.path.join(app, 'emus', 'pico8', 'cart.p8')) and not os.path.exists(os.path.join(old, 'emus')),
+      "ASCII Turn's emulators moved into .emuhub/emus")
+shutil.rmtree(old)  # the player deletes it
+check(not os.path.exists(os.path.join(app, '03-gameboycolor.q2m')) and not os.path.exists(os.path.join(app, 'look.q2l')),
+      "an older copy's assets in the folder itself are tidied away")
+snap('1-consoles')
+key(218)  # Centre on the PlayStation: no PSX Emu yet, so Downloads opens at it
+check(wait_for(lambda: 'downloads: open at 0' in logtext(), 3, 'Downloads'), 'Centre on a console with nothing installed opens Downloads')
+snap('2-downloads-checking', 0.3)
+check(wait_for(lambda: 'downloads: check done' in logtext(), 8, 'GitHub check'), 'Downloads asked GitHub on opening')
+snap('3-downloads-get', 0.4)
+key(218)  # GET
+time.sleep(0.5)
+snap('4-downloads-installing', 0.2)
+check(wait_for(lambda: 'downloads: install done' in logtext(), 10, 'install'), 'GET installed the release')
+check(os.path.exists(os.path.join(psx, 'q2-psxemu')) and os.path.exists(os.path.join(psx, 'games', 'Crash.cue')),
+      "the release unpacked into emus/psxemu beside the player's games")
+snap('5-downloads-installed', 0.4)
+key(218)  # the sheet: Play, Uninstall, Cancel
+snap('6-sheet', 0.4)
+key(218)  # Play
+check(wait_for(lambda: os.path.exists(os.path.join(psx, 'started.txt')), 3, 'PSX Emu started'), "the sheet's Play starts the emulator")
+time.sleep(0.3)
+for m in ['w -40', 'k d 218', 'k u 218', 't d 100 200', 't u 100 200']:
+    send(m)
+time.sleep(0.3)
+started = open(os.path.join(psx, 'started.txt')).read()
+check(f'cwd {psx}' in started and 'argv1 plughw:0,0' in started and 'argv2 80' in started,
+      'started in its folder with the sound arguments')
+send('k d 171'); time.sleep(0.8)  # the fake emulator ends on Play/Pause
+rec = open(os.path.join(psx, 'received.txt')).read().split('\n')
+check(rec[:5] == ['w -40', 'k d 218', 'k u 218', 't d 100 200', 't u 100 200'], 'input passed on untouched')
+check(wait_for(lambda: 'psxemu ended with 0' in logtext(), 3, 'back from PSX Emu'), 'the consoles come back when it ends')
+send('k u 171')
+snap('7-consoles-after-play', 1.0)
+os.unlink(os.path.join(psx, 'started.txt'))
+key(218)  # Centre on the PlayStation: PSX Emu now starts straight away
+check(wait_for(lambda: os.path.exists(os.path.join(psx, 'started.txt')), 3, 'second start'), 'Centre on an installed console starts its emulator')
+time.sleep(0.3); send('k d 171'); time.sleep(0.8); send('k u 171')
+check(wait_for(lambda: logtext().count('psxemu ended with 0') == 2, 3, 'second end'), 'back again')
+time.sleep(0.6)
+tap(49, 40)  # the "..." icon
+check(wait_for(lambda: logtext().count('downloads: open at') == 2, 3, 'Downloads by the dots'), 'the dots open Downloads')
+key(218)  # the sheet
+wheel(1)  # Uninstall
+key(218)
+snap('8-confirm', 0.4)
+wheel(-1)  # from Cancel up to Uninstall
+key(218)
+time.sleep(0.4)
+check(not os.path.exists(os.path.join(psx, 'q2-psxemu')) and os.path.exists(os.path.join(psx, 'games', 'Crash.cue'))
+      and os.path.exists(os.path.join(psx, 'bios', 'scph1001.bin')) and not os.path.exists(os.path.join(psx, 'README.txt')),
+      "Uninstall took the emulator and kept the player's games and BIOS")
+snap('9-uninstalled', 0.4)
+tap(326, 40)  # the x
+time.sleep(0.4)
+wheel(1)  # the Playdate: no emulator in the catalogue
+key(218)
+snap('10-no-emulator', 0.5)
+wheel(2)  # the Nintendo 64: N64 not installed, so Downloads opens at its row
+key(218)
+check(wait_for(lambda: 'downloads: open at 1' in logtext(), 3, 'Downloads at N64'), "Centre on the N64 opens Downloads at N64's row")
+time.sleep(0.4)
+key(218)  # GET
+n64 = os.path.join(app, 'emus', 'n64')
+check(wait_for(lambda: logtext().count('downloads: install done') == 2, 10, 'N64 install'), 'GET installed N64')
+key(218); key(218)  # the sheet, Play
+check(wait_for(lambda: os.path.exists(os.path.join(n64, 'started.txt')), 3, 'N64 started'), 'N64 starts')
+time.sleep(0.3)
+st = open(os.path.join(n64, 'started.txt')).read()
+check(f'env Q2N64_DATA={n64}\n' in st and f'cwd {n64}' in st, 'N64 starts from emus/n64 with its data in that folder')
+check(sorted(os.listdir(card)) == ['.emuhub'], "the card's root holds only .emuhub")
+check(sound_log[-1:] == ['take'] and 'argv1 plughw:0,0' in st and 'argv2 80' in st, 'an audio=1 emulator gets the sound from Q2 Pod as its arguments')
+send('k d 170'); time.sleep(0.9); send('k u 170')  # Return held: it has no gameview=1, so Emu Hub ends it
+check(wait_for(lambda: 'Return held: ending n64' in logtext() and 'n64 ended with 143' in logtext(), 4, 'back from N64'),
+      'Return held ends an emulator without gameview=1')
+check(wait_for(lambda: sound_log[-1:] == ['back'], 2, 'sound back'), 'and the sound goes back to the music')
+snap('11-n64-downloads-after', 0.8)
+wheel(-1)  # the Game Boy: Pocket Boy, which also plays the NES
+key(218)
+check(wait_for(lambda: 'downloads: open at 2' in logtext(), 3, 'Downloads at Pocket Boy'), "Centre on the Game Boy opens Downloads at Pocket Boy's row")
+time.sleep(0.4)
+key(218)  # GET
+boy = os.path.join(app, 'emus', 'boy')
+check(wait_for(lambda: logtext().count('downloads: install done') == 3, 10, 'Pocket Boy install'), 'GET installed Pocket Boy from the folder holding q2app')
+key(218); key(218)  # the sheet, Play
+check(wait_for(lambda: 'audio2' in (open(os.path.join(boy, 'started.txt')).read() if os.path.exists(os.path.join(boy, 'started.txt')) else ''), 5, 'Pocket Boy started'), 'Pocket Boy starts')
+st = open(os.path.join(boy, 'started.txt')).read()
+check('argc 1' in st and 'audio2 plughw:0,0 80' in st, 'an audio=2 emulator asks for the sound itself, through Emu Hub, and gets the answer')
+send('k d 171'); time.sleep(0.8); send('k u 171')
+check(wait_for(lambda: 'boy ended with 0' in logtext(), 3, 'back from Pocket Boy'), 'back from Pocket Boy')
+check(wait_for(lambda: sound_log[-1:] == ['back'] and not os.path.exists('/tmp/q2-boy.audio'), 2, 'sound back'), "it held the sound at its end: Emu Hub gives it back")
+wheel(1)  # back to the N64
+tap(326, 40)  # inspect
+snap('12-inspect', 1.0)
+def frame():
+    time.sleep(0.15)
+    return open(dump, 'rb').read()
+for x in range(150, 230, 10):  # a drag turns it: then it holds still for 3 s
+    send(f't {"d" if x == 150 else "m"} {x} 160')
+send('t u 230 160')
+time.sleep(0.4)
+f1 = frame(); time.sleep(1.2); f2 = frame()
+check(f1 == f2, 'after a drag the spin holds')
+time.sleep(2.0); f3 = frame(); time.sleep(0.5); f4 = frame()
+check(f3 != f4, 'and spins again 3 s after the drag')
+tap(49, 40)  # the ?: the Nintendo 64's history
+snap('13-history', 0.8)
+for _ in range(6):
+    send('w -40')
+snap('14-history-scrolled', 0.6)
+key(170)  # Return closes the history, not inspect
+snap('15-history-closed', 0.6)
+key(218)  # Centre: pause
+time.sleep(0.8)
+fs = [frame() for _ in range(4)]  # (a dump caught mid-write can differ: any two alike in a row is still)
+check(any(fs[k] == fs[k + 1] for k in range(3)), 'Centre pauses the spin while inspecting')
+key(170)  # Return: out of inspect
+time.sleep(0.8); f1 = frame(); time.sleep(0.6); f2 = frame()
+check(f1 != f2, 'leaving inspect spins again after a pause')
+tap(49, 40)  # the dots: Downloads
+tap(49, 40)  # the gear: Settings
+snap('16-settings', 0.5)
+key(218)  # Centre: hide uninstalled emulators
+check(open(os.path.join(app, 'settings.cfg')).read().count('hide_uninstalled=1\n'), 'the setting is saved')
+snap('17-settings-on', 0.4)
+wheel(1)  # Background
+key(218)  # Sand (the default) -> Slate
+check('background=Slate' in open(os.path.join(app, 'settings.cfg')).read(), 'the background is saved')
+snap('17b-settings-sand', 0.4)
+key(170)  # back to Downloads
+snap('18-downloads-gear', 0.4)
+key(170)  # back to the row: only the N64 is installed now
+check(wait_for(lambda: 'row: 3 of 7 consoles' in logtext(), 3, 'the row filtered'), 'the row shows only consoles with an emulator installed (N64, and Pocket Boy\'s Game Boy and NES)')
+snap('19-row-filtered', 1.0)
+send('k d 170')  # Return: quit
+check(wait_for(lambda: proc.poll() is not None, 3, 'quit'), 'Return quits')
+txt = logtext()
+check('differed from the whole frame' in txt and ', 0 differed' in txt, 'every frame shown was the whole frame')
+import re as _re
+check(any(int(n) > 0 for n in _re.findall(r'\((\d+) unchanged frames not drawn\)', txt)), 'frames with nothing changed are not drawn')
+if proc.poll() is None:
+    proc.terminate()
+print(txt[-1500:])
+fw_stop.set()
+if had_caps is None: os.unlink(CAPS)
+else: open(CAPS, 'w').write(had_caps)
+shutil.rmtree(tmp, ignore_errors=True)
+print('\nFAILED: ' + '; '.join(fails) if fails else '\nall passed')
+sys.exit(1 if fails else 0)

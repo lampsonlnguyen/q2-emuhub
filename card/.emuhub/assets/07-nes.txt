@@ -1,0 +1,9 @@
+NES (Nintendo, 1985)
+
+Nintendo released the Family Computer, or Famicom, in Japan in July 1983. Two years later, after the 1983 crash had left American shops wary of video games, it came to North America redesigned as the Nintendo Entertainment System.
+
+Nintendo sold it as an entertainment system rather than a games console: a grey, front-loading box like a VCR, launched alongside R.O.B., a toy robot that played along with two games. A lockout chip let only cartridges Nintendo had approved run on it.
+
+Inside, a Ricoh processor built around the 6502 ran at 1.79 MHz. Super Mario Bros., The Legend of Zelda, Metroid, Mega Man and Final Fantasy all started on it, and its D-pad controller became the template for those that followed.
+
+It sold about 62 million before the Super NES replaced it, and Nintendo stopped making it in 1995.

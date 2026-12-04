@@ -1,0 +1,7 @@
+PICO-8 (Lexaloffle, 2015)
+
+PICO-8 is a "fantasy console": a game machine that never existed as hardware, made by Joseph White's Lexaloffle Games and first released in 2015. It runs on computers, and now on players like this one.
+
+Its limits are the point. The screen is 128 x 128 pixels in a fixed 16-color palette, there are four channels of chip sound, and a game must fit on a 32 KB cartridge, its Lua code held to 8,192 tokens. Code, sprites, maps, sound effects and music are all made with editors built into PICO-8 itself.
+
+Cartridges are shared as small PNG pictures with the game stored inside, and the built-in Splore browser finds thousands of free ones made by its community. Celeste began as a PICO-8 game made in four days in 2015, before it became a full release in 2018.

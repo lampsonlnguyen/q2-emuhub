@@ -1,2 +1,6 @@
+build/
 dist/
-/q2-emuhub
+test/out/
+__pycache__/
+test/host_live
+*.ttf

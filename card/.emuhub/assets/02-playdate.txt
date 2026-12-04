@@ -1,0 +1,9 @@
+Playdate (Panic, 2022)
+
+Playdate is a handheld from Panic, the Portland company behind the Mac apps Transmit and Nova, and publisher of Firewatch and Untitled Goose Game. Teenage Engineering designed its yellow case with them.
+
+It has a 400 x 240 black-and-white screen with no backlight, sharp in sunlight, a D-pad, A and B buttons, and a crank on its side that games use as a control.
+
+Panic announced it in May 2019 and shipped the first units in April 2022. Each came with a season of games: two new ones a week for twelve weeks, a surprise until they arrived, many by well-known indie developers.
+
+Anyone can make games for it with Panic's free SDK, and Catalog, a store on the device, sells them.

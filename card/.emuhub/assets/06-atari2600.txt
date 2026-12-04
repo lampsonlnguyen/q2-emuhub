@@ -1,0 +1,9 @@
+Atari 2600 (Atari, 1977)
+
+Atari launched the Video Computer System in September 1977 for $199. Its games came on swappable ROM cartridges, which made it the console that brought cartridge gaming into homes. It was renamed the Atari 2600 in 1982.
+
+The hardware was tiny even then: a MOS 6507 processor at 1.19 MHz and 128 bytes of RAM. There was no memory for a full picture, so games had to set up the TIA graphics chip line by line as the TV drew the screen, a technique programmers called racing the beam.
+
+Its 1980 version of Space Invaders sold the console by the million. In 1979, four Atari programmers left to found Activision, the first independent maker of console games, with hits like Pitfall!. A flood of weak games such as E.T. and a disappointing Pac-Man helped bring on the 1983 video game crash.
+
+The 2600 still sold about 30 million and stayed in production until 1992. This one is the wood-grain front of the early models.

@@ -1,0 +1,58 @@
+# Emu Hub catalogue: which emulator each console starts.
+#
+# One block an emulator, a blank line between. "repo" is its GitHub repository: the latest release's
+# card zip is what GET and UPDATE install, and the repository's name less "q2-", in lower case, is its
+# folder (as Q2 Pod's App Store names it), inside .emuhub/emus/.
+#   console  the models it plays: a .q2m file's name less "NN-" and ".q2m" (01-playstation.q2m), several
+#            separated by spaces
+#   name     what Downloads shows
+#   needs    what the player brings
+#   keep     what Uninstall leaves (the player's own files and folders, names separated by spaces)
+#   env      set when it starts (NAME=value, several separated by spaces; {dir} is its folder, {card} the
+#            card's root). N64 keeps its ROMs, saves and settings where Q2N64_DATA says: its own folder here
+#   folders  made in its folder for the player's files once it's installed ("ROMs Covers")
+#   data     a folder at the card's root the emulator keeps the player's files in when installed there
+#            (N64's q2-n64): moved into its folder here, merged with what's there
+#   folder   only for a card folder not named after the repository
+#   root     yes: install at the card's root, for an emulator that only works from there
+#
+# An emulator already at the card's root (from Q2 Pod's App Store, or copied by hand) is moved into
+# .emuhub/emus/ when Emu Hub starts, with its games, BIOS and saves, so it shows once in Q2 Pod.
+#
+# A "source:" line (a raw URL of this file) makes Emu Hub read the catalogue again from there each
+# time it checks GitHub, so a new emulator needs no new build.
+
+repo: Carbon-66/Q2-PSXEmu
+console: playstation
+name: PSX Emu
+needs: your own disc images
+keep: games bios saves psx.cfg
+
+repo: lampsonlnguyen/q2-n64
+console: nintendo64
+name: N64
+needs: your own ROMs
+keep: ROMs Roms SaveGames SaveStates Covers settings.ini
+env: Q2N64_DATA={dir}
+data: q2-n64
+
+repo: SlayTheEarth/q2-boy
+console: gameboy nes
+name: Pocket Boy
+needs: your own ROMs (q2-boy/ROMs on the card)
+
+repo: lampsonlnguyen/q2-pico8
+console: pico8
+name: PICO-8
+needs: carts, or Get Games in the app
+keep: carts covers cdata
+env: Q2_PICO8_DATA={dir}
+
+repo: lampsonlnguyen/q2-atari2600
+console: atari2600
+name: Atari 2600
+needs: your own ROMs
+keep: ROMs Covers
+env: Q2_ATARI_ROMS={dir}/ROMs
+data: atari2600
+folders: ROMs Covers
