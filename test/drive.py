@@ -49,7 +49,7 @@ release('lampsonlnguyen/q2-n64', 'v0.9.0', 'n64.zip',
         {'.n64/q2-n64': open(os.path.join(build, 'fakegame'), 'rb').read(), '.n64/q2app': b'name=N64\ngame=1\naudio=1\nrow=games\nneeds=devices\n',
          '.n64/roms.ini': b'db\n'})
 
-release('SlayTheEarth/q2-boy', 'v0.4.4', 'q2-boy_v0.4.4.zip',
+release('lampsonlnguyen/q2-boy', 'v0.4.4', 'q2-boy_v0.4.4.zip',
         {'Copy-to-SD/.boy/q2-boy': open(os.path.join(build, 'fakegame'), 'rb').read(),
          'Copy-to-SD/.boy/q2app': b'name=Pocket Boy\ngame=1\naudio=2\ngameview=1\nrow=games\nroot=1\nneeds=devices\n',
          'Source/package/Copy-to-SD/.boy/q2app': b'name=Pocket Boy\n'})
@@ -144,8 +144,12 @@ def snap(name, wait=0.6):
 time.sleep(1.0)
 check(not os.path.exists(root_psx) and os.path.exists(os.path.join(psx, 'games', 'Crash.cue')),
       "PSX Emu's folder at the card's root moved into .emuhub/emus with the player's games")
-check(not os.path.exists(os.path.join(card, 'q2-n64')) and os.path.exists(os.path.join(app, 'emus', 'n64', 'ROMs', 'Mario.z64'))
-      and os.path.exists(os.path.join(app, 'emus', 'n64', 'SaveGames', 'Mario.eep')), "N64's q2-n64 at the root moved into emus/n64")
+check(open(os.path.join(card, 'q2-n64', 'ROMs', 'Mario.z64')).read() == 'rom'
+      and open(os.path.join(card, 'q2-n64', 'SaveGames', 'Mario.eep')).read() == 'save',
+      "N64 legacy data stays at SD root")
+for system in ('gb', 'gbc', 'gba', 'nes', 'snes', 'n64', 'pico8', 'atari2600', 'playdate'):
+    check(os.path.isdir(os.path.join(card, 'ROMs', system)), 'shared ROM directory: ' + system)
+check(not os.path.exists(os.path.join(card, 'ROMs', 'psx')), 'PS1 layout unchanged')
 check(os.path.exists(os.path.join(app, 'emus', 'pico8', 'cart.p8')) and not os.path.exists(os.path.join(old, 'emus')),
       "ASCII Turn's emulators moved into .emuhub/emus")
 shutil.rmtree(old)  # the player deletes it

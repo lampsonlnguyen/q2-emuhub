@@ -300,11 +300,12 @@ static void old_name_move_in(void) {
     printf("moved ASCII Turn's emulators in from %s%s\n", old, dir_exists(old) ? " (some were in both: those stay)" : "");
 }
 
-/* an emulator's own folder at the card's root (catalogue "data:", e.g. q2-n64 with N64's ROMs and
- * saves) moved into its folder here, so the card's root holds only .emuhub */
+/* Never relocate shared-library emulator data, even with a stale catalogue. */
 void data_move_in(void) {
     for (int i = 0; i < n_games; ++i) {
-        if (!games[i].data[0]) continue;
+        if (!games[i].data[0] || !strcmp(games[i].id, "n64") ||
+            !strcmp(games[i].id, "atari2600") || !strcmp(games[i].id, "boy") ||
+            !strcmp(games[i].id, "pico8") || !strcmp(games[i].id, "playdate")) continue;
         char root[320], in[400], dir[320];
         snprintf(root, sizeof root, "%s/%s", card_root(), games[i].data);
         if (!dir_exists(root)) continue;
@@ -340,7 +341,21 @@ static void games_move_in(void) {
     }
 }
 
+/* Shared ROM folders are never children of an emulator installation. */
+static void shared_rom_folders(void) {
+    char root[320], path[400];
+    int n = snprintf(root, sizeof root, "%s/ROMs", card_root());
+    if (n < 0 || n >= (int)sizeof root) return;
+    if (mkdir(root, 0755) && !dir_exists(root)) return;
+    const char *systems[] = {"gb", "gbc", "gba", "nes", "snes", "n64", "pico8", "atari2600", "playdate"};
+    for (unsigned i = 0; i < sizeof systems / sizeof systems[0]; ++i) {
+        n = snprintf(path, sizeof path, "%s/%s", root, systems[i]);
+        if (n >= 0 && n < (int)sizeof path) mkdir(path, 0755);
+    }
+}
+
 void card_scan(void) {
+    shared_rom_folders();
     char path[400];
     for (int i = 0; i < n_games; ++i) {
         Emu *g = &games[i];
@@ -379,10 +394,11 @@ int emu_for_console(const char *console) {
 void catalogue_load(void) {
     static Emu tmp[MAX_GAMES];
     int n = 0;
-    char *t = read_file(CATALOG_CACHE, TEXT_MAX, 0);
+    /* Prefer the shipped catalogue to obsolete cached storage rules. */
+    char *t = read_file(CATALOG, TEXT_MAX, 0);
     if (t) n = catalog_parse(t, tmp, MAX_GAMES, catalog_source, sizeof catalog_source), free(t);
     if (!n) {
-        t = read_file(CATALOG, TEXT_MAX, 0);
+        t = read_file(CATALOG_CACHE, TEXT_MAX, 0);
         if (t) n = catalog_parse(t, tmp, MAX_GAMES, catalog_source, sizeof catalog_source), free(t);
     }
     memcpy(games, tmp, sizeof(Emu) * (size_t)n);

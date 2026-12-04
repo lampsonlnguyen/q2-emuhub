@@ -3,20 +3,22 @@
 An emulator launcher for the Shanling Q2 running [Q2 Pod](https://github.com/DiamondBond/q2-pod). Your consoles
 sit in a row of spinning 3D models drawn as ASCII art; pick one and press Centre to play. Emu-Hub gets each
 emulator for you from its GitHub releases, keeps it up to date, starts it, and takes you back to the row when
-you're done. Everything lives in one folder, `.emuhub`, so Q2 Pod's Games list shows one entry: **Emu-Hub**.
+you're done. Managed emulator binaries live under `.emuhub` where supported; shared games and persistent data live outside the install tree. Playdate remains root-installed because it uses fixed asset paths.
 
 ## Consoles
 
 | Console | Emulator | Put your games in |
 | --- | --- | --- |
 | PlayStation | [PSX Emu](https://github.com/Carbon-66/Q2-PSXEmu) | `.emuhub/emus/psxemu/games` (or `/PS1`); a BIOS in `.emuhub/emus/psxemu/bios` (optional) |
-| Nintendo 64 | [N64](https://github.com/lampsonlnguyen/q2-n64) | `.emuhub/emus/n64/ROMs` |
-| Game Boy, NES | [Pocket Boy](https://github.com/SlayTheEarth/q2-boy) | `q2-boy/ROMs/<system>` at the card's root (it also plays Game Boy Color, Game Boy Advance and Super NES) |
-| PICO-8 | [PICO-8](https://github.com/lampsonlnguyen/q2-pico8) | `q2-pico8/carts` at the card root (PICO-8 1.0.8+), or its own **Get Games** |
-| Atari 2600 | [Atari 2600](https://github.com/lampsonlnguyen/q2-atari2600) | `.emuhub/emus/atari2600/ROMs` |
-| Playdate | none yet | |
+| Nintendo 64 | [N64](https://github.com/lampsonlnguyen/q2-n64) | `ROMs/n64` |
+| Game Boy, NES | [Pocket Boy](https://github.com/lampsonlnguyen/q2-boy) | `ROMs/<system>` at the card's root (it also plays Game Boy Color, Game Boy Advance and Super NES) |
+| PICO-8 | [PICO-8](https://github.com/lampsonlnguyen/q2-pico8) | `ROMs/pico8`, or its own **Get Games** |
+| Atari 2600 | [Atari 2600](https://github.com/lampsonlnguyen/q2-atari2600) | `ROMs/atari2600` |
+| Playdate | [Playdate](https://github.com/lampsonlnguyen/q2-playdate) | `ROMs/playdate` (unpacked `.pdx` bundles) |
 
-No games or BIOS files come with Emu-Hub or the emulators: bring your own.
+No commercial games or BIOS files come with Emu-Hub: bring your own.
+
+**Rollout requirement:** These shared paths require the corresponding updated emulator releases. PS1 remains unchanged. Emu-Hub creates shared folders, while updated emulators import legacy files without replacing existing files. Retain originals until verified.
 
 ## What you need
 - Q2 Pod 1.9.0 or later (for the sound handover between Emu-Hub and the emulators)
@@ -32,17 +34,35 @@ computer hides it). Open **Library → Games → Emu-Hub**.
 
 **Already have an emulator on the card?** One installed at the card's root (`.psxemu`, `.n64`, `.pico8`,
 `.atari2600`, from Q2 Pod's App Store or copied by hand) is moved into `.emuhub/emus` when Emu-Hub starts,
-with your games, BIOS and saves, so it isn't downloaded again. The same goes for N64's `q2-n64` and the Atari's
-`atari2600` data folders, and for an install of ASCII Turn, Emu-Hub's earlier name (delete `.asciiturn`
-afterwards).
+with your games, BIOS and saves, so it isn't downloaded again. N64's `q2-n64` and Atari's `atari2600` data folders stay at the card root. Older ASCII Turn installations can still be imported; retain original files until verified.
 
 **Note:** `.emuhub` is also the folder of [lampsonlnguyen's Emu Hub](https://github.com/lampsonlnguyen/q2-emuhub)
 on Q2 Pod's App Store. Only one of the two can be on the card, and the App Store sees this one as that one.
 
+## Shared SD card layout
+
+```text
+ROMs/
+  gb/ gbc/ gba/ nes/ snes/
+  n64/
+  pico8/
+  atari2600/
+  playdate/
+q2-boy/          # saves and settings
+q2-pico8/        # covers, cdata and settings
+q2-n64/          # saves, states, covers and settings
+atari2600/       # covers and thumbnail cache
+q2-playdate/     # saves and logs
+.emuhub/         # managed emulator installations
+.playdate/       # root-pinned Playdate executable and helper
+```
+
+PS1 continues using its existing locations. Back up the card, update the individual emulators first, launch each updated emulator to import old files, and verify games and saves before removing any backups. Do not delete the old installation tree before migration. The shared library is not removed by EmuHub's individual emulator uninstall.
+
 ## Getting started
 1. Turn the wheel to a console and press **Centre**.
 2. Its emulator isn't installed yet, so **Downloads** opens at it. Press **Centre** on **GET**.
-3. Copy your games to the folder in the table above (or use PICO-8's Get Games).
+3. Copy your games to the folder in the table above (or use Pocket Boy, PICO-8 or Playdate's Get Games).
 4. Back in the row, press **Centre** on the console to play. Leave the emulator from its own menu, or hold
    **Return** (see [Playing](#playing)), and you're back in the row.
 
@@ -93,7 +113,7 @@ Emu-Hub starts the emulator full screen and passes every button, wheel turn and 
 - **Idle:** as with any Q2 Pod game, Emu-Hub closes after 2 minutes without input while it isn't playing sound.
 
 ## Troubleshooting
-- **"No emulator yet"**: that console has no emulator in Emu-Hub's catalogue (the Playdate, for now).
+- **"No emulator yet"**: that console has no emulator in Emu-Hub's catalogue (if no matching entry exists).
 - **A download fails**: check the Q2's Wi-Fi. The error shows at the bottom of Downloads.
 - **Something else**: `.emuhub/emuhub.log` records downloads, installs, each emulator's start and end, and
   every 5 seconds the frame rate. It's rewritten each time Emu-Hub starts.
@@ -124,7 +144,6 @@ name: Atari 2600
 needs: your own ROMs
 keep: ROMs Covers
 env: Q2_ATARI_ROMS={dir}/ROMs
-data: atari2600
 folders: ROMs Covers
 ```
 
@@ -135,7 +154,7 @@ folders: ROMs Covers
 - `name`, `needs`: what Downloads shows.
 - `keep`: files and folders Uninstall leaves (the player's own).
 - `env`: variables set when it starts, `NAME=value` separated by spaces; `{dir}` is its folder, `{card}` the
-  card's root. Use it to point an emulator's data into its own folder.
+  card's root. Legacy overrides are retained for older builds; updated emulators use shared paths.
 - `data`: a folder of its own at the card's root, moved into its folder when Emu-Hub starts.
 - `folders`: made in its folder once it's installed, for the player's files.
 - `folder`: a card folder not named after the repository. `root: yes`: install at the card's root instead.
