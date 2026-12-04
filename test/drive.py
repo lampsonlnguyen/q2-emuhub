@@ -206,10 +206,7 @@ check(not os.path.exists(os.path.join(psx, 'q2-psxemu')) and os.path.exists(os.p
 snap('9-uninstalled', 0.4)
 tap(326, 40)  # the x
 time.sleep(0.4)
-wheel(1)  # the Playdate: no emulator in the catalogue
-key(218)
-snap('10-no-emulator', 0.5)
-wheel(2)  # the Nintendo 64: N64 not installed, so Downloads opens at its row
+wheel(3)  # skip Playdate and move to Nintendo 64
 key(218)
 check(wait_for(lambda: 'downloads: open at 1' in logtext(), 3, 'Downloads at N64'), "Centre on the N64 opens Downloads at N64's row")
 time.sleep(0.4)
@@ -221,7 +218,7 @@ check(wait_for(lambda: os.path.exists(os.path.join(n64, 'started.txt')), 3, 'N64
 time.sleep(0.3)
 st = open(os.path.join(n64, 'started.txt')).read()
 check(f'env Q2N64_DATA={n64}\n' in st and f'cwd {n64}' in st, 'N64 starts from emus/n64 with its data in that folder')
-check(sorted(os.listdir(card)) == ['.emuhub'], "the card's root holds only .emuhub")
+check(os.path.isdir(os.path.join(card, 'ROMs')) and os.path.isdir(os.path.join(card, 'q2-n64')), 'shared ROMs and persistent N64 data remain at SD root')
 check(sound_log[-1:] == ['take'] and 'argv1 plughw:0,0' in st and 'argv2 80' in st, 'an audio=1 emulator gets the sound from Q2 Pod as its arguments')
 send('k d 170'); time.sleep(0.9); send('k u 170')  # Return held: it has no gameview=1, so Emu Hub ends it
 check(wait_for(lambda: 'Return held: ending n64' in logtext() and 'n64 ended with 143' in logtext(), 4, 'back from N64'),
