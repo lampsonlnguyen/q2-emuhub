@@ -39,10 +39,30 @@ with your games, BIOS and saves, so it isn't downloaded again. N64's `q2-n64` an
 **Note:** `.emuhub` is also the folder of [lampsonlnguyen's Emu Hub](https://github.com/lampsonlnguyen/q2-emuhub)
 on Q2 Pod's App Store. Only one of the two can be on the card, and the App Store sees this one as that one.
 
+## Shared SD card layout
+
+```text
+ROMs/
+  gb/ gbc/ gba/ nes/ snes/
+  n64/
+  pico8/
+  atari2600/
+  playdate/
+q2-boy/          # saves and settings
+q2-pico8/        # covers, cdata and settings
+q2-n64/          # saves, states, covers and settings
+atari2600/       # covers and thumbnail cache
+q2-playdate/     # saves and logs
+.emuhub/         # managed emulator installations
+.playdate/       # root-pinned Playdate executable and helper
+```
+
+PS1 continues using its existing locations. Back up the card, update the individual emulators first, launch each updated emulator to import old files, and verify games and saves before removing any backups. Do not delete the old installation tree before migration. The shared library is not removed by EmuHub's individual emulator uninstall.
+
 ## Getting started
 1. Turn the wheel to a console and press **Centre**.
 2. Its emulator isn't installed yet, so **Downloads** opens at it. Press **Centre** on **GET**.
-3. Copy your games to the folder in the table above (or use PICO-8's Get Games).
+3. Copy your games to the folder in the table above (or use Pocket Boy, PICO-8 or Playdate's Get Games).
 4. Back in the row, press **Centre** on the console to play. Leave the emulator from its own menu, or hold
    **Return** (see [Playing](#playing)), and you're back in the row.
 
