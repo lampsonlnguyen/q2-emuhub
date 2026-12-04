@@ -300,11 +300,12 @@ static void old_name_move_in(void) {
     printf("moved ASCII Turn's emulators in from %s%s\n", old, dir_exists(old) ? " (some were in both: those stay)" : "");
 }
 
-/* an emulator's own folder at the card's root (catalogue "data:", e.g. q2-n64 with N64's ROMs and
- * saves) moved into its folder here, so the card's root holds only .emuhub */
+/* Never relocate shared-library emulator data, even with a stale catalogue. */
 void data_move_in(void) {
     for (int i = 0; i < n_games; ++i) {
-        if (!games[i].data[0]) continue;
+        if (!games[i].data[0] || !strcmp(games[i].id, "n64") ||
+            !strcmp(games[i].id, "atari2600") || !strcmp(games[i].id, "boy") ||
+            !strcmp(games[i].id, "pico8") || !strcmp(games[i].id, "playdate")) continue;
         char root[320], in[400], dir[320];
         snprintf(root, sizeof root, "%s/%s", card_root(), games[i].data);
         if (!dir_exists(root)) continue;
@@ -379,10 +380,11 @@ int emu_for_console(const char *console) {
 void catalogue_load(void) {
     static Emu tmp[MAX_GAMES];
     int n = 0;
-    char *t = read_file(CATALOG_CACHE, TEXT_MAX, 0);
+    /* Prefer the shipped catalogue to obsolete cached storage rules. */
+    char *t = read_file(CATALOG, TEXT_MAX, 0);
     if (t) n = catalog_parse(t, tmp, MAX_GAMES, catalog_source, sizeof catalog_source), free(t);
     if (!n) {
-        t = read_file(CATALOG, TEXT_MAX, 0);
+        t = read_file(CATALOG_CACHE, TEXT_MAX, 0);
         if (t) n = catalog_parse(t, tmp, MAX_GAMES, catalog_source, sizeof catalog_source), free(t);
     }
     memcpy(games, tmp, sizeof(Emu) * (size_t)n);
