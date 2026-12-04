@@ -12,7 +12,7 @@ you're done. Everything lives in one folder, `.emuhub`, so Q2 Pod's Games list s
 | PlayStation | [PSX Emu](https://github.com/Carbon-66/Q2-PSXEmu) | `.emuhub/emus/psxemu/games` (or `/PS1`); a BIOS in `.emuhub/emus/psxemu/bios` (optional) |
 | Nintendo 64 | [N64](https://github.com/lampsonlnguyen/q2-n64) | `.emuhub/emus/n64/ROMs` |
 | Game Boy, NES | [Pocket Boy](https://github.com/SlayTheEarth/q2-boy) | `q2-boy/ROMs/<system>` at the card's root (it also plays Game Boy Color, Game Boy Advance and Super NES) |
-| PICO-8 | [PICO-8](https://github.com/lampsonlnguyen/q2-pico8) | `.emuhub/emus/pico8/carts`, or its own **Get Games** |
+| PICO-8 | [PICO-8](https://github.com/lampsonlnguyen/q2-pico8) | `q2-pico8/carts` at the card root (PICO-8 1.0.8+), or its own **Get Games** |
 | Atari 2600 | [Atari 2600](https://github.com/lampsonlnguyen/q2-atari2600) | `.emuhub/emus/atari2600/ROMs` |
 | Playdate | none yet | |
 
