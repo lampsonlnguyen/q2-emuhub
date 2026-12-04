@@ -36,13 +36,14 @@ jobs:
           name: emuhub-card
           path: dist/emuhub-card.zip
       - uses: actions/upload-artifact@v6
-        if: always()
+        if: ${{ always() }}
         with:
           name: host-test-frames
           path: test/out/
   beta:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'beta: ')
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'beta: ')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
