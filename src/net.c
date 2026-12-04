@@ -341,7 +341,21 @@ static void games_move_in(void) {
     }
 }
 
+/* Shared ROM folders are never children of an emulator installation. */
+static void shared_rom_folders(void) {
+    char root[320], path[400];
+    int n = snprintf(root, sizeof root, "%s/ROMs", card_root());
+    if (n < 0 || n >= (int)sizeof root) return;
+    if (mkdir(root, 0755) && !dir_exists(root)) return;
+    const char *systems[] = {"gb", "gbc", "gba", "nes", "snes", "n64", "pico8", "atari2600", "playdate"};
+    for (unsigned i = 0; i < sizeof systems / sizeof systems[0]; ++i) {
+        n = snprintf(path, sizeof path, "%s/%s", root, systems[i]);
+        if (n >= 0 && n < (int)sizeof path) mkdir(path, 0755);
+    }
+}
+
 void card_scan(void) {
+    shared_rom_folders();
     char path[400];
     for (int i = 0; i < n_games; ++i) {
         Emu *g = &games[i];
