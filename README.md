@@ -134,6 +134,51 @@ Emu-Hub starts the emulator full screen and passes every button, wheel turn and 
 
 ## For developers
 
+### Maintainer / agent handoff — 2026-12-04
+
+Read this before changing EmuHub 2.0 or its emulator integrations. This is a handoff from the preceding integration assessment, not a claim that the remaining fixes have shipped. Official releases were published after the beta builds used for that assessment; record exact commits/tags and retest current builds before declaring a regression fixed.
+
+**Preserve the existing architecture:** keep Carbon-66's EmuHub 2.0 implementation and shared ROM/data layout intact. PS1 is unchanged (report any upstream version discrepancy, do not modify Carbon-66's PS1 repository as part of this work). Playdate remains Coming Soon and is excluded from the current validation scope. Keep copy-first, non-overwriting migration and retain originals until verified. Avoid automatic repeated legacy imports that resurrect deleted ROMs or saves.
+
+#### Baseline reported by the integration assessment
+
+- Shared ROM architecture working; migration integrity: 68/68 passed.
+- Atari uninstall/reinstall passed.
+- No P0/P1 findings; three P2 functional findings and 18 P3 findings reported.
+- These results apply to the tested beta builds, not automatically to the current official releases.
+- No corrective code changes were made as part of that assessment. Check current branches for subsequent fixes before duplicating work.
+
+#### Open work, in priority order
+
+| ID | Owner/repository | Action and acceptance criteria |
+| --- | --- | --- |
+| P2-1, P3-16 | [q2-boy](https://github.com/lampsonlnguyen/q2-boy) | Investigate Gambatte DMG boot freeze; use another known-good DMG ROM and valid fixtures; verify actual gameplay beyond the logo. Root cause not established. |
+| P2-2 | EmuHub | Persist selected console by stable identifier, not carousel index; test hide-uninstalled, install/uninstall and reordered catalog across restarts. |
+| P2-3 | EmuHub | Investigate wheel-event leakage; isolate child-process input and test launch/exit transitions and rapid wheel turns. |
+| P3-17 | q2-boy | Verify discovery of uniquely named .smc ROMs. |
+| P3-4, P3-9 | q2-boy | Route misplaced legacy ROMs by extension; prevent deleted saves resurfacing via legacy fallback. |
+| P3-5, P3-6 | [q2-atari2600](https://github.com/lampsonlnguyen/q2-atari2600), [q2-n64](https://github.com/lampsonlnguyen/q2-n64) | Recursive Atari migration; document one-time migration and explicit safe reimport for Atari/N64. |
+| P3-10, P3-11 | q2-boy, [q2-pico8](https://github.com/lampsonlnguyen/q2-pico8) | Prevent concurrent downloads overwriting files; track completion per isolated PICO-8 library. |
+| P3-1, P3-2 | EmuHub | Prefer correct install ZIP when multiple assets exist; add Pocket Boy uninstall confirmation subtitle. |
+| P3-3, P3-8 | q2-boy | Generate version banners from VERSION; document Get Games system limitations. |
+| P3-7 | q2-pico8 | Improve UTF-8 filenames and sorting. |
+| P3-14, P3-18 | Atari, N64 | Standardize Atari graceful exit codes; investigate scan limits, duplicates and filename truncation. |
+
+Build work: pin N64 toolchain assertion settings; investigate Atari binary reproducibility; reproduce FAKE-08 build once access is available. Add gameplay and migration regression tests. The preceding summary did not enumerate P3-12, P3-13 or P3-15 individually; consult the full assessment if available rather than guessing their scope.
+
+#### Validation checklist (not yet verified unless noted above)
+
+- [ ] Live GitHub fresh installation and emulator updates, including correct ZIP selection.
+- [ ] Live itch.io downloads (previously blocked).
+- [ ] Audible audio and Q2 Pod music handover/resume.
+- [ ] Bluetooth controllers and clickwheel isolation.
+- [ ] Interrupted migration, insufficient disk space, retry safety, duplicate names and no overwrite; verify saves/ROMs survive uninstall/reinstall.
+- [ ] Known-good DMG and GBA gameplay, and SNES .smc discovery.
+- [ ] Current release versions, clean/repeated builds and CI regression tests.
+- [ ] Physical Shanling Q2 hardware validation; distinguish host simulation from device results.
+
+Use development branches and CI artifacts for corrective work; hold further official releases until validation is reviewed. Run the existing launcher tests below with the required font. For each item, record repository, commit/tag, test method, expected versus actual result, and PASS/FAIL/BLOCKED (with reason). Do not treat a build, boot logo, or simulated audio handshake as proof of real gameplay or audible audio. Update this handoff as fixes land and link commits/PRs and test evidence; keep outstanding items visible.
+
 ### Adding an emulator
 Add a block to `catalog.txt` (a blank line between blocks):
 
