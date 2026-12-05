@@ -103,6 +103,7 @@ int downloads_poll(void)
     } else if (gi >= 0 && gi < n_games) {
         if (failed) snprintf(status, sizeof status, "%s didn't install: %s", games[gi].name, msg);
         else snprintf(status, sizeof status, "%s %s installed", games[gi].name, games[gi].version);
+        if (!failed) games[gi].patch_seen = 0, card_scan();   /* a new program: looked at again */
     }
     net.msg[0] = 0;
     note("downloads: %s %s%s%s\n", what == NJ_REFRESH ? "check" : "install", failed ? "failed: " : "done", failed ? msg : "", "");

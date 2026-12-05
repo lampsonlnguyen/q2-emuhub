@@ -18,6 +18,7 @@ int rmdir(const char *);
 int execv(const char *, char *const[]);
 void _exit(int) __attribute__((noreturn));
 ssize_t readlink(const char *, char *, size_t);
+int symlink(const char *, const char *);
 #define F_OK 0
 #define R_OK 4
 #define W_OK 2

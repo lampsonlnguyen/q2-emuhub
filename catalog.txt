@@ -8,16 +8,24 @@
 #   name     what Downloads shows
 #   needs    what the player brings
 #   keep     what Uninstall leaves (the player's own files and folders, names separated by spaces)
-#   env      set when it starts (NAME=value, several separated by spaces; {dir} is its folder, {card} the
-#            card's root). legacy overrides remain until shared-library emulator releases are available
+#   env      set when it starts (NAME=value, several separated by spaces; {dir} is its folder, {hub}
+#            .emuhub, {card} the card's root)
 #   folders  made in its folder for the player's files once it's installed ("ROMs Covers")
 #   data     a folder at the card's root the emulator keeps the player's files in when installed there
 #            (N64's q2-n64): moved into its folder here, merged with what's there
+#   card     hub: the card paths built into its program ("/mnt/mmc/...") are .emuhub's, through a link,
+#            so its files stay inside .emuhub (it must run from its folder, as Emu-Hub starts it)
+#   move     SRC>DST: a folder merged into another when Emu-Hub starts, nothing overwritten ({card} the
+#            card's root, {hub} .emuhub, {dir} its folder); several separated by spaces, or several lines
 #   folder   only for a card folder not named after the repository
-#   root     yes: install at the card's root, for an emulator that only works from there
+#   root     yes: install at the card's root, for an emulator that only works from there; no: never,
+#            though its program names its own root folder
 #
-# An emulator already at the card's root (from Q2 Pod's App Store, or copied by hand) is moved into
-# .emuhub/emus/ when Emu Hub starts, with its games, BIOS and saves, so it shows once in Q2 Pod.
+# Everything stays inside .emuhub: the shared ROM library is .emuhub/ROMs/<system>, and each emulator's
+# own files are .emuhub/<its folder> (q2-boy, q2-pico8, q2-n64, atari2600). An emulator already at the
+# card's root (from Q2 Pod's App Store, or copied by hand) is moved into .emuhub/emus/ when Emu Hub starts,
+# with its games, BIOS and saves, and the shared layout's folders at the root (ROMs/<system> and those
+# above) are moved in too, so it shows once in Q2 Pod and the card's root holds only .emuhub.
 #
 # A "source:" line (a raw URL of this file) makes Emu Hub read the catalogue again from there each
 # time it checks GitHub, so a new emulator needs no new build.
@@ -31,28 +39,33 @@ keep: games bios saves psx.cfg
 repo: lampsonlnguyen/q2-n64
 console: nintendo64
 name: N64
-needs: ROMs/n64 (shared-library release required)
+needs: ROMs in .emuhub/ROMs/n64
 keep: ROMs Roms SaveGames SaveStates Covers settings.ini .cover-cache intro.q2v
-env: Q2N64_DATA={dir}
+card: hub
+move: {card}/q2-n64>{hub}/q2-n64 {card}/n64>{hub}/n64
 
 repo: lampsonlnguyen/q2-boy
 console: gameboy nes
 name: Pocket Boy
-needs: ROMs/gb gbc gba nes snes (shared-library release required)
+needs: ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes
+card: hub
+move: {card}/q2-boy>{hub}/q2-boy {card}/GBA>{hub}/GBA
 
 repo: lampsonlnguyen/q2-pico8
 console: pico8
 name: PICO-8
-needs: ROMs/pico8 or Get Games (shared-library release required)
+needs: carts in .emuhub/ROMs/pico8, or Get Games
 keep: carts covers cdata library.cfg recent.txt
-env: Q2_PICO8_DATA={dir}
+env: Q2_PICO8_DATA={dir} Q2_PICO8_LIBRARY={hub}/q2-pico8 Q2_PICO8_ROMS={hub}/ROMs/pico8
+root: no
+move: {card}/q2-pico8>{hub}/q2-pico8
 
 repo: lampsonlnguyen/q2-atari2600
 console: atari2600
 name: Atari 2600
-needs: ROMs/atari2600 (shared-library release required)
+needs: ROMs in .emuhub/ROMs/atari2600
 keep: ROMs Covers .cover-cache
-env: Q2_ATARI_ROMS={dir}/ROMs
-folders: ROMs Covers
+card: hub
+move: {card}/atari2600>{hub}/atari2600 {hub}/atari2600/ROMs>{hub}/ROMs/atari2600 {dir}/ROMs>{hub}/ROMs/atari2600 {dir}/Covers>{hub}/atari2600/Covers
 
 # Playdate remains a Coming soon preview until hardware validation is complete.

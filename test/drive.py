@@ -46,11 +46,11 @@ release('Carbon-66/Q2-PSXEmu', 'v0.3', 'q2-psxemu-card.zip',
          '.psxemu/README.txt': b'psx\n', '.psxemu/games/': b''})
 
 release('lampsonlnguyen/q2-n64', 'v0.9.0', 'n64.zip',
-        {'.n64/q2-n64': open(os.path.join(build, 'fakegame'), 'rb').read(), '.n64/q2app': b'name=N64\ngame=1\naudio=1\nrow=games\nneeds=devices\n',
+        {'.n64/q2-n64': open(os.path.join(build, 'fakegame'), 'rb').read() + b'\0/mnt/mmc/q2-n64\0/mnt/mmc/ROMs/n64\0/mnt/mmc/\0/mnt/mmc/.n64\0/mnt/mmcard\0', '.n64/q2app': b'name=N64\ngame=1\naudio=1\nrow=games\nneeds=devices\n',
          '.n64/roms.ini': b'db\n'})
 
 release('lampsonlnguyen/q2-boy', 'v0.4.4', 'q2-boy_v0.4.4.zip',
-        {'Copy-to-SD/.boy/q2-boy': open(os.path.join(build, 'fakegame'), 'rb').read(),
+        {'Copy-to-SD/.boy/q2-boy': open(os.path.join(build, 'fakegame'), 'rb').read() + b'\0/mnt/mmc/q2-boy\0/mnt/mmc\0/mnt/mmc/ROMs\0',
          'Copy-to-SD/.boy/q2app': b'name=Pocket Boy\ngame=1\naudio=2\ngameview=1\nrow=games\nroot=1\nneeds=devices\n',
          'Source/package/Copy-to-SD/.boy/q2app': b'name=Pocket Boy\n'})
 
@@ -71,6 +71,14 @@ os.makedirs(os.path.join(card, 'q2-n64', 'ROMs'))
 os.makedirs(os.path.join(card, 'q2-n64', 'SaveGames'))
 open(os.path.join(card, 'q2-n64', 'ROMs', 'Mario.z64'), 'w').write('rom')
 open(os.path.join(card, 'q2-n64', 'SaveGames', 'Mario.eep'), 'w').write('save')
+# the shared layout at the root, as v2.1 made it, and an Atari 2600 installed there
+for rel, body in (('ROMs/gb/Tetris.gb', 'rom'), ('atari2600/ROMs/Pitfall.a26', 'rom'), ('atari2600/Covers/Pitfall.jpg', 'jpg'),
+                  ('q2-boy/Saves/gb/Tetris.sav', 'save'), ('q2-pico8/covers/celeste.png', 'png')):
+    os.makedirs(os.path.dirname(os.path.join(card, rel)), exist_ok=True)
+    open(os.path.join(card, rel), 'w').write(body)
+os.makedirs(os.path.join(card, '.atari2600'))
+open(os.path.join(card, '.atari2600', 'q2-atari2600'), 'wb').write(b'x\0/mnt/mmc/.atari2600/ROMs\0')
+open(os.path.join(card, '.atari2600', 'q2app'), 'w').write('name=Atari 2600\ngame=1\naudio=1\n')
 
 dump = os.path.join(tmp, 'fb.raw')
 env = dict(os.environ, LD_PRELOAD=os.path.join(build, 'fbshim.so'), FB_DUMP=dump, FB_FINAL=os.path.join(tmp, 'fb.final'),
@@ -144,11 +152,17 @@ def snap(name, wait=0.6):
 time.sleep(1.0)
 check(not os.path.exists(root_psx) and os.path.exists(os.path.join(psx, 'games', 'Crash.cue')),
       "PSX Emu's folder at the card's root moved into .emuhub/emus with the player's games")
-check(open(os.path.join(card, 'q2-n64', 'ROMs', 'Mario.z64')).read() == 'rom'
-      and open(os.path.join(card, 'q2-n64', 'SaveGames', 'Mario.eep')).read() == 'save',
-      "N64 legacy data stays at SD root")
+hub = lambda *p: os.path.join(app, *p)
+check(open(hub('q2-n64', 'ROMs', 'Mario.z64')).read() == 'rom' and open(hub('q2-n64', 'SaveGames', 'Mario.eep')).read() == 'save',
+      "N64's data at the card's root moves into .emuhub/q2-n64")
 for system in ('gb', 'gbc', 'gba', 'nes', 'snes', 'n64', 'pico8', 'atari2600', 'playdate'):
-    check(os.path.isdir(os.path.join(card, 'ROMs', system)), 'shared ROM directory: ' + system)
+    check(os.path.isdir(hub('ROMs', system)), 'shared ROM folder inside .emuhub: ' + system)
+check(open(hub('ROMs', 'gb', 'Tetris.gb')).read() == 'rom', "the shared library's games at the root move into .emuhub/ROMs")
+check(open(hub('ROMs', 'atari2600', 'Pitfall.a26')).read() == 'rom' and open(hub('atari2600', 'Covers', 'Pitfall.jpg')).read() == 'jpg',
+      "the Atari 2600's ROMs and covers at the root move into .emuhub (ROMs into the shared library)")
+check(open(hub('q2-boy', 'Saves', 'gb', 'Tetris.sav')).read() == 'save' and open(hub('q2-pico8', 'covers', 'celeste.png')).read() == 'png',
+      "Pocket Boy's and PICO-8's data at the root move into .emuhub")
+check(os.path.exists(hub('emus', 'atari2600', 'q2-atari2600')), "an Atari 2600 at the root moves into .emuhub/emus, though its program names its root folder")
 check(not os.path.exists(os.path.join(card, 'ROMs', 'psx')), 'PS1 layout unchanged')
 check(os.path.exists(os.path.join(app, 'emus', 'pico8', 'cart.p8')) and not os.path.exists(os.path.join(old, 'emus')),
       "ASCII Turn's emulators moved into .emuhub/emus")
@@ -217,8 +231,12 @@ key(218); key(218)  # the sheet, Play
 check(wait_for(lambda: os.path.exists(os.path.join(n64, 'started.txt')), 3, 'N64 started'), 'N64 starts')
 time.sleep(0.3)
 st = open(os.path.join(n64, 'started.txt')).read()
-check(f'env Q2N64_DATA={n64}\n' in st and f'cwd {n64}' in st, 'N64 starts from emus/n64 with its data in that folder')
-check(os.path.isdir(os.path.join(card, 'ROMs')) and os.path.isdir(os.path.join(card, 'q2-n64')), 'shared ROMs and persistent N64 data remain at SD root')
+check(f'cwd {n64}' in st, 'N64 starts from emus/n64')
+prog = open(os.path.join(n64, 'q2-n64'), 'rb').read()
+check(b'\0/tmp/eh//q2-n64\0/tmp/eh//ROMs/n64\0/mnt/mmc/\0/mnt/mmc/.n64\0/mnt/mmcard\0' in prog and b'\0/mnt/mmc/q2-n64' not in prog,
+      "N64's card paths lead into .emuhub; '/mnt/mmc/' itself and hidden folders stay")
+check(os.path.realpath('/tmp/eh') == os.path.realpath(app), 'the link they lead through is .emuhub')
+check(sorted(os.listdir(card)) == ['.emuhub'], "the card's root holds only .emuhub")
 check(sound_log[-1:] == ['take'] and 'argv1 plughw:0,0' in st and 'argv2 80' in st, 'an audio=1 emulator gets the sound from Q2 Pod as its arguments')
 send('k d 170'); time.sleep(0.9); send('k u 170')  # Return held: it has no gameview=1, so Emu Hub ends it
 check(wait_for(lambda: 'Return held: ending n64' in logtext() and 'n64 ended with 143' in logtext(), 4, 'back from N64'),
@@ -235,6 +253,9 @@ check(wait_for(lambda: logtext().count('downloads: install done') == 3, 10, 'Poc
 key(218); key(218)  # the sheet, Play
 check(wait_for(lambda: 'audio2' in (open(os.path.join(boy, 'started.txt')).read() if os.path.exists(os.path.join(boy, 'started.txt')) else ''), 5, 'Pocket Boy started'), 'Pocket Boy starts')
 st = open(os.path.join(boy, 'started.txt')).read()
+prog = open(os.path.join(boy, 'q2-boy'), 'rb').read()
+check(b'\0/tmp/eh//q2-boy\0/tmp/eh/\0/tmp/eh//ROMs\0' in prog, "Pocket Boy's card paths lead into .emuhub")
+check(sorted(os.listdir(card)) == ['.emuhub'], "the card's root holds only .emuhub")
 check('argc 1' in st and 'audio2 plughw:0,0 80' in st, 'an audio=2 emulator asks for the sound itself, through Emu Hub, and gets the answer')
 send('k d 171'); time.sleep(0.8); send('k u 171')
 check(wait_for(lambda: 'boy ended with 0' in logtext(), 3, 'back from Pocket Boy'), 'back from Pocket Boy')
@@ -280,7 +301,7 @@ snap('17b-settings-sand', 0.4)
 key(170)  # back to Downloads
 snap('18-downloads-gear', 0.4)
 key(170)  # back to the row: only the N64 is installed now
-check(wait_for(lambda: 'row: 3 of 7 consoles' in logtext(), 3, 'the row filtered'), 'the row shows only consoles with an emulator installed (N64, and Pocket Boy\'s Game Boy and NES)')
+check(wait_for(lambda: 'row: 4 of 7 consoles' in logtext(), 3, 'the row filtered'), 'the row shows only consoles with an emulator installed (N64, and Pocket Boy\'s Game Boy and NES)')
 snap('19-row-filtered', 1.0)
 send('k d 170')  # Return: quit
 check(wait_for(lambda: proc.poll() is not None, 3, 'quit'), 'Return quits')

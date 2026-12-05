@@ -100,7 +100,10 @@ typedef struct {
     int installed;
     char version[32];  /* the release this launcher installed, "" if not known */
     char dir[320];     /* emus/<id>, or the card's root .<id> for one that must stay there */
-    int at_root, plays;
+    int at_root, plays;      /* at_root: 1 at the card's root, -1 never, 0 as its program says */
+    int card_hub;            /* catalogue "card: hub": its program's card paths are .emuhub's (net.c) */
+    long patch_seen;         /* the program's size when last looked at for that (0: look again) */
+    char moves[320];         /* catalogue "move:": SRC>DST folders merged in at start ({card} {hub} {dir}) */
     long last_played;
 } Emu;
 
@@ -112,6 +115,8 @@ void card_scan(void);
 void state_save(void);
 int emu_for_console(const char *console);
 void game_dir(const char *id, char *out, size_t n);
+#define HUB_LINK "/tmp/eh"   /* a link to .emuhub: "/mnt/mmc" in an emulator's program becomes "/tmp/eh/" */
+void hub_link(void);
 void data_move_in(void); /* catalogue "data:" folders at the card's root moved into their emulators' */ /* the catalogue's index, -1 if none */
 
 enum { NET_IDLE, NET_BUSY, NET_DONE, NET_FAILED };

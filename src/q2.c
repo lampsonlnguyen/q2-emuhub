@@ -271,7 +271,7 @@ static int input_open(void)
  * Starting an emulator (iPod Classic: Collection's run_game) */
 
 /* the catalogue's "env:" for one emulator: NAME=value pairs separated by spaces, {card} the card's root,
- * {dir} the emulator's folder */
+ * {dir} the emulator's folder, {hub} .emuhub */
 static void set_env(const char *env, const char *edir)
 {
     char buf[400];
@@ -283,6 +283,7 @@ static void set_env(const char *env, const char *edir)
         for (size_t i = 0; i < n && o < sizeof buf - 1;)
             if (!strncmp(env + i, "{card}", 6) && i + 6 <= n) o += (size_t)snprintf(buf + o, sizeof buf - o, "%s", root), i += 6;
             else if (!strncmp(env + i, "{dir}", 5) && i + 5 <= n) o += (size_t)snprintf(buf + o, sizeof buf - o, "%s", edir), i += 5;
+            else if (!strncmp(env + i, "{hub}", 5) && i + 5 <= n) o += (size_t)snprintf(buf + o, sizeof buf - o, "%s", dir), i += 5;
             else buf[o++] = env[i++];
         buf[o < sizeof buf ? o : sizeof buf - 1] = 0;
         char *eq = strchr(buf, '=');
@@ -425,6 +426,7 @@ int run_emu(const char *edir, const char *id, const char *env)
     snprintf(to.sun_path, sizeof to.sun_path, "/tmp/q2-%s.input.sock", id);
     int audio, gameview;
     emu_manifest(edir, &audio, &gameview);
+    hub_link();   /* its card paths may lead through it (net.c, patch_card) */
 
     /* The sound. Started with arguments (an older Emu Hub's audio=1), we hand them on to every emulator.
      * Else (audio=2) the music plays while we show the consoles: an audio=1 emulator gets the sound from

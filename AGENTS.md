@@ -13,10 +13,18 @@ Before changing code, read [README.md — Maintainer / agent handoff](README.md#
 
 These are verified commit-history entries, not evidence that every scenario passes on the released build. The earlier assessment reported 68/68 migration checks and successful Atari uninstall/reinstall on beta builds. Retest v2.1; do not assume the reported P2/P3 issues have been fixed.
 
+## December 5, 2026: everything inside .emuhub
+
+- The shared ROM library is `.emuhub/ROMs/<system>`; each emulator's own data is `.emuhub/q2-boy`, `q2-pico8`, `q2-n64`, `atari2600`.
+- N64, Pocket Boy and the Atari 2600 have card paths built in: `card: hub` rewrites `/mnt/mmc/...` in their programs to `/tmp/eh/...` (a link to `.emuhub`) after each install. PICO-8 uses `Q2_PICO8_DATA`, `Q2_PICO8_LIBRARY`, `Q2_PICO8_ROMS`.
+- Root folders from the earlier shared layout are merged into `.emuhub` at start (`move:`); nothing is overwritten.
+- PICO-8 and the Atari 2600 are never installed at the card's root (`root: no`, `card: hub`).
+- Verified on the host test rig only; needs a check on a real Q2 that each emulator finds its games and saves.
+
 ## Next agent priorities
 
 1. Inspect current branches and commits before duplicating work. Prioritize Gambatte DMG gameplay freeze (q2-boy), stable console selection and child-process wheel isolation (EmuHub).
-2. Preserve Carbon-66's EmuHub 2.0 architecture, shared ROM paths, copy-first non-overwriting migration, persistent data and uninstall safety. Leave PS1 unchanged and Playdate Coming Soon.
+2. Preserve Carbon-66's EmuHub 2.0 architecture, the shared ROM library and persistent data **inside `.emuhub`** (owner's decision, 2026-12-05: nothing at the card's root; `catalog.txt`'s `card: hub`, `move:` and `env:` keep N64, Pocket Boy, the Atari 2600 and PICO-8 there), non-overwriting migration and uninstall safety. Leave PS1 unchanged and Playdate Coming Soon.
 3. Follow README validation checklist, especially live installs/updates, actual gameplay, audible audio, Bluetooth, interrupted migrations and physical Q2 testing. Record commit/tag and PASS/FAIL/BLOCKED for each test; do not mark untested behavior as passed.
 4. Use development branches and CI artifacts for corrective work, and coordinate further official releases after validation. Update the README handoff with commit/PR links and evidence as work lands.
 

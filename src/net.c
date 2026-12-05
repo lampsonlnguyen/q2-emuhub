@@ -130,7 +130,13 @@ static int catalog_parse(const char *text, Emu *out, int max, char *source, size
             }
             if (!strcmp(g->name, g->id)) copy(g->name, sizeof g->name, id);
             copy(g->id, sizeof g->id, id);
-        } else if (!strcmp(line, "root")) g->at_root = !strcasecmp(v, "yes") || !strcmp(v, "1");
+        } else if (!strcmp(line, "root"))   /* yes: at the card's root; no: never, whatever its program says */
+            g->at_root = !strcasecmp(v, "yes") || !strcmp(v, "1") ? 1 : !strcasecmp(v, "no") || !strcmp(v, "0") ? -1 : 0;
+        else if (!strcmp(line, "card")) g->card_hub = !strcasecmp(v, "hub");
+        else if (!strcmp(line, "move")) {   /* several lines add up */
+            size_t l = strlen(g->moves);
+            if (l + strlen(v) + 2 < sizeof g->moves) snprintf(g->moves + l, sizeof g->moves - l, "%s%s", l ? " " : "", v);
+        }
         else if (!strcmp(line, "name")) copy(g->name, sizeof g->name, v);
         else if (!strcmp(line, "console")) copy(g->console, sizeof g->console, v);
         else if (!strcmp(line, "needs")) copy(g->needs, sizeof g->needs, v);
@@ -245,7 +251,7 @@ void game_dir(const char *id, char *out, size_t n) {
     snprintf(in, sizeof in, "%s/emus/%s", app_dir(), id);
     snprintf(root, sizeof root, "%s/.%s", card_root(), id);
     for (int i = 0; i < n_games; ++i)
-        if (games[i].at_root && !strcmp(games[i].id, id)) {
+        if (games[i].at_root > 0 && !strcmp(games[i].id, id)) {
             snprintf(out, n, "%s", root);
             return;
         }
@@ -300,21 +306,120 @@ static void old_name_move_in(void) {
     printf("moved ASCII Turn's emulators in from %s%s\n", old, dir_exists(old) ? " (some were in both: those stay)" : "");
 }
 
-/* Never relocate shared-library emulator data, even with a stale catalogue. */
-void data_move_in(void) {
-    for (int i = 0; i < n_games; ++i) {
-        if (!games[i].data[0] || !strcmp(games[i].id, "n64") ||
-            !strcmp(games[i].id, "atari2600") || !strcmp(games[i].id, "boy") ||
-            !strcmp(games[i].id, "pico8") || !strcmp(games[i].id, "playdate")) continue;
-        char root[320], in[400], dir[320];
-        snprintf(root, sizeof root, "%s/%s", card_root(), games[i].data);
-        if (!dir_exists(root)) continue;
-        game_dir(games[i].id, dir, sizeof dir);
-        snprintf(in, sizeof in, "%s", dir);
-        mkdir(dir, 0755);
-        merge_into(root, in, 0);
-        printf("moved %s into %s%s\n", root, in, dir_exists(root) ? " (some files were in both: those stay at the root)" : "");
+/* "{card}/q2-n64" with the card's root, .emuhub ({hub}) and the emulator's folder ({dir}) put in */
+static void expand(const char *in, const char *dir, char *out, size_t n) {
+    size_t o = 0;
+    out[0] = 0;
+    while (*in && o + 1 < n) {
+        const char *put = 0;
+        if (!strncmp(in, "{card}", 6)) put = card_root(), in += 6;
+        else if (!strncmp(in, "{hub}", 5)) put = app_dir(), in += 5;
+        else if (!strncmp(in, "{dir}", 5)) put = dir, in += 5;
+        if (put) o += (size_t)snprintf(out + o, n - o, "%s", put);
+        else out[o++] = *in++, out[o] = 0;
+        if (o >= n) o = n - 1;
     }
+    out[o] = 0;
+}
+
+static void mkdirs_to(const char *path) {   /* path and every folder above it */
+    char p[400];
+    snprintf(p, sizeof p, "%s", path);
+    for (char *s = p + 1; *s; ++s)
+        if (*s == '/') *s = 0, mkdir(p, 0755), *s = '/';
+    mkdir(p, 0755);
+}
+
+/* Everything an emulator keeps stays inside .emuhub. Its folders at the card's root (from an install
+ * there, or an older Emu-Hub's shared layout at the root) are merged into .emuhub's, by the catalogue's
+ * "move: SRC>DST": what DST lacks is moved in, nothing is overwritten, and a file both have stays where
+ * it is. The shared ROM library's systems likewise, from the card's ROMs to .emuhub/ROMs. */
+static const char *const SYSTEMS[] = { "gb", "gbc", "gba", "nes", "snes", "n64", "pico8", "atari2600", "playdate" };
+void data_move_in(void) {
+    char a[400], b[400];
+    for (unsigned k = 0; k < sizeof SYSTEMS / sizeof SYSTEMS[0]; ++k) {   /* the shared library */
+        snprintf(a, sizeof a, "%s/ROMs/%s", card_root(), SYSTEMS[k]);
+        snprintf(b, sizeof b, "%s/ROMs/%s", app_dir(), SYSTEMS[k]);
+        if (!dir_exists(a)) continue;
+        mkdirs_to(b);
+        merge_into(a, b, 0);
+        printf("moved %s into %s%s\n", a, b, dir_exists(a) ? " (what both had stays)" : "");
+    }
+    snprintf(a, sizeof a, "%s/ROMs", card_root());
+    rmdir(a);   /* goes only if empty */
+    for (int i = 0; i < n_games; ++i) {
+        char dir[320];
+        game_dir(games[i].id, dir, sizeof dir);
+        for (const char *p = games[i].moves; *p;) {
+            while (*p == ' ') ++p;
+            size_t w = strcspn(p, " ");
+            char tok[200], src[400], dst[400];
+            if (!w || w >= sizeof tok) { p += w; continue; }
+            memcpy(tok, p, w), tok[w] = 0;
+            p += w;
+            char *gt = strchr(tok, '>');
+            if (!gt) continue;
+            *gt = 0;
+            expand(tok, dir, src, sizeof src);
+            expand(gt + 1, dir, dst, sizeof dst);
+            if (!dir_exists(src) || !strcmp(src, dst)) continue;
+            mkdirs_to(dst);
+            merge_into(src, dst, 0);
+            printf("moved %s into %s%s\n", src, dst, dir_exists(src) ? " (what both had stays)" : "");
+        }
+    }
+}
+
+/* "/mnt/mmc" in an emulator's program (catalogue "card: hub"), as each whole C string that is it or
+ * starts with it, becomes HUB_LINK's same length ("/tmp/eh/", the rest of the string as it was), so
+ * the paths it has built in for its files at the card's root land in .emuhub instead, through a link
+ * in /tmp that Emu-Hub keeps pointing at its folder. Left as they are: "/mnt/mmc/" itself (programs
+ * test their own path against it), and paths into a hidden folder ("/mnt/mmc/.emuhub/...",
+ * "/mnt/mmc/.atari2600/..."): those are installs, which Emu-Hub handles. Done after each install. */
+static void patch_card(const char *bin, long *seen) {
+    FILE *f = fopen(bin, "rb");
+    if (!f) return;
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (n == *seen) { fclose(f); return; }
+    char *b = n > 0 && n < (64L << 20) ? malloc((size_t)n) : 0;
+    int ok = b && fread(b, 1, (size_t)n, f) == (size_t)n;
+    fclose(f);
+    static const char from[] = "/mnt/mmc", to[] = HUB_LINK "/";
+    _Static_assert(sizeof from == sizeof to, "the link's path must be as long as the card's");
+    const long L = (long)sizeof from - 1;
+    int hits = 0;
+    for (long i = 0; ok && i + L < n; ++i) {
+        if (b[i] != '/' || memcmp(b + i, from, (size_t)L) || (i && b[i - 1])) continue;
+        const char c = b[i + L], d = c == '/' ? b[i + L + 1] : 0;
+        if (c && c != '/') continue;           /* "/mnt/mmcX": not the card */
+        if (c == '/' && (!d || d == '.')) continue;   /* "/mnt/mmc/" itself, or a hidden folder */
+        memcpy(b + i, to, (size_t)L), ++hits;
+    }
+    if (hits) {
+        char tmp[420];
+        snprintf(tmp, sizeof tmp, "%s.patch", bin);
+        FILE *o = fopen(tmp, "wb");
+        int wrote = o && fwrite(b, 1, (size_t)n, o) == (size_t)n;
+        if (o && fclose(o)) wrote = 0;
+        if (wrote) chmod(tmp, 0755), rename(tmp, bin);
+        else unlink(tmp);
+        printf("%s: %d card paths now .emuhub's%s\n", bin, hits, wrote ? "" : ", but it couldn't be written");
+    }
+    free(b);
+    if (ok) *seen = n;
+}
+
+void hub_link(void) {
+    char cur[400];
+    ssize_t l = readlink(HUB_LINK, cur, sizeof cur - 1);
+    if (l >= 0) {
+        cur[l] = 0;
+        if (!strcmp(cur, app_dir())) return;
+        unlink(HUB_LINK);
+    }
+    if (symlink(app_dir(), HUB_LINK)) printf("couldn't link %s to %s\n", HUB_LINK, app_dir());
 }
 
 /* games at the card's root moved into .ipodgames/games, so they're in Q2 Pod's list once */
@@ -329,7 +434,7 @@ static void games_move_in(void) {
         snprintf(prog, sizeof prog, "%s/q2-%s", root, id);
         unsigned n = 0;
         char *p = read_file(prog, ZIP_MAX, &n);
-        int pinned = games[i].at_root || pins_root(p, n, id);
+        int pinned = games[i].at_root > 0 || (!games[i].at_root && !games[i].card_hub && pins_root(p, n, id));
         free(p);
         if (pinned) {
             printf("%s stays at .%s: its program names that folder\n", id, id);
@@ -341,10 +446,10 @@ static void games_move_in(void) {
     }
 }
 
-/* Shared ROM folders are never children of an emulator installation. */
+/* The shared ROM library, .emuhub/ROMs/<system>: never inside an emulator's folder, nor at the card's root. */
 static void shared_rom_folders(void) {
     char root[320], path[400];
-    int n = snprintf(root, sizeof root, "%s/ROMs", card_root());
+    int n = snprintf(root, sizeof root, "%s/ROMs", app_dir());
     if (n < 0 || n >= (int)sizeof root) return;
     if (mkdir(root, 0755) && !dir_exists(root)) return;
     const char *systems[] = {"gb", "gbc", "gba", "nes", "snes", "n64", "pico8", "atari2600", "playdate"};
@@ -364,6 +469,7 @@ void card_scan(void) {
         snprintf(g->dir, sizeof g->dir, "%s", dir);
         snprintf(path, sizeof path, "%s/q2-%s", dir, g->id);
         g->installed = access(path, F_OK) == 0;
+        if (g->installed && g->card_hub) patch_card(path, &g->patch_seen);
         if (g->installed && g->folders[0])   /* the folders the player's files go in, ready to find */
             for (const char *p = g->folders; *p;) {
                 while (*p == ' ') ++p;
@@ -1081,7 +1187,7 @@ static void *install_main(void *arg) {
     unsigned pn = 0;
     snprintf(bin, sizeof bin, "q2-%s", g->id);
     char *prog = zip_get((const uint8_t *)b.d, b.n, bin, ZIP_MAX, &pn);
-    int pinned = g->at_root || pins_root(prog, pn, g->id);
+    int pinned = g->at_root > 0 || (!g->at_root && !g->card_hub && pins_root(prog, pn, g->id));
     free(prog);
     snprintf(games_dir, sizeof games_dir, "%s/emus", app_dir());
     snprintf(in, sizeof in, "%s/%s", games_dir, g->id);

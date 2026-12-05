@@ -21,7 +21,7 @@ LIBS = {
             fseek ftell fwrite getenv ioctl kill localtime_r malloc memcpy memset mkdir mmap open
             opendir poll prctl printf qsort readdir realloc recv rename sendto setvbuf signal
             snprintf socket sscanf strcasecmp strchr strcmp strcspn strlen strncasecmp strncat
-            strncmp strrchr strstr strtok_r strtol time unlink usleep waitpid puts putchar rmdir setenv fgets memchr read write
+            strncmp strrchr strstr strtok_r strtol time unlink usleep waitpid puts putchar rmdir setenv fgets symlink readlink memchr read write
             calloc vprintf syscall getcwd'''.split(),
     },
     'libpthread.so.0': {'data': [], 'versioned': {'GLIBC_2.2': ['pthread_create']}, 'text': ['pthread_join']},
