@@ -408,12 +408,12 @@ static void say(const char *s)
     toast_until = now_ms() + TOAST_MS;
 }
 
-/* Playdate stays visible as a preview until its hardware integration is ready. */
+/* Playdate and the Pokemon mini stay visible as previews until they have an emulator ready. */
 static int coming_soon(int i)
 {
     char console[64];
     console_of(names[i], console, sizeof console);
-    return !strcmp(console, "playdate");
+    return !strcmp(console, "playdate") || !strcmp(console, "pokemonmini");
 }
 
 static int installed_for(int i)

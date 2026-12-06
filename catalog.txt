@@ -69,3 +69,4 @@ card: hub
 move: {card}/atari2600>{hub}/atari2600 {hub}/atari2600/ROMs>{hub}/ROMs/atari2600 {dir}/ROMs>{hub}/ROMs/atari2600 {dir}/Covers>{hub}/atari2600/Covers
 
 # Playdate remains a Coming soon preview until hardware validation is complete.
+# The Pokemon mini (assets/08-pokemonmini.q2m) is Coming soon too: no emulator plays it yet.

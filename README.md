@@ -17,6 +17,7 @@ emulator's saves and settings. Nothing is written to the card's root.
 | PICO-8 | [PICO-8](https://github.com/lampsonlnguyen/q2-pico8) | `.emuhub/ROMs/pico8`, or its own **Get Games** |
 | Atari 2600 | [Atari 2600](https://github.com/lampsonlnguyen/q2-atari2600) | `.emuhub/ROMs/atari2600` |
 | Playdate | [Playdate](https://github.com/lampsonlnguyen/q2-playdate) | coming soon |
+| Pokémon mini | none yet | coming soon |
 
 No commercial games or BIOS files come with Emu-Hub: bring your own.
 
@@ -259,6 +260,7 @@ Options (needs numpy and Pillow):
 | --- | --- |
 | Nintendo 64 | `--only N64 --brighten 2.5 --saturate 1.8` |
 | Atari 2600 | `--only Object_18,Object_19,Object_21 --brighten 2.2` (the console out of a 64,000-triangle scene) |
+| Pokémon mini | none: there was no model, so `tools/pokemonmini-glb.py` builds one (outline traced from a turntable reference, painted faces), then `glb2q2m.py` converts it |
 
 Vertex colours and the older `KHR_materials_pbrSpecularGlossiness` materials are read. Draco- or
 meshopt-compressed GLBs must be re-exported uncompressed (`npx gltf-transform copy in.glb out.glb`).

@@ -170,6 +170,12 @@ shutil.rmtree(old)  # the player deletes it
 check(not os.path.exists(os.path.join(app, '03-gameboycolor.q2m')) and not os.path.exists(os.path.join(app, 'look.q2l')),
       "an older copy's assets in the folder itself are tidied away")
 snap('1-consoles')
+wheel(-1)  # back round the row to the last console, the Pokemon mini: a preview with no emulator yet
+key(218)
+snap('1b-pokemonmini', 1.2)
+check('downloads: open' not in logtext(), 'Centre on the Pokemon mini (Coming soon) opens nothing')
+wheel(1)  # on to the PlayStation again
+time.sleep(1.0)
 key(218)  # Centre on the PlayStation: no PSX Emu yet, so Downloads opens at it
 check(wait_for(lambda: 'downloads: open at 0' in logtext(), 3, 'Downloads'), 'Centre on a console with nothing installed opens Downloads')
 snap('2-downloads-checking', 0.3)
@@ -301,7 +307,7 @@ snap('17b-settings-sand', 0.4)
 key(170)  # back to Downloads
 snap('18-downloads-gear', 0.4)
 key(170)  # back to the row: only the N64 is installed now
-check(wait_for(lambda: 'row: 4 of 7 consoles' in logtext(), 3, 'the row filtered'), 'the row shows only consoles with an emulator installed (N64, and Pocket Boy\'s Game Boy and NES)')
+check(wait_for(lambda: 'row: 4 of 8 consoles' in logtext(), 3, 'the row filtered'), 'the row shows only consoles with an emulator installed (N64, and Pocket Boy\'s Game Boy and NES)')
 snap('19-row-filtered', 1.0)
 send('k d 170')  # Return: quit
 check(wait_for(lambda: proc.poll() is not None, 3, 'quit'), 'Return quits')
