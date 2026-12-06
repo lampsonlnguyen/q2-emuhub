@@ -17,7 +17,7 @@ emulator's saves and settings. Nothing is written to the card's root.
 | PICO-8 | [PICO-8](https://github.com/lampsonlnguyen/q2-pico8) | `.emuhub/ROMs/pico8`, or its own **Get Games** |
 | Atari 2600 | [Atari 2600](https://github.com/lampsonlnguyen/q2-atari2600) | `.emuhub/ROMs/atari2600` |
 | Playdate | [Playdate](https://github.com/lampsonlnguyen/q2-playdate) | coming soon |
-| Pokémon mini | none yet | coming soon |
+| Pokémon mini | [PokeMini](https://github.com/lampsonlnguyen/q2-pokemini) | ROMs in `.emuhub/ROMs/pokemini`; saves, settings and an optional `bios.min` in `.emuhub/q2-pokemini` |
 
 No commercial games or BIOS files come with Emu-Hub: bring your own.
 

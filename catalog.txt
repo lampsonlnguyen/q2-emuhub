@@ -68,5 +68,11 @@ keep: ROMs Covers .cover-cache
 card: hub
 move: {card}/atari2600>{hub}/atari2600 {hub}/atari2600/ROMs>{hub}/ROMs/atari2600 {dir}/ROMs>{hub}/ROMs/atari2600 {dir}/Covers>{hub}/atari2600/Covers
 
+# PokeMini keeps its files inside .emuhub already (its program names /mnt/mmc/.emuhub/q2-pokemini and
+# /mnt/mmc/.emuhub/ROMs), so it needs no "card: hub"; Uninstall leaves them, being outside its folder.
+repo: lampsonlnguyen/q2-pokemini
+console: pokemonmini
+name: PokeMini
+needs: ROMs in .emuhub/ROMs/pokemini
+
 # Playdate remains a Coming soon preview until hardware validation is complete.
-# The Pokemon mini (assets/08-pokemonmini.q2m) is Coming soon too: no emulator plays it yet.

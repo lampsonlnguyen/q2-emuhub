@@ -54,6 +54,20 @@ release('lampsonlnguyen/q2-boy', 'v0.4.4', 'q2-boy_v0.4.4.zip',
          'Copy-to-SD/.boy/q2app': b'name=Pocket Boy\ngame=1\naudio=2\ngameview=1\nrow=games\nroot=1\nneeds=devices\n',
          'Source/package/Copy-to-SD/.boy/q2app': b'name=Pocket Boy\n'})
 
+for no_release in ('lampsonlnguyen/q2-pico8', 'lampsonlnguyen/q2-atari2600'):  # asked, with none yet: GitHub's
+    os.makedirs(os.path.join(gh, 'api', 'repos', no_release), exist_ok=True)       # check goes on to PokeMini
+    json.dump([], open(os.path.join(gh, 'api', 'repos', no_release, 'releases'), 'w'))
+release('lampsonlnguyen/q2-pokemini', 'v0.1.0-beta.1', 'q2-pokemini.zip',
+        {'.pokemini/q2-pokemini': open(os.path.join(build, 'fakegame'), 'rb').read() + b'\0/mnt/mmc/.emuhub/q2-pokemini\0/mnt/mmc/.emuhub\0v0.1.0-beta.1\0',
+         '.pokemini/q2app': b'name=PokeMini\ngame=1\naudio=2\ngameview=1\nrow=games\nroot=1\nneeds=devices\n'})
+# an older PokeMini at the root, copied there by hand, with the player's ROM, save and BIOS already in .emuhub
+os.makedirs(os.path.join(card, '.pokemini'))
+open(os.path.join(card, '.pokemini', 'q2-pokemini'), 'wb').write(open(os.path.join(build, 'fakegame'), 'rb').read() + b'\0old\0')
+open(os.path.join(card, '.pokemini', 'q2app'), 'wb').write(b'name=PokeMini\ngame=1\naudio=2\ngameview=1\nrow=games\nroot=1\nneeds=devices\n')
+for rel_path, text in (('ROMs/pokemini/Pinball.min', 'rom'), ('q2-pokemini/Saves/pokemini/Pinball.eep', 'eeprom'), ('q2-pokemini/bios.min', 'bios')):
+    os.makedirs(os.path.dirname(os.path.join(app, rel_path)), exist_ok=True)
+    open(os.path.join(app, rel_path), 'w').write(text)
+
 # a .psxemu at the root with only the player's games and BIOS (an old install's leftovers)
 root_psx = os.path.join(card, '.psxemu')
 os.makedirs(os.path.join(root_psx, 'games'))
@@ -170,12 +184,6 @@ shutil.rmtree(old)  # the player deletes it
 check(not os.path.exists(os.path.join(app, '03-gameboycolor.q2m')) and not os.path.exists(os.path.join(app, 'look.q2l')),
       "an older copy's assets in the folder itself are tidied away")
 snap('1-consoles')
-wheel(-1)  # back round the row to the last console, the Pokemon mini: a preview with no emulator yet
-key(218)
-snap('1b-pokemonmini', 1.2)
-check('downloads: open' not in logtext(), 'Centre on the Pokemon mini (Coming soon) opens nothing')
-wheel(1)  # on to the PlayStation again
-time.sleep(1.0)
 key(218)  # Centre on the PlayStation: no PSX Emu yet, so Downloads opens at it
 check(wait_for(lambda: 'downloads: open at 0' in logtext(), 3, 'Downloads'), 'Centre on a console with nothing installed opens Downloads')
 snap('2-downloads-checking', 0.3)
@@ -266,7 +274,45 @@ check('argc 1' in st and 'audio2 plughw:0,0 80' in st, 'an audio=2 emulator asks
 send('k d 171'); time.sleep(0.8); send('k u 171')
 check(wait_for(lambda: 'boy ended with 0' in logtext(), 3, 'back from Pocket Boy'), 'back from Pocket Boy')
 check(wait_for(lambda: sound_log[-1:] == ['back'] and not os.path.exists('/tmp/q2-boy.audio'), 2, 'sound back'), "it held the sound at its end: Emu Hub gives it back")
-wheel(1)  # back to the N64
+# PokeMini: the copy at the root was moved in; GitHub's release differs from it, so it offers UPDATE
+mini = os.path.join(app, 'emus', 'pokemini')
+check(os.path.exists(os.path.join(mini, 'q2-pokemini')) and not os.path.exists(os.path.join(card, '.pokemini')),
+      "PokeMini at the card's root moved into .emuhub/emus/pokemini")
+wheel(5)  # from the Game Boy on to the Pokemon mini, the last console
+snap('1b-pokemonmini', 1.2)
+tap(49, 40)  # the dots: Downloads
+time.sleep(0.6)
+wheel(5)  # PokeMini, the sixth row
+snap('19b-pokemini-update', 0.5)
+key(218)  # installed, its button saying UPDATE: the sheet, Play, Update, Uninstall, Cancel
+wheel(1)  # Update
+key(218)
+check(wait_for(lambda: logtext().count('downloads: install done') == 4, 10, 'PokeMini update'), 'Update installed the new PokeMini')
+check(b'v0.1.0-beta.1' in open(os.path.join(mini, 'q2-pokemini'), 'rb').read(), "the release's program replaced the old one")
+check(b'\0/mnt/mmc/.emuhub/q2-pokemini\0' in open(os.path.join(mini, 'q2-pokemini'), 'rb').read(),
+      "PokeMini's own .emuhub paths are left as they are (no card: hub)")
+key(218); key(218)  # the sheet, Play
+check(wait_for(lambda: os.path.exists(os.path.join(mini, 'started.txt')), 5, 'PokeMini started'), 'PokeMini starts')
+check(f'cwd {mini}' in open(os.path.join(mini, 'started.txt')).read(), 'from its folder')
+send('k d 171'); time.sleep(0.8); send('k u 171')
+check(wait_for(lambda: 'pokemini ended with 0' in logtext(), 3, 'back from PokeMini'), 'back from PokeMini')
+time.sleep(0.6)
+tap(49, 40)  # Downloads again
+time.sleep(0.6)
+wheel(5)
+key(218)  # the sheet: Play, Uninstall, Cancel
+wheel(1)  # Uninstall
+key(218)
+wheel(-1)  # from Cancel up to Uninstall
+key(218)
+time.sleep(0.4)
+check(not os.path.exists(os.path.join(mini, 'q2-pokemini')) and open(os.path.join(app, 'ROMs', 'pokemini', 'Pinball.min')).read() == 'rom'
+      and open(os.path.join(app, 'q2-pokemini', 'Saves', 'pokemini', 'Pinball.eep')).read() == 'eeprom'
+      and os.path.exists(os.path.join(app, 'q2-pokemini', 'bios.min')),
+      "Uninstall took PokeMini and kept the player's ROMs, saves and BIOS")
+tap(326, 40)  # the x
+time.sleep(0.4)
+wheel(-4)  # back to the N64
 tap(326, 40)  # inspect
 snap('12-inspect', 1.0)
 def frame():
