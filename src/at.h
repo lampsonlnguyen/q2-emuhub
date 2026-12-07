@@ -101,6 +101,7 @@ typedef struct {
     char version[32];  /* the release this launcher installed, "" if not known */
     char dir[320];     /* emus/<id>, or the card's root .<id> for one that must stay there */
     int at_root, plays;      /* at_root: 1 at the card's root, -1 never, 0 as its program says */
+    int experimental;       /* catalogue experimental: yes; informational, not a launch restriction */
     int card_hub;            /* catalogue "card: hub": its program's card paths are .emuhub's (net.c) */
     long patch_seen;         /* the program's size when last looked at for that (0: look again) */
     char moves[320];         /* catalogue "move:": SRC>DST folders merged in at start ({card} {hub} {dir}) */

@@ -63,4 +63,4 @@ jobs:
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
           flags=(--latest)
           if [[ "$tag" == *-beta.* ]]; then flags=(--prerelease); fi
-          gh release create "$tag" dist/emuhub-card.zip --target "$GITHUB_SHA" "${flags[@]}" --title "EmuHub $tag" --notes "Playdate is enabled for GET, UPDATE, Play and Uninstall, with shared ROMs and saves inside .emuhub. PokeMini remains supported; PS1 storage is unchanged. CI uses Liberation Sans instead of the nonredistributable Ronaldo font. Back up your SD card before installation. Physical Q2 validation pending."
+          gh release create "$tag" dist/emuhub-card.zip --target "$GITHUB_SHA" "${flags[@]}" --title "EmuHub $tag" --notes "Playdate (Experimental; bugs possible) is enabled for GET, UPDATE, Play and Uninstall, with shared ROMs and saves inside .emuhub. PokeMini remains supported; PS1 storage is unchanged. CI uses Liberation Sans instead of the nonredistributable Ronaldo font. Back up your SD card before installation. Physical Q2 validation pending."

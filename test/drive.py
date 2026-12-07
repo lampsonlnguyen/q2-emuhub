@@ -323,9 +323,11 @@ check(not os.path.exists(os.path.join(mini, 'q2-pokemini')) and open(os.path.joi
 tap(326, 40)  # the x
 time.sleep(0.4)
 wheel(2)  # wrap from Pokemon mini to Playdate
+snap('20-playdate-experimental')
 key(218)
 check(wait_for(lambda: 'downloads: open at 6' in logtext(), 3, 'Downloads at Playdate'),
       'Centre on Playdate opens its Downloads row instead of Coming Soon')
+snap('21-playdate-experimental-download')
 key(218)  # GET
 pd = hub('emus', 'playdate')
 check(wait_for(lambda: logtext().count('downloads: install done') == 5, 10, 'Playdate install'), 'GET installed Playdate')

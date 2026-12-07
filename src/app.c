@@ -408,6 +408,14 @@ static void say(const char *s)
     toast_until = now_ms() + TOAST_MS;
 }
 
+static int experimental_for(int i)
+{
+    char console[64];
+    console_of(names[i], console, sizeof console);
+    int e = emu_for_console(console);
+    return e >= 0 && games[e].experimental;
+}
+
 static int installed_for(int i)
 {
     char console[64];
@@ -641,6 +649,7 @@ int app_main(void)
                 draw_shadow(panel, &shadows[wrap(i0 + 1)], VIEW_W - off);
                 draw_label(panel, &models[wrap(i0 + 1)], VIEW_W - off);
             }
+            if (experimental_for(cur)) draw_line(panel, F_SMALL, 285, "Experimental - bugs possible");
             if (toasting) draw_line(panel, F_SMALL, TOAST_Y, toast);
             else draw_pages(panel, nvis, vpos(i0 + (off > VIEW_W / 2)));   /* the page nearest the middle, so bold moves halfway through a slide */
             draw_dots(panel);

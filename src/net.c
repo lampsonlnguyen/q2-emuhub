@@ -137,6 +137,7 @@ static int catalog_parse(const char *text, Emu *out, int max, char *source, size
             size_t l = strlen(g->moves);
             if (l + strlen(v) + 2 < sizeof g->moves) snprintf(g->moves + l, sizeof g->moves - l, "%s%s", l ? " " : "", v);
         }
+        else if (!strcmp(line, "experimental")) g->experimental = !strcasecmp(v, "yes") || !strcmp(v, "1");
         else if (!strcmp(line, "name")) copy(g->name, sizeof g->name, v);
         else if (!strcmp(line, "console")) copy(g->console, sizeof g->console, v);
         else if (!strcmp(line, "needs")) copy(g->needs, sizeof g->needs, v);
