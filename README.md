@@ -12,7 +12,6 @@ emulator's saves and settings. Nothing is written to the card's root.
 | --- | --- | --- |
 | PlayStation | [PSX Emu](https://github.com/Carbon-66/Q2-PSXEmu) | `.emuhub/emus/psxemu/games` (or `/PS1`); a BIOS in `.emuhub/emus/psxemu/bios` (optional) |
 | Nintendo 64 | [N64](https://github.com/lampsonlnguyen/q2-n64) | `.emuhub/ROMs/n64` |
-| Pokémon Mini | [Pokemon Mini](https://github.com/lampsonlnguyen/q2-pokemini) | `.emuhub/ROMs/pokemonmini` |
 | Game Boy, NES | [Pocket Boy](https://github.com/lampsonlnguyen/q2-boy) | `.emuhub/ROMs/<system>`: `gb`, `gbc`, `gba`, `nes`, `snes` (it also plays Game Boy Color, Game Boy Advance and Super NES) |
 | PICO-8 | [PICO-8](https://github.com/lampsonlnguyen/q2-pico8) | `.emuhub/ROMs/pico8`, or its own **Get Games** |
 | Atari 2600 | [Atari 2600](https://github.com/lampsonlnguyen/q2-atari2600) | `.emuhub/ROMs/atari2600` |
