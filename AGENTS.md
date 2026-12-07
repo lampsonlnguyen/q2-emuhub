@@ -24,7 +24,7 @@ These are verified commit-history entries, not evidence that every scenario pass
 ## Next agent priorities
 
 1. Inspect current branches and commits before duplicating work. Prioritize Gambatte DMG gameplay freeze (q2-boy), stable console selection and child-process wheel isolation (EmuHub).
-2. Preserve Carbon-66's EmuHub 2.0 architecture, the shared ROM library and persistent data **inside `.emuhub`** (owner's decision, 2026-12-05: nothing at the card's root; `catalog.txt`'s `card: hub`, `move:` and `env:` keep N64, Pocket Boy, the Atari 2600 and PICO-8 there), non-overwriting migration and uninstall safety. Leave PS1 unchanged and Playdate Coming Soon.
+2. Preserve Carbon-66's EmuHub 2.0 architecture, the shared ROM library and persistent data **inside `.emuhub`** (owner's decision, 2026-12-05: nothing at the card's root; `catalog.txt`'s `card: hub`, `move:` and `env:` keep N64, Pocket Boy, the Atari 2600 and PICO-8 there), non-overwriting migration and uninstall safety. Leave PS1 unchanged. Playdate is enabled at the owner's request (2026-12-07); retain its shared library and persistent data inside .emuhub, and validate real hardware separately.
 3. Follow README validation checklist, especially live installs/updates, actual gameplay, audible audio, Bluetooth, interrupted migrations and physical Q2 testing. Record commit/tag and PASS/FAIL/BLOCKED for each test; do not mark untested behavior as passed.
 4. Use development branches and CI artifacts for corrective work, and coordinate further official releases after validation. Update the README handoff with commit/PR links and evidence as work lands.
 

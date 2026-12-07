@@ -16,7 +16,7 @@ emulator's saves and settings. Nothing is written to the card's root.
 | Game Boy, NES | [Pocket Boy](https://github.com/lampsonlnguyen/q2-boy) | `.emuhub/ROMs/<system>`: `gb`, `gbc`, `gba`, `nes`, `snes` (it also plays Game Boy Color, Game Boy Advance and Super NES) |
 | PICO-8 | [PICO-8](https://github.com/lampsonlnguyen/q2-pico8) | `.emuhub/ROMs/pico8`, or its own **Get Games** |
 | Atari 2600 | [Atari 2600](https://github.com/lampsonlnguyen/q2-atari2600) | `.emuhub/ROMs/atari2600` |
-| Playdate | [Playdate](https://github.com/lampsonlnguyen/q2-playdate) | coming soon |
+| Playdate | [Playdate](https://github.com/lampsonlnguyen/q2-playdate) | `.emuhub/ROMs/playdate/<game>.pdx/` or **Get Games**; saves in `.emuhub/q2-playdate/saves/` |
 | Pokémon mini | [PokeMini](https://github.com/lampsonlnguyen/q2-pokemini) | ROMs in `.emuhub/ROMs/pokemini`; saves, settings and an optional `bios.min` in `.emuhub/q2-pokemini` |
 
 No commercial games or BIOS files come with Emu-Hub: bring your own.
@@ -55,6 +55,7 @@ on Q2 Pod's App Store. Only one of the two can be on the card, and the App Store
   q2-pico8/        PICO-8's covers, cdata and settings
   q2-n64/          N64's saves, states, covers and settings
   atari2600/       the Atari 2600's covers and thumbnail cache
+  q2-playdate/     Playdate's saves and settings
   emus/<id>/       the emulators themselves
 ```
 
@@ -147,7 +148,7 @@ Emu-Hub starts the emulator full screen and passes every button, wheel turn and 
 
 Read this before changing EmuHub 2.0 or its emulator integrations. This is a handoff from the preceding integration assessment, not a claim that the remaining fixes have shipped. Official releases were published after the beta builds used for that assessment; record exact commits/tags and retest current builds before declaring a regression fixed.
 
-**Preserve the existing architecture:** keep Carbon-66's EmuHub 2.0 implementation and the shared ROM/data layout intact, **inside `.emuhub`** (`.emuhub/ROMs/<system>`, `.emuhub/q2-boy` and so on): the owner's decision of 2026-12-05 is that nothing is written to the card's root, so don't move these folders back there. PS1 is unchanged (report any upstream version discrepancy, do not modify Carbon-66's PS1 repository as part of this work). Playdate remains Coming Soon and is excluded from the current validation scope. Keep copy-first, non-overwriting migration and retain originals until verified. Avoid automatic repeated legacy imports that resurrect deleted ROMs or saves.
+**Preserve the existing architecture:** keep Carbon-66's EmuHub 2.0 implementation and the shared ROM/data layout intact, **inside `.emuhub`** (`.emuhub/ROMs/<system>`, `.emuhub/q2-boy` and so on): the owner's decision of 2026-12-05 is that nothing is written to the card's root, so don't move these folders back there. PS1 is unchanged (report any upstream version discrepancy, do not modify Carbon-66's PS1 repository as part of this work). Playdate is enabled for GET, UPDATE, Play and Uninstall at the owner's request (2026-12-07). Its published v0.1.0 legacy paths are relocated by EmuHub; physical Q2 gameplay and live Get Games still require validation. Keep copy-first, non-overwriting migration and retain originals until verified. Avoid automatic repeated legacy imports that resurrect deleted ROMs or saves.
 
 #### Baseline reported by the integration assessment
 
