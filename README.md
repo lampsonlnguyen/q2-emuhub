@@ -13,7 +13,7 @@ emulator's saves and settings. Nothing is written to the card's root.
 | PlayStation | [PSX Emu](https://github.com/Carbon-66/Q2-PSXEmu) | `.emuhub/emus/psxemu/games` (or `/PS1`); a BIOS in `.emuhub/emus/psxemu/bios` (optional) |
 | Nintendo 64 | [N64](https://github.com/lampsonlnguyen/q2-n64) | `.emuhub/ROMs/n64` |
 | Pokémon Mini | [Pokemon Mini](https://github.com/lampsonlnguyen/q2-pokemini) | `.emuhub/ROMs/pokemonmini` |
-| Game Boy, NES, Super Famicom | [Pocket Boy](https://github.com/lampsonlnguyen/q2-boy) | `.emuhub/ROMs/<system>`: `gb`, `gbc`, `gba`, `nes`, `snes` (it also plays Game Boy Color and Game Boy Advance; Super Famicom and Super NES games both go in `snes`) |
+| Game Boy, NES | [Pocket Boy](https://github.com/lampsonlnguyen/q2-boy) | `.emuhub/ROMs/<system>`: `gb`, `gbc`, `gba`, `nes`, `snes` (it also plays Game Boy Color, Game Boy Advance and Super NES) |
 | PICO-8 | [PICO-8](https://github.com/lampsonlnguyen/q2-pico8) | `.emuhub/ROMs/pico8`, or its own **Get Games** |
 | Atari 2600 | [Atari 2600](https://github.com/lampsonlnguyen/q2-atari2600) | `.emuhub/ROMs/atari2600` |
 | Playdate (Experimental) | [Playdate](https://github.com/lampsonlnguyen/q2-playdate) | `.emuhub/ROMs/playdate/<game>.pdx/` or **Get Games**; saves in `.emuhub/q2-playdate/saves/` |
@@ -266,7 +266,6 @@ Options (needs numpy and Pillow):
 | Atari 2600 | `--only Object_18,Object_19,Object_21 --brighten 2.2` (the console out of a 64,000-triangle scene) |
 | Pokémon mini | none: there was no model, so `tools/pokemonmini-glb.py` builds one (outline traced from a turntable reference, painted faces), then `glb2q2m.py` converts it |
 | J2ME | none: `tools/j2me-glb.py` builds a candybar Java phone from a turntable reference (navy and silver, colour screen, keypad, camera back), then `--brighten 1.8 --saturate 1.4` |
-| Super Famicom | none: `tools/snes-glb.py superfamicom.gif snes.glb` paints a box of its proportions with faces cut from the owner's turntable GIF (front and top from frame 0, sides from 25 and 75, back from 50; logo painted out), then no options |
 
 Vertex colours and the older `KHR_materials_pbrSpecularGlossiness` materials are read. Draco- or
 meshopt-compressed GLBs must be re-exported uncompressed (`npx gltf-transform copy in.glb out.glb`).
