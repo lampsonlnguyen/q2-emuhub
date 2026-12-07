@@ -46,7 +46,7 @@ card: hub
 move: {card}/q2-n64>{hub}/q2-n64 {card}/n64>{hub}/n64
 
 repo: lampsonlnguyen/q2-boy
-console: gameboy nes
+console: gameboy nes snes
 name: Pocket Boy
 needs: ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes
 card: hub

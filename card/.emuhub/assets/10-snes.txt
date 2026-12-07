@@ -1,0 +1,7 @@
+Super NES (Nintendo, 1991)
+
+Nintendo released the Super Famicom in Japan on 21 November 1990, and the Super Nintendo Entertainment System in North America in August 1991 with Super Mario World packed in. The American model was redesigned into a boxier grey shape with purple sliders, while Japan and Europe kept the rounded design with coloured buttons.
+
+Its 16-bit 65C816 processor was slower than the Mega Drive's, but its graphics and sound pulled ahead: up to 256 colours on screen from a palette of 32,768, eight background modes including Mode 7, which scales and rotates a whole layer for the pseudo-3D tracks of F-Zero and Super Mario Kart, and an 8-channel sampled sound chip designed by Sony.
+
+Cartridges could carry their own chips to go further: the Super FX drew the polygons of Star Fox, and the SA-1 and DSP chips sped up later games. It sold about 49 million units before Nintendo ended production in 2003, with a library that includes A Link to the Past, Super Metroid, Chrono Trigger, Final Fantasy VI and Donkey Kong Country.
