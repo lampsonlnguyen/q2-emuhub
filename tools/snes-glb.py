@@ -2,14 +2,15 @@
 """Build the Super NES console model (a GLB) for Emu-Hub's row, then convert it with glb2q2m.py.
 
     python3 tools/snes-glb.py snes.glb
-    python3 tools/glb2q2m.py snes.glb card/.emuhub/assets/10-snes.q2m --brighten 1.2
+    python3 tools/glb2q2m.py snes.glb card/.emuhub/assets/10-snes.q2m --brighten 1.1
     python3 tools/relabel.py card/.emuhub/assets/10-snes.q2m "Super NES" --font "Ronaldo Regular.ttf"
 
-There was no model to convert, so this one is built here from blocks, after the North American Super NES
-(1991; 200 x 242 x 72 mm): the light grey base with its two controller ports in front, the stepped upper body
-with its grooved shoulders, the darker raised cartridge slot in the middle with its black opening and its
-lavender eject button, and the lavender POWER and RESET sliders either side, the purple of its era. No logos,
-wordmarks or lettering are drawn.
+There was no model to convert, so this one is built here from blocks after the owner's reference (a low-poly
+turntable of the North American Super NES): the pale lavender shell, a deck stepped back from the front, the
+raised band down the middle that runs to the front face, the cartridge slot housing at the back with its
+opening, the grey channel and eject button between the magenta POWER and RESET sliders, the controller ports
+and power light in front and the vents and ports at the back. The controller in the reference is left out, as
+the other consoles stand alone. No logos, wordmarks or lettering are drawn.
 
 The shipped 10-snes.q2m's label is Poppins Medium, its capitals set on the rows of the Ronaldo labels (top row 3,
 baseline row 27), as Ronaldo wasn't to hand; relabel with Ronaldo to match the others exactly.
@@ -19,40 +20,42 @@ Needs numpy.
 import json, struct, sys
 import numpy as np
 
-GREY = (196, 196, 202)         # the shell
-GREY_TOP = (206, 206, 212)
-GREY_DARK = (150, 150, 160)    # the slot housing and the grooves
-GROOVE = (104, 104, 118)
-BLACK = (34, 34, 40)
-PURPLE = (108, 84, 190)       # the sliders and the eject button
-LAVENDER = (150, 136, 214)
-PORT = (84, 84, 94)
+BODY = (224, 220, 242)         # the shell: a pale lavender grey, as in the reference
+BODY_TOP = (234, 231, 248)
+BODY_DARK = (196, 192, 220)    # the slot housing's trim and the deck's bevels
+GROOVE = (150, 146, 178)
+CHANNEL = (150, 150, 164)      # the grey channel between the sliders
+BLACK = (40, 38, 52)
+MAGENTA = (226, 36, 214)       # POWER and RESET
+LED = (230, 40, 40)
 
 # Blocks: (x0, x1, y0, y1, z0, z1, colour); x across (mm, centred), y up from the floor, z front (+) to back (-).
-W, D = 200.0, 242.0
 BLOCKS = [
-    (-100, 100, 0, 44, -121, 121, GREY),                   # the base
-    (-100, 100, 44, 58, -121, 40, GREY_TOP),               # the upper body, stepped back from the front
-    (-100, 100, 58, 66, -121, -10, GREY_TOP),              # and its higher rear deck
-    (-58, 58, 66, 74, -96, 0, GREY_DARK),                  # the raised cartridge slot housing
-    (-46, 46, 74, 75.5, -66, -50, BLACK),                  # the slot's opening
-    (-18, 18, 58, 68, 6, 28, LAVENDER),                    # eject button, in front of the slot
-    (-90, -60, 58.5, 64, 2, 28, PURPLE),                   # POWER slider (left)
-    (60, 90, 58.5, 64, 2, 28, PURPLE),                     # RESET slider (right)
-    (-94, -56, 58, 58.6, -2, 32, GROOVE),                   # their tracks
-    (56, 94, 58, 58.6, -2, 32, GROOVE),
-    (-40, -14, 6, 26, 120.5, 121.6, PORT),                 # the controller ports, in the front
-    (14, 40, 6, 26, 120.5, 121.6, PORT),
-    (-100.6, 100.6, 30, 32, -121.6, 121.6, GROOVE),        # the seam round the base
-    (-60, 60, 40, 42, 121, 121.8, GROOVE),                 # the front's lip under the ports' cover
-    (-30, 30, 0, 1, -121.6, -100, BLACK),                  # the expansion port's shadow at the back
+    (-100, 100, 0, 38, -120, 120, BODY),                   # the base
+    (-96, 96, 38, 46, -116, 62, BODY_TOP),                 # the deck, stepped back from the front
+    (-26, 26, 38, 56, -116, 121, BODY_TOP),                # the raised band down the middle, to the front
+    (-72, 72, 46, 60, -112, -40, BODY_TOP),                # the cartridge slot housing at the back
+    (-58, 58, 60, 61, -96, -84, BLACK),                    # the slot's opening
+    (-62, 62, 60, 60.6, -72, -68, BODY_DARK),              # and the lines on its lid
+    (-62, 62, 60, 60.6, -60, -56, BODY_DARK),
+    (-14, 14, 56, 56.8, -40, 50, CHANNEL),                 # the grey channel, the eject button's way
+    (-12, 12, 56.8, 60, -38, -22, CHANNEL),                # the eject button
+    (-64, -30, 46, 52, 2, 22, MAGENTA),                    # POWER slider
+    (30, 64, 46, 52, 2, 22, MAGENTA),                      # RESET slider
+    (-68, -26, 46, 46.6, -4, 28, GROOVE),                  # their tracks
+    (26, 68, 46, 46.6, -4, 28, GROOVE),
+    (-60, -44, 14, 24, 120, 121.4, BLACK),                 # the controller ports, in the front
+    (44, 60, 14, 24, 120, 121.4, BLACK),
+    (-74, -71, 30, 32, 120, 121.4, LED),                   # the power light
+    (-100.5, 100.5, 36, 38, -120.5, 120.5, BODY_DARK),     # the seam under the deck
+    (-40, 40, 10, 16, -121.4, -120, BLACK),                # the ports at the back
 ]
-# the grooves along the shoulders, either side of the slot
-for x in (-95, -88, -81, -74, 74, 81, 88, 95):
-    BLOCKS.append((x - 2, x + 2, 66, 66.8, -116, -18, GROOVE))
-# the front's ribs, under the upper body's step
-for y in (48, 52):
-    BLOCKS.append((-100.4, 100.4, y, y + 1.4, 40, 40.6, GROOVE))
+# the vents along the back
+for x in range(-84, 85, 12):
+    BLOCKS.append((x - 1.5, x + 1.5, 20, 30, -121, -120, GROOVE))
+# the bevels along the band's top edges
+for x in (-26, 23):
+    BLOCKS.append((x, x + 3, 56, 56.6, -116, 121, BODY_DARK))
 
 
 def box(x0, x1, y0, y1, z0, z1):
