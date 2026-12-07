@@ -408,12 +408,12 @@ static void say(const char *s)
     toast_until = now_ms() + TOAST_MS;
 }
 
-/* Playdate stays visible as a preview until its hardware integration is ready. */
-static int coming_soon(int i)
+static int experimental_for(int i)
 {
     char console[64];
     console_of(names[i], console, sizeof console);
-    return !strcmp(console, "playdate");
+    int e = emu_for_console(console);
+    return e >= 0 && games[e].experimental;
 }
 
 static int installed_for(int i)
@@ -483,7 +483,6 @@ static int open_console(int i)
 {
     char console[64];
     console_of(names[i], console, sizeof console);
-    if (coming_soon(i)) { say("Coming soon"); return -1; }
     int e = emu_for_console(console);
     if (e < 0) { say("No emulator yet"); return -1; }
     card_scan();
@@ -650,8 +649,8 @@ int app_main(void)
                 draw_shadow(panel, &shadows[wrap(i0 + 1)], VIEW_W - off);
                 draw_label(panel, &models[wrap(i0 + 1)], VIEW_W - off);
             }
+            if (experimental_for(cur)) draw_line(panel, F_SMALL, 285, "Experimental - bugs possible");
             if (toasting) draw_line(panel, F_SMALL, TOAST_Y, toast);
-            else if (coming_soon(cur)) draw_line(panel, F_SMALL, TOAST_Y, "Coming soon");
             else draw_pages(panel, nvis, vpos(i0 + (off > VIEW_W / 2)));   /* the page nearest the middle, so bold moves halfway through a slide */
             draw_dots(panel);
         }

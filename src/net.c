@@ -137,6 +137,7 @@ static int catalog_parse(const char *text, Emu *out, int max, char *source, size
             size_t l = strlen(g->moves);
             if (l + strlen(v) + 2 < sizeof g->moves) snprintf(g->moves + l, sizeof g->moves - l, "%s%s", l ? " " : "", v);
         }
+        else if (!strcmp(line, "experimental")) g->experimental = !strcasecmp(v, "yes") || !strcmp(v, "1");
         else if (!strcmp(line, "name")) copy(g->name, sizeof g->name, v);
         else if (!strcmp(line, "console")) copy(g->console, sizeof g->console, v);
         else if (!strcmp(line, "needs")) copy(g->needs, sizeof g->needs, v);
@@ -376,7 +377,7 @@ void data_move_in(void) {
  * in /tmp that Emu-Hub keeps pointing at its folder. Left as they are: "/mnt/mmc/" itself (programs
  * test their own path against it), and paths into a hidden folder ("/mnt/mmc/.emuhub/...",
  * "/mnt/mmc/.atari2600/..."): those are installs, which Emu-Hub handles. Done after each install. */
-static void patch_card(const char *bin, long *seen) {
+static void patch_card(const char *bin, const char *id, long *seen) {
     FILE *f = fopen(bin, "rb");
     if (!f) return;
     fseek(f, 0, SEEK_END);
@@ -389,8 +390,20 @@ static void patch_card(const char *bin, long *seen) {
     static const char from[] = "/mnt/mmc", to[] = HUB_LINK "/";
     _Static_assert(sizeof from == sizeof to, "the link's path must be as long as the card's");
     const long L = (long)sizeof from - 1;
+    /* Released Playdate also names its standalone folder when starting its itch.io
+     * helper. EmuHub starts it in its installed folder. Keep the exact byte width
+     * (no ELF offsets or shared string suffixes change); repeated ./ is just cwd. */
+    static const char pd_from[] = "/mnt/mmc/.playdate/", pd_to[] = "./././././././././/";
+    _Static_assert(sizeof pd_from == sizeof pd_to, "Playdate path width");
+    const long P = (long)sizeof pd_from - 1;
+    int playdate = !strcmp(id, "playdate");
     int hits = 0;
     for (long i = 0; ok && i + L < n; ++i) {
+        if (playdate && i + P < n && (!i || !b[i - 1]) &&
+            !memcmp(b + i, pd_from, (size_t)P)) {
+            memcpy(b + i, pd_to, (size_t)P), ++hits;
+            continue;
+        }
         if (b[i] != '/' || memcmp(b + i, from, (size_t)L) || (i && b[i - 1])) continue;
         const char c = b[i + L], d = c == '/' ? b[i + L + 1] : 0;
         if (c && c != '/') continue;           /* "/mnt/mmcX": not the card */
@@ -469,7 +482,7 @@ void card_scan(void) {
         snprintf(g->dir, sizeof g->dir, "%s", dir);
         snprintf(path, sizeof path, "%s/q2-%s", dir, g->id);
         g->installed = access(path, F_OK) == 0;
-        if (g->installed && g->card_hub) patch_card(path, &g->patch_seen);
+        if (g->installed && g->card_hub) patch_card(path, g->id, &g->patch_seen);
         if (g->installed && g->folders[0])   /* the folders the player's files go in, ready to find */
             for (const char *p = g->folders; *p;) {
                 while (*p == ' ') ++p;

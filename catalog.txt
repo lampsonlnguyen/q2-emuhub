@@ -6,6 +6,7 @@
 #   console  the models it plays: a .q2m file's name less "NN-" and ".q2m" (01-playstation.q2m), several
 #            separated by spaces
 #   name     what Downloads shows
+#   experimental yes: display a warning on the console and Downloads without restricting actions
 #   needs    what the player brings
 #   keep     what Uninstall leaves (the player's own files and folders, names separated by spaces)
 #   env      set when it starts (NAME=value, several separated by spaces; {dir} is its folder, {hub}
@@ -75,4 +76,14 @@ console: pokemonmini
 name: PokeMini
 needs: ROMs in .emuhub/ROMs/pokemini
 
-# Playdate remains a Coming soon preview until hardware validation is complete.
+# Playdate v0.1.0 has legacy root paths; card: hub redirects them and its standalone
+# helper path is made relative by patch_card. Newer .emuhub paths are left intact.
+repo: lampsonlnguyen/q2-playdate
+console: playdate
+name: Playdate
+experimental: yes
+needs: .pdx bundles in .emuhub/ROMs/playdate, or Get Games
+keep: games saves
+card: hub
+root: no
+move: {card}/q2-playdate>{hub}/q2-playdate

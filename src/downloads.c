@@ -135,7 +135,8 @@ static void sheet_actions(int gi)
     const Emu *g = &games[gi];
     sh.open = 1, sh.game = gi, sh.n = 0, sh.sel = 0;
     snprintf(sh.title, sizeof sh.title, "%s", g->name);
-    if (g->version[0]) snprintf(sh.sub, sizeof sh.sub, "Version %s", g->version);
+    if (g->experimental) snprintf(sh.sub, sizeof sh.sub, "Experimental - bugs possible");
+    else if (g->version[0]) snprintf(sh.sub, sizeof sh.sub, "Version %s", g->version);
     else snprintf(sh.sub, sizeof sh.sub, "Installed");
     sh.act[sh.n++] = A_PLAY;
     if (update_available(g)) sh.act[sh.n++] = A_UPDATE;
@@ -354,6 +355,11 @@ static void draw(void)
         if (i == sel) rbox(ROW_X0, (float)y, ROW_X1, (float)(y + ROW_H - 6), 12, HI, HI, 0, 0, 255);
         const int tx = ROW_X0 + 16, bx1 = ROW_X1 - 14, bx0 = bx1 - BTN_W, by = y + 14;
         text_fit(F_NAME, tx, y + 32, bx0 - tx - 8, g->name, INK);
+        if (g->experimental) {
+            int ex = tx + text_w(F_NAME, g->name) + 8;
+            if (ex < bx0 - 8)
+                text_fit(F_SMALL, ex, y + 32, bx0 - ex - 8, "Experimental", INK);
+        }
         char m[160];
         row_status(g, i, m, sizeof m);
         text_fit(F_SMALL, tx, y + 53, bx0 - tx - 8, m, INK);

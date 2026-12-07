@@ -60,6 +60,16 @@ for no_release in ('lampsonlnguyen/q2-pico8', 'lampsonlnguyen/q2-atari2600'):  #
 release('lampsonlnguyen/q2-pokemini', 'v0.1.0-beta.1', 'q2-pokemini.zip',
         {'.pokemini/q2-pokemini': open(os.path.join(build, 'fakegame'), 'rb').read() + b'\0/mnt/mmc/.emuhub/q2-pokemini\0/mnt/mmc/.emuhub\0v0.1.0-beta.1\0',
          '.pokemini/q2app': b'name=PokeMini\ngame=1\naudio=2\ngameview=1\nrow=games\nroot=1\nneeds=devices\n'})
+# Playdate's published standalone package still has root-relative ROM/data and helper paths.
+release('lampsonlnguyen/q2-playdate', 'v0.1.0', 'q2-playdate-card.zip',
+        {'.playdate/q2-playdate': open(os.path.join(build, 'fakegame'), 'rb').read() +
+         b'\0/mnt/mmc/ROMs/playdate\0/mnt/mmc/q2-playdate/saves\0/mnt/mmc/.playdate/q2-playdate-itch\0/mnt/mmc/.emuhub/ROMs/playdate\0',
+         '.playdate/q2app': b'name=Playdate\ngame=1\naudio=2\ngameview=1\nrow=games\nneeds=devices\n',
+         '.playdate/q2-playdate-itch': b'helper'})
+for rel_path, body in (('ROMs/playdate/Test.pdx/pdxinfo', 'game'), ('q2-playdate/saves/Test/data', 'save')):
+    path = os.path.join(card, rel_path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, 'w').write(body)
 # an older PokeMini at the root, copied there by hand, with the player's ROM, save and BIOS already in .emuhub
 os.makedirs(os.path.join(card, '.pokemini'))
 open(os.path.join(card, '.pokemini', 'q2-pokemini'), 'wb').write(open(os.path.join(build, 'fakegame'), 'rb').read() + b'\0old\0')
@@ -234,7 +244,7 @@ check(not os.path.exists(os.path.join(psx, 'q2-psxemu')) and os.path.exists(os.p
 snap('9-uninstalled', 0.4)
 tap(326, 40)  # the x
 time.sleep(0.4)
-wheel(3)  # skip Playdate and move to Nintendo 64
+wheel(3)  # move to Nintendo 64
 key(218)
 check(wait_for(lambda: 'downloads: open at 1' in logtext(), 3, 'Downloads at N64'), "Centre on the N64 opens Downloads at N64's row")
 time.sleep(0.4)
@@ -312,7 +322,47 @@ check(not os.path.exists(os.path.join(mini, 'q2-pokemini')) and open(os.path.joi
       "Uninstall took PokeMini and kept the player's ROMs, saves and BIOS")
 tap(326, 40)  # the x
 time.sleep(0.4)
-wheel(-4)  # back to the N64
+wheel(2)  # wrap from Pokemon mini to Playdate
+snap('20-playdate-experimental')
+key(218)
+check(wait_for(lambda: 'downloads: open at 6' in logtext(), 3, 'Downloads at Playdate'),
+      'Centre on Playdate opens its Downloads row instead of Coming Soon')
+snap('21-playdate-experimental-download')
+key(218)  # GET
+pd = hub('emus', 'playdate')
+check(wait_for(lambda: logtext().count('downloads: install done') == 5, 10, 'Playdate install'), 'GET installed Playdate')
+prog = open(os.path.join(pd, 'q2-playdate'), 'rb').read()
+check(b'\0/tmp/eh//ROMs/playdate\0/tmp/eh//q2-playdate/saves\0./././././././././/q2-playdate-itch\0/mnt/mmc/.emuhub/ROMs/playdate\0' in prog,
+      'Playdate legacy paths are relocated without changing its newer shared paths')
+check(os.path.exists(os.path.join(pd, 'q2-playdate-itch')) and not os.path.exists(os.path.join(card, '.playdate')),
+      'Playdate and its helper are installed inside EmuHub')
+key(218); key(218)  # the sheet, Play
+check(wait_for(lambda: os.path.exists(os.path.join(pd, 'started.txt')), 5, 'Playdate started'), 'Playdate starts')
+send('k d 171'); time.sleep(0.8); send('k u 171')
+check(wait_for(lambda: 'playdate ended with 0' in logtext(), 3, 'back from Playdate'), 'back from Playdate')
+time.sleep(0.6)
+os.unlink(os.path.join(pd, 'started.txt'))
+key(218)
+check(wait_for(lambda: os.path.exists(os.path.join(pd, 'started.txt')), 5, 'Playdate direct launch'), 'Centre on installed Playdate launches it')
+send('k d 171'); time.sleep(0.8); send('k u 171')
+check(wait_for(lambda: logtext().count('playdate ended with 0') == 2, 3, 'second Playdate exit'), 'Playdate returns to the console row')
+time.sleep(0.6)
+tap(49, 40)
+time.sleep(0.6)
+wheel(6)
+key(218)
+wheel(1)
+key(218)
+wheel(-1)
+key(218)
+time.sleep(0.4)
+check(not os.path.exists(os.path.join(pd, 'q2-playdate')) and
+      open(hub('ROMs', 'playdate', 'Test.pdx', 'pdxinfo')).read() == 'game' and
+      open(hub('q2-playdate', 'saves', 'Test', 'data')).read() == 'save',
+      'Playdate uninstall preserves shared games and saves')
+tap(326, 40)
+time.sleep(0.4)
+wheel(2)  # from Playdate to N64
 tap(326, 40)  # inspect
 snap('12-inspect', 1.0)
 def frame():
