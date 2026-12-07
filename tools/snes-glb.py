@@ -1,155 +1,141 @@
 #!/usr/bin/env python3
-"""Build the Super Famicom console model (a GLB) for Emu-Hub's row, then convert it with glb2q2m.py.
+"""Build the Super Famicom console model (a GLB) for Emu-Hub's row from the owner's turntable GIF, then convert it
+with glb2q2m.py.
 
-    python3 tools/snes-glb.py snes.glb
-    python3 tools/glb2q2m.py snes.glb card/.emuhub/assets/10-snes.q2m --brighten 1.1
+    python3 tools/snes-glb.py superfamicom.gif snes.glb
+    python3 tools/glb2q2m.py snes.glb card/.emuhub/assets/10-snes.q2m
     python3 tools/relabel.py card/.emuhub/assets/10-snes.q2m "Super Famicom" --font "Ronaldo Regular.ttf"
 
-There was no model to convert, so this one is built here from rounded blocks after the owner's reference (a
-turntable of the Super Famicom, the shape the European Super Nintendo shares): the light grey body with soft
-corners standing on a narrower base, the darker grey top panel with the slot's surround and opening, the POWER
-and RESET sliders either side and the eject button between them, the power light, the dark port panel with the
-two controller ports in front, and the vents along the base front and back. It stays the "snes" console, so
-Pocket Boy plays it. No logos, wordmarks or lettering are drawn.
+The GIF (500 x 375, 101 frames, one turn) is the model's paint: a box of the console's proportions whose faces
+are cut from its frames. The front and the top come from frame 0 (the top's trapezoid straightened out with a
+perspective warp), the right side from frame 25, the back from frame 50 and the left side from frame 75. The
+emblem and wordmark on the top are painted out with the grey round them, as the other consoles carry no logos.
+The rectangles below were measured on that GIF; another GIF needs them measured again.
 
 The shipped 10-snes.q2m's label is Poppins Medium, its capitals set on the rows of the Ronaldo labels (top row 3,
 baseline row 27), as Ronaldo wasn't to hand; relabel with Ronaldo to match the others exactly.
 
-Needs numpy.
+Needs numpy and Pillow.
 """
-import json, struct, sys
+import io, json, struct, sys
 import numpy as np
+from PIL import Image, ImageSequence
 
-SHELL = (214, 214, 218)        # the Super Famicom's light grey
-SKIRT = (168, 168, 174)        # the narrower base it stands on
-TOP = (178, 178, 186)          # the darker grey top panel
-TRIM = (198, 198, 204)         # round the slot
-SWITCH = (148, 148, 158)       # POWER, RESET and eject
-GROOVE = (96, 96, 108)
-PANEL = (122, 122, 132)        # the front's port panel
-BLACK = (44, 44, 52)
-LED = (220, 40, 40)
+W, D, H = 200.0, 242.0, 50.0          # millimetres (the GIF's console is flatter than the real 72 mm)
 
-# Parts: ('rr', x0, x1, z0, z1, radius, y0, y1, colour) a rounded box (soft sides), or ('box', x0, x1, y0, y1, z0,
-# z1, colour) a sharp one; x across (mm, centred), y up from the floor, z front (+) to back (-).
-PARTS = [
-    ('rr', -90, 90, -108, 108, 16, 0, 14, SKIRT),                  # the base, set in
-    ('rr', -100, 100, -118, 118, 18, 14, 44, SHELL),               # the body, softly rounded
-    ('rr', -98, 98, -116, 116, 16, 44, 48, SHELL),
-    ('rr', -90, 90, -108, 84, 10, 48, 50, TOP),                    # the darker top panel
-    ('rr', -64, 64, -90, -50, 6, 50, 51.5, TRIM),                  # the slot's surround
-    ('box', -56, 56, 51.5, 52.2, -78, -62, BLACK),                 # and its opening
-    ('box', -90, 90, 50, 50.6, 10, 12, GROOVE),                    # the line across the panel
-    ('rr', -82, -50, 28, 60, 4, 50, 54, SWITCH),                   # POWER, left
-    ('box', -70, -62, 54, 54.6, 32, 56, GROOVE),
-    ('rr', 50, 82, 28, 60, 4, 50, 54, SWITCH),                     # RESET, right
-    ('box', 62, 70, 54, 54.6, 32, 56, GROOVE),
-    ('rr', -24, 24, 24, 60, 4, 50, 52.5, SWITCH),                  # eject, in front of the slot
-    ('box', 72, 76, 50, 51, 66, 70, LED),                          # the power light
-    ('box', -72, 72, 18, 34, 117.5, 119.2, PANEL),                 # the front's port panel
-    ('box', -54, -18, 22, 30, 119.2, 120.4, BLACK),                # the controller ports
-    ('box', 18, 54, 22, 30, 119.2, 120.4, BLACK),
-]
-# the vents along the base, front and back
-for x in range(-66, 67, 6):
-    PARTS.append(('box', x - 1.2, x + 1.2, 3, 11, 107.5, 108.6, GROOVE))
-    PARTS.append(('box', x - 1.2, x + 1.2, 3, 11, -108.6, -107.5, GROOVE))
+# (frame, left, top, right, bottom) of each face in the GIF
+FRONT = (0, 127, 209, 386, 264)
+BACK = (50, 128, 205, 386, 281)
+RIGHT = (25, 112, 188, 406, 264)
+LEFT = (75, 106, 188, 398, 264)
+# the top in frame 0: back left, back right, front right, front left
+TOP = (0, [(171, 119), (336, 119), (381, 207), (132, 207)])
+# painted out in frame 0 before the top is cut: the wordmark and the emblem's coloured dots
+ERASE = [(176, 184, 232, 202), (312, 127, 330, 136)]
 
 
-def rr_outline(x0, x1, z0, z1, r, seg=8):
-    """A rounded rectangle's outline in the x-z plane, with outward normals."""
-    pts = []
-    for cx, cz, a0 in [(x1 - r, z1 - r, 90), (x1 - r, z0 + r, 0), (x0 + r, z0 + r, -90), (x0 + r, z1 - r, -180)]:
-        for k in range(seg + 1):
-            a = (a0 - 90 * k / seg) * np.pi / 180
-            pts.append((cx + r * np.cos(a), cz + r * np.sin(a), np.cos(a), np.sin(a)))
-    return pts
+def frames(path):
+    return [f.convert('RGB') for f in ImageSequence.Iterator(Image.open(path))]
 
 
-def rr_prism(x0, x1, z0, z1, r, y0, y1):
-    """Rounded sides with smooth normals, a flat top and bottom."""
-    P, N, I = [], [], []
-    ring = rr_outline(x0, x1, z0, z1, r)
-    n = len(ring)
-    for i in range(n):
-        j = (i + 1) % n
-        a, b = ring[i], ring[j]
-        k = len(P)
-        P += [(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])]
-        N += [(a[2], 0, a[3]), (b[2], 0, b[3]), (b[2], 0, b[3]), (a[2], 0, a[3])]
-        I += [k, k + 2, k + 1, k, k + 3, k + 2]
-    for y, ny in ((y1, 1), (y0, -1)):
-        k = len(P)
-        P.append(((x0 + x1) / 2, y, (z0 + z1) / 2)); N.append((0, ny, 0))
-        for p in ring:
-            P.append((p[0], y, p[1])); N.append((0, ny, 0))
-        for i in range(n):
-            a, b = k + 1 + i, k + 1 + (i + 1) % n
-            I += [k, a, b]
-    return P, N, orient(P, N, I)
+def erase(im, boxes):
+    a = np.array(im).astype(np.float32)
+    for (x0, y0, x1, y1) in boxes:
+        # fill each row from the pixels just left and right of the box, blended across
+        for y in range(y0, y1):
+            l, r = a[y, x0 - 3], a[y, x1 + 2]
+            for x in range(x0, x1):
+                t = (x - x0) / max(1, x1 - x0)
+                a[y, x] = l * (1 - t) + r * t
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
 
-def orient(P, N, I):
-    """Wind each triangle so it faces along its vertices' normal."""
-    P, out = np.array(P), []
-    for t in range(0, len(I), 3):
-        a, b, c = I[t:t + 3]
-        n = np.cross(P[b] - P[a], P[c] - P[a])
-        out += [a, b, c] if np.dot(n, np.array(N[a]) + N[b] + N[c]) >= 0 else [a, c, b]
-    return out
+def warp(im, quad, size):
+    """The quad (tl, tr, br, bl) straightened into a size[0] x size[1] picture."""
+    w, h = size
+    dst = [(0, 0), (w, 0), (w, h), (0, h)]
+    A, B = [], []
+    for (x, y), (u, v) in zip(quad, dst):   # solve for the map from output to input
+        A.append([u, v, 1, 0, 0, 0, -x * u, -x * v]); B.append(x)
+        A.append([0, 0, 0, u, v, 1, -y * u, -y * v]); B.append(y)
+    coeffs = np.linalg.solve(np.array(A, float), np.array(B, float))
+    return im.transform(size, Image.PERSPECTIVE, tuple(coeffs), Image.BICUBIC)
 
 
-def box(x0, x1, y0, y1, z0, z1):
-    """Six faces, each with its own normal (so edges stay crisp), wound outward."""
-    P, N, I = [], [], []
-    faces = [((1, 0, 0), [(x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1)]),
-             ((-1, 0, 0), [(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)]),
-             ((0, 1, 0), [(x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0)]),
-             ((0, -1, 0), [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)]),
-             ((0, 0, 1), [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]),
-             ((0, 0, -1), [(x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0)])]
-    for n, q in faces:
-        k = len(P)
-        P += q
-        N += [n] * 4
-        I += [k, k + 1, k + 2, k, k + 2, k + 3]
-    return P, N, I
+def no_background(im):
+    """The GIF's white background, where a face's corner rounds away, becomes the shell's grey."""
+    a = np.array(im)
+    a[(a > 246).all(2)] = (196, 196, 200)
+    # and its greys pulled apart, so the panel, the slot and the switches survive the character cells
+    a = ((a.astype(np.float32) - 190) * 1.35 + 188).clip(0, 255).astype(np.uint8)
+    return Image.fromarray(a)
 
 
-def build(path):
-    colours = []
-    groups = {}
-    for part in PARTS:
-        c = part[-1]
-        if c not in colours:
-            colours.append(c)
-        P, N, I = rr_prism(*part[1:8]) if part[0] == 'rr' else box(*part[1:7])
-        g = groups.setdefault(colours.index(c), ([], [], []))
-        k = len(g[0])
-        g[0].extend(P); g[1].extend(N); g[2].extend(i + k for i in I)
+def cut(fr, spec, size):
+    i, x0, y0, x1, y1 = spec
+    return fr[i].crop((x0, y0, x1, y1)).resize(size, Image.LANCZOS)
+
+
+def png(im):
+    b = io.BytesIO()
+    im.save(b, 'PNG')
+    return b.getvalue()
+
+
+def build(gif, path):
+    fr = frames(gif)
+    fr[0] = erase(fr[0], ERASE)
+    tex = [no_background(t) for t in [warp(fr[TOP[0]], TOP[1], (256, 310)),
+           cut(fr, FRONT, (256, 64)), cut(fr, BACK, (256, 64)),
+           cut(fr, RIGHT, (310, 64)), cut(fr, LEFT, (310, 64))]]
+    x0, x1, y0, y1, z0, z1 = -W / 2, W / 2, 0, H, -D / 2, D / 2
+    # each face: corners as seen from outside, top-left first (u right, v down), its normal, its texture
+    faces = [([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], (0, 1, 0), 0),     # top: back at the top
+             ([(x0, y1, z1), (x1, y1, z1), (x1, y0, z1), (x0, y0, z1)], (0, 0, 1), 1),     # front
+             ([(x1, y1, z0), (x0, y1, z0), (x0, y0, z0), (x1, y0, z0)], (0, 0, -1), 2),    # back
+             ([(x1, y1, z1), (x1, y1, z0), (x1, y0, z0), (x1, y0, z1)], (1, 0, 0), 3),     # right: the front on its left
+             ([(x0, y1, z0), (x0, y1, z1), (x0, y0, z1), (x0, y0, z0)], (-1, 0, 0), 4)]    # left: the back on its left
     blob, views, accessors, prims = bytearray(), [], [], []
+
+    def add_view(data, target=None):
+        while len(blob) % 4:
+            blob.append(0)
+        views.append({'buffer': 0, 'byteOffset': len(blob), 'byteLength': len(data), **({'target': target} if target else {})})
+        blob.extend(data)
+        return len(views) - 1
 
     def add_acc(arr, comp, typ, target):
         arr = np.ascontiguousarray(arr)
-        while len(blob) % 4:
-            blob.append(0)
-        views.append({'buffer': 0, 'byteOffset': len(blob), 'byteLength': arr.nbytes, 'target': target})
-        blob.extend(arr.tobytes())
-        acc = {'bufferView': len(views) - 1, 'componentType': comp, 'count': len(arr), 'type': typ}
+        acc = {'bufferView': add_view(arr.tobytes(), target), 'componentType': comp, 'count': len(arr), 'type': typ}
         if typ == 'VEC3':
             acc['min'] = arr.min(0).tolist(); acc['max'] = arr.max(0).tolist()
         accessors.append(acc)
         return len(accessors) - 1
 
-    for m, (P, N, I) in sorted(groups.items()):
-        prims.append({'attributes': {'POSITION': add_acc(np.array(P, np.float32), 5126, 'VEC3', 34962),
-                                     'NORMAL': add_acc(np.array(N, np.float32), 5126, 'VEC3', 34962)},
+    for corners, n, m in faces:
+        P = np.array(corners, np.float32)
+        I = [0, 1, 2, 0, 2, 3]
+        if np.dot(np.cross(P[1] - P[0], P[2] - P[0]), n) < 0:
+            I = [0, 2, 1, 0, 3, 2]
+        prims.append({'attributes': {'POSITION': add_acc(P, 5126, 'VEC3', 34962),
+                                     'NORMAL': add_acc(np.array([n] * 4, np.float32), 5126, 'VEC3', 34962),
+                                     'TEXCOORD_0': add_acc(np.array([(0, 0), (1, 0), (1, 1), (0, 1)], np.float32), 5126, 'VEC2', 34962)},
                       'indices': add_acc(np.array(I, np.uint32), 5125, 'SCALAR', 34963), 'material': m})
-    mats = [{'name': 'c%d' % i, 'pbrMetallicRoughness': {'metallicFactor': 0.0, 'roughnessFactor': 0.6,
-             'baseColorFactor': [(v / 255) ** 2.2 for v in c] + [1]}} for i, c in enumerate(colours)]
+    # the bottom, plain grey
+    P = np.array([(x0, y0, z1), (x1, y0, z1), (x1, y0, z0), (x0, y0, z0)], np.float32)
+    prims.append({'attributes': {'POSITION': add_acc(P, 5126, 'VEC3', 34962),
+                                 'NORMAL': add_acc(np.array([(0, -1, 0)] * 4, np.float32), 5126, 'VEC3', 34962)},
+                  'indices': add_acc(np.array([0, 2, 1, 0, 3, 2], np.uint32), 5125, 'SCALAR', 34963), 'material': 5})
+    img_views = [add_view(png(t)) for t in tex]
+    plastic = {'metallicFactor': 0.0, 'roughnessFactor': 0.7}
+    mats = [{'name': n, 'pbrMetallicRoughness': {**plastic, 'baseColorTexture': {'index': i}}}
+            for i, n in enumerate(['top', 'front', 'back', 'right', 'left'])]
+    mats.append({'name': 'bottom', 'pbrMetallicRoughness': {**plastic, 'baseColorFactor': [0.35, 0.35, 0.37, 1]}})
     js = {'asset': {'version': '2.0', 'generator': 'q2-emuhub tools/snes-glb.py'},
           'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'mesh': 0, 'name': 'SuperFamicom'}],
           'meshes': [{'primitives': prims}], 'materials': mats,
+          'textures': [{'source': i} for i in range(len(tex))],
+          'images': [{'bufferView': v, 'mimeType': 'image/png'} for v in img_views],
           'accessors': accessors, 'bufferViews': views, 'buffers': [{'byteLength': len(blob)}]}
     j = json.dumps(js, separators=(',', ':')).encode()
     j += b' ' * (-len(j) % 4)
@@ -159,9 +145,12 @@ def build(path):
         f.write(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(blob)))
         f.write(struct.pack('<I4s', len(j), b'JSON') + j)
         f.write(struct.pack('<I4s', len(blob), b'BIN\0') + bytes(blob))
+    if '--textures' in sys.argv:
+        for t, n in zip(tex, ['top', 'front', 'back', 'right', 'left']):
+            t.save(f'{path}.{n}.png')
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2:
+    if len(sys.argv) < 3:
         sys.exit(__doc__)
-    build(sys.argv[1])
+    build(sys.argv[1], sys.argv[2])

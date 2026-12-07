@@ -266,7 +266,7 @@ Options (needs numpy and Pillow):
 | Atari 2600 | `--only Object_18,Object_19,Object_21 --brighten 2.2` (the console out of a 64,000-triangle scene) |
 | Pokémon mini | none: there was no model, so `tools/pokemonmini-glb.py` builds one (outline traced from a turntable reference, painted faces), then `glb2q2m.py` converts it |
 | J2ME | none: `tools/j2me-glb.py` builds a candybar Java phone from a turntable reference (navy and silver, colour screen, keypad, camera back), then `--brighten 1.8 --saturate 1.4` |
-| Super Famicom | none: `tools/snes-glb.py` builds the Super Famicom from rounded blocks after a turntable reference (light grey body on a narrower base, darker top panel, slot, POWER/RESET/eject, port panel, vents), then `--brighten 1.1` |
+| Super Famicom | none: `tools/snes-glb.py superfamicom.gif snes.glb` paints a box of its proportions with faces cut from the owner's turntable GIF (front and top from frame 0, sides from 25 and 75, back from 50; logo painted out), then no options |
 
 Vertex colours and the older `KHR_materials_pbrSpecularGlossiness` materials are read. Draco- or
 meshopt-compressed GLBs must be re-exported uncompressed (`npx gltf-transform copy in.glb out.glb`).
