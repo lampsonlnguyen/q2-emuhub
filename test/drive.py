@@ -296,14 +296,14 @@ opened = logtext().count('downloads: open')
 key(218)
 time.sleep(0.6)
 check(logtext().count('downloads: open') == opened, 'Centre on J2ME (Coming soon) opens nothing')
-wheel(1)  # on to the Super NES, the last console: Pocket Boy plays it, as it does the Game Boy and the NES
+wheel(1)  # on to the Super Famicom, the last console: Pocket Boy plays it, as it does the Game Boy and the NES
 snap('1d-snes', 1.2)
 ended = logtext().count('boy ended with 0')
 key(218)
-check(wait_for(lambda: 'starting boy' in logtext()[-400:] or os.path.exists(os.path.join(boy, 'started.txt')), 5, 'Pocket Boy from the Super NES'), 'Centre on the Super NES starts Pocket Boy')
+check(wait_for(lambda: 'starting boy' in logtext()[-400:] or os.path.exists(os.path.join(boy, 'started.txt')), 5, 'Pocket Boy from the Super Famicom'), 'Centre on the Super Famicom starts Pocket Boy')
 time.sleep(0.6)
 send('k d 171'); time.sleep(0.8); send('k u 171')
-check(wait_for(lambda: logtext().count('boy ended with 0') == ended + 1, 4, 'back from Pocket Boy (Super NES)'), 'the Super NES started Pocket Boy, and the row comes back when it ends')
+check(wait_for(lambda: logtext().count('boy ended with 0') == ended + 1, 4, 'back from Pocket Boy (Super Famicom)'), 'the Super Famicom started Pocket Boy, and the row comes back when it ends')
 time.sleep(1.0)
 wheel(-2)  # back to the Pokemon mini
 time.sleep(1.0)
@@ -339,7 +339,7 @@ check(not os.path.exists(os.path.join(mini, 'q2-pokemini')) and open(os.path.joi
       "Uninstall took PokeMini and kept the player's ROMs, saves and BIOS")
 tap(326, 40)  # the x
 time.sleep(0.4)
-wheel(4)  # wrap from Pokemon mini past J2ME and the Super NES to Playdate
+wheel(4)  # wrap from Pokemon mini past J2ME and the Super Famicom to Playdate
 snap('20-playdate-experimental')
 key(218)
 check(wait_for(lambda: 'downloads: open at 6' in logtext(), 3, 'Downloads at Playdate'),
@@ -420,7 +420,7 @@ snap('17b-settings-sand', 0.4)
 key(170)  # back to Downloads
 snap('18-downloads-gear', 0.4)
 key(170)  # back to the row: only the N64 is installed now
-check(wait_for(lambda: 'row: 5 of 10 consoles' in logtext(), 3, 'the row filtered'), 'the row shows only consoles with an emulator installed (N64, and Pocket Boy\'s Game Boy, NES and Super NES)')
+check(wait_for(lambda: 'row: 5 of 10 consoles' in logtext(), 3, 'the row filtered'), 'the row shows only consoles with an emulator installed (N64, and Pocket Boy\'s Game Boy, NES and Super Famicom)')
 snap('19-row-filtered', 1.0)
 send('k d 170')  # Return: quit
 check(wait_for(lambda: proc.poll() is not None, 3, 'quit'), 'Return quits')
