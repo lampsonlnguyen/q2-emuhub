@@ -39,7 +39,7 @@
 #define PAGE_PITCH 31
 #define PAGE_THIN 2
 #define PAGE_BOLD 4
-#define TOAST_Y 304     /* "No emulator yet", in place of the underscores for a moment */
+#define TOAST_Y 304     /* "Coming soon", in place of the underscores for a moment */
 #define TOAST_MS 1800
 
 static void *zalloc(unsigned n) { return calloc(1, n); }
@@ -416,6 +416,14 @@ static int experimental_for(int i)
     return e >= 0 && games[e].experimental;
 }
 
+/* a console with no emulator in the catalogue yet (J2ME): shown in the row as a preview, Centre opens nothing */
+static int coming_soon(int i)
+{
+    char console[64];
+    console_of(names[i], console, sizeof console);
+    return emu_for_console(console) < 0;
+}
+
 static int installed_for(int i)
 {
     char console[64];
@@ -484,7 +492,7 @@ static int open_console(int i)
     char console[64];
     console_of(names[i], console, sizeof console);
     int e = emu_for_console(console);
-    if (e < 0) { say("No emulator yet"); return -1; }
+    if (e < 0) { say("Coming soon"); return -1; }
     card_scan();
     return games[e].installed ? e : -2 - e;   /* -2 - e: not installed, Downloads at it */
 }
@@ -650,6 +658,7 @@ int app_main(void)
                 draw_label(panel, &models[wrap(i0 + 1)], VIEW_W - off);
             }
             if (experimental_for(cur)) draw_line(panel, F_SMALL, 285, "Experimental - bugs possible");
+            else if (coming_soon(cur)) draw_line(panel, F_SMALL, 285, "Coming soon");
             if (toasting) draw_line(panel, F_SMALL, TOAST_Y, toast);
             else draw_pages(panel, nvis, vpos(i0 + (off > VIEW_W / 2)));   /* the page nearest the middle, so bold moves halfway through a slide */
             draw_dots(panel);

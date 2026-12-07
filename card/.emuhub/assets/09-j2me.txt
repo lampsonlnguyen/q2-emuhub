@@ -1,0 +1,7 @@
+J2ME (Sun Microsystems, 1999)
+
+Java 2 Platform, Micro Edition, later Java ME, was Sun Microsystems' Java for small devices. It was announced at the JavaOne conference in June 1999, and its MIDP profile for phones (the Mobile Information Device Profile) followed in 2000. Games came as a pair of files, a .jar holding the code and pictures and a .jad describing it, and a MIDlet could be bought from the operator's portal and downloaded over the air.
+
+Nokia, Motorola, Sony Ericsson, Samsung, LG and Siemens built it into hundreds of millions of feature phones through the 2000s, so J2ME became the first platform most people played mobile games on: Snake's successors, arcade ports, racing and football games, and RPGs, written to run in a few hundred kilobytes on screens from 128 x 128 to 240 x 320 pixels with a number pad for controls.
+
+MIDP 2.0 (2002) added a game API with sprites, tiled layers and better sound, and makers added their own extensions for 3D and vibration. Smartphones with app stores replaced it at the end of the decade, and much of its library now survives through emulators such as J2ME Loader and freej2me.

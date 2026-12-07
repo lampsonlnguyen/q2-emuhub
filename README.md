@@ -18,6 +18,7 @@ emulator's saves and settings. Nothing is written to the card's root.
 | Atari 2600 | [Atari 2600](https://github.com/lampsonlnguyen/q2-atari2600) | `.emuhub/ROMs/atari2600` |
 | Playdate (Experimental) | [Playdate](https://github.com/lampsonlnguyen/q2-playdate) | `.emuhub/ROMs/playdate/<game>.pdx/` or **Get Games**; saves in `.emuhub/q2-playdate/saves/` |
 | Pokémon mini | [PokeMini](https://github.com/lampsonlnguyen/q2-pokemini) | ROMs in `.emuhub/ROMs/pokemini`; saves, settings and an optional `bios.min` in `.emuhub/q2-pokemini` |
+| J2ME (Java phones) | none yet | coming soon |
 
 No commercial games or BIOS files come with Emu-Hub: bring your own.
 
@@ -120,7 +121,8 @@ Emu-Hub starts the emulator full screen and passes every button, wheel turn and 
 - **Idle:** as with any Q2 Pod game, Emu-Hub closes after 2 minutes without input while it isn't playing sound.
 
 ## Troubleshooting
-- **"No emulator yet"**: that console has no emulator in Emu-Hub's catalogue (if no matching entry exists).
+- **"Coming soon"**: that console (J2ME for now) has no emulator in Emu-Hub's catalogue yet; it's in the row
+  as a preview, and Centre opens nothing. "Hide uninstalled emulators" hides it.
 - **A download fails**: check the Q2's Wi-Fi. The error shows at the bottom of Downloads.
 - **Something else**: `.emuhub/emuhub.log` records downloads, installs, each emulator's start and end, and
   every 5 seconds the frame rate. It's rewritten each time Emu-Hub starts.
@@ -263,6 +265,7 @@ Options (needs numpy and Pillow):
 | Nintendo 64 | `--only N64 --brighten 2.5 --saturate 1.8` |
 | Atari 2600 | `--only Object_18,Object_19,Object_21 --brighten 2.2` (the console out of a 64,000-triangle scene) |
 | Pokémon mini | none: there was no model, so `tools/pokemonmini-glb.py` builds one (outline traced from a turntable reference, painted faces), then `glb2q2m.py` converts it |
+| J2ME | none: `tools/j2me-glb.py` builds a candybar Java phone from a turntable reference (navy and silver, colour screen, keypad, camera back), then `--brighten 1.8 --saturate 1.4` |
 
 Vertex colours and the older `KHR_materials_pbrSpecularGlossiness` materials are read. Draco- or
 meshopt-compressed GLBs must be re-exported uncompressed (`npx gltf-transform copy in.glb out.glb`).
