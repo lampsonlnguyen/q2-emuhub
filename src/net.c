@@ -335,7 +335,7 @@ static void mkdirs_to(const char *path) {   /* path and every folder above it */
  * there, or an older Emu-Hub's shared layout at the root) are merged into .emuhub's, by the catalogue's
  * "move: SRC>DST": what DST lacks is moved in, nothing is overwritten, and a file both have stays where
  * it is. The shared ROM library's systems likewise, from the card's ROMs to .emuhub/ROMs. */
-static const char *const SYSTEMS[] = { "gb", "gbc", "gba", "nes", "snes", "n64", "pico8", "atari2600", "playdate" };
+static const char *const SYSTEMS[] = { "gb", "gbc", "gba", "nes", "snes", "n64", "pico8", "atari2600", "playdate", "arduboy" };
 void data_move_in(void) {
     char a[400], b[400];
     for (unsigned k = 0; k < sizeof SYSTEMS / sizeof SYSTEMS[0]; ++k) {   /* the shared library */
@@ -465,7 +465,7 @@ static void shared_rom_folders(void) {
     int n = snprintf(root, sizeof root, "%s/ROMs", app_dir());
     if (n < 0 || n >= (int)sizeof root) return;
     if (mkdir(root, 0755) && !dir_exists(root)) return;
-    const char *systems[] = {"gb", "gbc", "gba", "nes", "snes", "n64", "pico8", "atari2600", "playdate"};
+    const char *systems[] = {"gb", "gbc", "gba", "nes", "snes", "n64", "pico8", "atari2600", "playdate", "arduboy"};
     for (unsigned i = 0; i < sizeof systems / sizeof systems[0]; ++i) {
         n = snprintf(path, sizeof path, "%s/%s", root, systems[i]);
         if (n >= 0 && n < (int)sizeof path) mkdir(path, 0755);

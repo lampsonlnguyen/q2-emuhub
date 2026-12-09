@@ -87,3 +87,14 @@ keep: games saves
 card: hub
 root: no
 move: {card}/q2-playdate>{hub}/q2-playdate
+
+# Arduboy uses explicit paths: no binary patching and no files at the card root.
+repo: lampsonlnguyen/q2-arduboy
+console: arduboy
+name: Arduboy
+experimental: yes
+needs: .hex or .arduboy games in .emuhub/ROMs/arduboy
+env: Q2_ARDUBOY_DATA={hub}/q2-arduboy Q2_ARDUBOY_ROMS={hub}/ROMs/arduboy
+keep: Saves ROMs controls.cfg
+root: no
+move: {card}/q2-arduboy/ROMs>{hub}/ROMs/arduboy {card}/q2-arduboy>{hub}/q2-arduboy {dir}/ROMs>{hub}/ROMs/arduboy {dir}/Saves>{hub}/q2-arduboy/Saves

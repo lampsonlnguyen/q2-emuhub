@@ -23,6 +23,7 @@ os.makedirs(app)
 shutil.copy(os.path.join(build, 'q2-emuhub'), app)
 shutil.copy(os.path.join(repo, 'card', '.emuhub', 'q2app'), app)
 shutil.copytree(os.path.join(repo, 'card', '.emuhub', 'assets'), os.path.join(app, 'assets'))
+subprocess.run([sys.executable, os.path.join(repo, 'tools', 'arduboy-model.py'), os.path.join(app, 'assets', '10-arduboy.q2m')], check=True)
 # an older copy's leftovers in the folder itself: the Game Boy Color's model, and a look that assets/ has
 open(os.path.join(app, '03-gameboycolor.q2m'), 'wb').write(b'old')
 shutil.copy(os.path.join(app, 'assets', 'look.q2l'), app)
@@ -60,6 +61,14 @@ for no_release in ('lampsonlnguyen/q2-pico8', 'lampsonlnguyen/q2-atari2600'):  #
 release('lampsonlnguyen/q2-pokemini', 'v0.1.0-beta.1', 'q2-pokemini.zip',
         {'.pokemini/q2-pokemini': open(os.path.join(build, 'fakegame'), 'rb').read() + b'\0/mnt/mmc/.emuhub/q2-pokemini\0/mnt/mmc/.emuhub\0v0.1.0-beta.1\0',
          '.pokemini/q2app': b'name=PokeMini\ngame=1\naudio=2\ngameview=1\nrow=games\nroot=1\nneeds=devices\n'})
+release('lampsonlnguyen/q2-arduboy', 'v0.1.0-alpha1', 'q2-arduboy.zip',
+        {'.arduboy/q2-arduboy': open(os.path.join(build, 'fakegame'), 'rb').read(),
+         '.arduboy/q2app': b'name=Arduboy\ngame=1\naudio=1\nrow=games\n',
+         '.arduboy/ardens_libretro.so': b'core'})
+for rel_path, body in (('q2-arduboy/ROMs/Test.hex', 'game'), ('q2-arduboy/Saves/Test.sav', 'save')):
+    path = os.path.join(card, rel_path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, 'w').write(body)
 # Playdate's published standalone package still has root-relative ROM/data and helper paths.
 release('lampsonlnguyen/q2-playdate', 'v0.1.0', 'q2-playdate-card.zip',
         {'.playdate/q2-playdate': open(os.path.join(build, 'fakegame'), 'rb').read() +
@@ -179,7 +188,7 @@ check(not os.path.exists(root_psx) and os.path.exists(os.path.join(psx, 'games',
 hub = lambda *p: os.path.join(app, *p)
 check(open(hub('q2-n64', 'ROMs', 'Mario.z64')).read() == 'rom' and open(hub('q2-n64', 'SaveGames', 'Mario.eep')).read() == 'save',
       "N64's data at the card's root moves into .emuhub/q2-n64")
-for system in ('gb', 'gbc', 'gba', 'nes', 'snes', 'n64', 'pico8', 'atari2600', 'playdate'):
+for system in ('gb', 'gbc', 'gba', 'nes', 'snes', 'n64', 'pico8', 'atari2600', 'playdate', 'arduboy'):
     check(os.path.isdir(hub('ROMs', system)), 'shared ROM folder inside .emuhub: ' + system)
 check(open(hub('ROMs', 'gb', 'Tetris.gb')).read() == 'rom', "the shared library's games at the root move into .emuhub/ROMs")
 check(open(hub('ROMs', 'atari2600', 'Pitfall.a26')).read() == 'rom' and open(hub('atari2600', 'Covers', 'Pitfall.jpg')).read() == 'jpg',
@@ -330,7 +339,7 @@ check(not os.path.exists(os.path.join(mini, 'q2-pokemini')) and open(os.path.joi
       "Uninstall took PokeMini and kept the player's ROMs, saves and BIOS")
 tap(326, 40)  # the x
 time.sleep(0.4)
-wheel(3)  # wrap from Pokemon mini past J2ME to Playdate
+wheel(4)  # wrap from Pokemon mini past J2ME and Arduboy to Playdate
 snap('20-playdate-experimental')
 key(218)
 check(wait_for(lambda: 'downloads: open at 6' in logtext(), 3, 'Downloads at Playdate'),
@@ -370,7 +379,37 @@ check(not os.path.exists(os.path.join(pd, 'q2-playdate')) and
       'Playdate uninstall preserves shared games and saves')
 tap(326, 40)
 time.sleep(0.4)
-wheel(2)  # from Playdate to N64
+wheel(-2)  # Playdate -> PSX -> Arduboy
+snap('22-arduboy')
+key(218)
+check(wait_for(lambda: 'downloads: open at 7' in logtext(), 3, 'Downloads at Arduboy'),
+      'Centre on Arduboy opens Downloads')
+key(218)
+ardu = hub('emus', 'arduboy')
+check(wait_for(lambda: logtext().count('downloads: install done') == 6, 10, 'Arduboy install'),
+      'GET installed Arduboy')
+check(os.path.exists(os.path.join(ardu, 'ardens_libretro.so')) and not os.path.exists(os.path.join(card, '.arduboy')),
+      'Arduboy executable and core installed inside EmuHub')
+key(218); key(218)
+check(wait_for(lambda: os.path.exists(os.path.join(ardu, 'started.txt')), 5, 'Arduboy launch'), 'Play starts Arduboy')
+started = open(os.path.join(ardu, 'started.txt')).read()
+check('env Q2_ARDUBOY_DATA=' + hub('q2-arduboy') in started and
+      'env Q2_ARDUBOY_ROMS=' + hub('ROMs', 'arduboy') in started, 'Arduboy receives shared data and ROM paths')
+send('k d 171'); time.sleep(0.8); send('k u 171')
+check(wait_for(lambda: 'arduboy ended with 0' in logtext(), 3, 'Arduboy exit'), 'Arduboy returns to launcher')
+time.sleep(0.6)
+tap(49, 40)
+time.sleep(0.6)
+wheel(7)
+key(218); wheel(1); key(218); wheel(-1); key(218)
+time.sleep(0.4)
+check(not os.path.exists(os.path.join(ardu, 'q2-arduboy')) and
+      open(hub('ROMs', 'arduboy', 'Test.hex')).read() == 'game' and
+      open(hub('q2-arduboy', 'Saves', 'Test.sav')).read() == 'save',
+      'Arduboy uninstall preserves shared ROMs and saves')
+tap(326, 40)
+time.sleep(0.4)
+wheel(4)  # Arduboy -> PSX -> Playdate -> Game Boy -> N64
 tap(326, 40)  # inspect
 snap('12-inspect', 1.0)
 def frame():
@@ -411,7 +450,7 @@ snap('17b-settings-sand', 0.4)
 key(170)  # back to Downloads
 snap('18-downloads-gear', 0.4)
 key(170)  # back to the row: only the N64 is installed now
-check(wait_for(lambda: 'row: 4 of 9 consoles' in logtext(), 3, 'the row filtered'), 'the row shows only consoles with an emulator installed (N64, and Pocket Boy\'s Game Boy and NES)')
+check(wait_for(lambda: 'row: 4 of 10 consoles' in logtext(), 3, 'the row filtered'), 'the row shows only consoles with an emulator installed (N64, and Pocket Boy\'s Game Boy and NES)')
 snap('19-row-filtered', 1.0)
 send('k d 170')  # Return: quit
 check(wait_for(lambda: proc.poll() is not None, 3, 'quit'), 'Return quits')

@@ -16,6 +16,7 @@ emulator's saves and settings. Nothing is written to the card's root.
 | PICO-8 | [PICO-8](https://github.com/lampsonlnguyen/q2-pico8) | `.emuhub/ROMs/pico8`, or its own **Get Games** |
 | Atari 2600 | [Atari 2600](https://github.com/lampsonlnguyen/q2-atari2600) | `.emuhub/ROMs/atari2600` |
 | Playdate (Experimental) | [Playdate](https://github.com/lampsonlnguyen/q2-playdate) | `.emuhub/ROMs/playdate/<game>.pdx/` or **Get Games**; saves in `.emuhub/q2-playdate/saves/` |
+| Arduboy (Experimental) | [Arduboy](https://github.com/lampsonlnguyen/q2-arduboy) | `.emuhub/ROMs/arduboy` (.hex or .arduboy); saves/settings in `.emuhub/q2-arduboy` |
 | Pokémon mini | [PokeMini](https://github.com/lampsonlnguyen/q2-pokemini) | ROMs in `.emuhub/ROMs/pokemini`; saves, settings and an optional `bios.min` in `.emuhub/q2-pokemini` |
 | J2ME (Java phones) | none yet | coming soon |
 
@@ -50,7 +51,7 @@ on Q2 Pod's App Store. Only one of the two can be on the card, and the App Store
 
 ```text
 .emuhub/
-  ROMs/            the shared library: gb/ gbc/ gba/ nes/ snes/ n64/ pico8/ atari2600/ playdate/ pokemini/
+  ROMs/            the shared library: gb/ gbc/ gba/ nes/ snes/ n64/ pico8/ atari2600/ playdate/ pokemini/ arduboy/
   q2-boy/          Pocket Boy's saves and settings
   q2-pico8/        PICO-8's covers, cdata and settings
   q2-n64/          N64's saves, states, covers and settings
@@ -309,3 +310,5 @@ change isn't drawn at all.
   screen checked against a whole frame. Frames land in `test/out` as PNGs.
 - `gcc -O2 -o test/host_live test/host_live.c src/live.c -lm`, then
   `test/host_live look.q2l model.q2m yaw out.ppm`, renders one frame of one model.
+
+Arduboy's carousel model is generated from original procedural geometry by `tools/arduboy-model.py` during build. GET/UPDATE use the q2-arduboy repository's card ZIP; an experimental label remains until real-device testing. No BIOS is required. All user data remains inside `.emuhub`.

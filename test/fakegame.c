@@ -43,6 +43,8 @@ int main(int argc, char **argv) {
     FILE *f = fopen("started.txt", "w");
     fprintf(f, "cwd %s\nargc %d\n", getcwd(cwd, sizeof cwd), argc);
     for (int i = 0; i < argc; ++i) fprintf(f, "argv%d %s\n", i, argv[i]);
+    if (getenv("Q2_ARDUBOY_DATA")) fprintf(f, "env Q2_ARDUBOY_DATA=%s\n", getenv("Q2_ARDUBOY_DATA"));
+    if (getenv("Q2_ARDUBOY_ROMS")) fprintf(f, "env Q2_ARDUBOY_ROMS=%s\n", getenv("Q2_ARDUBOY_ROMS"));
     if (getenv("Q2N64_DATA")) fprintf(f, "env Q2N64_DATA=%s\n", getenv("Q2N64_DATA"));
     {   /* audio=2 in its q2app and no arguments: ask for the sound as a real one does, and note the answer */
         char q[256] = "";

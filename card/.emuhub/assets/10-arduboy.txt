@@ -1,0 +1,5 @@
+Arduboy (2016)
+
+Arduboy is a credit-card-sized open-source handheld designed for small games made by its community. It uses an ATmega32u4 microcontroller and a 128 x 64 monochrome OLED with a directional pad and two action buttons.
+
+Games are commonly distributed as Intel HEX firmware or .arduboy game bundles. Arduboy FX adds external flash storage for larger games and collections. The Q2 emulator uses the open-source Ardens core, with original Arduboy resolution and optional saved states.
