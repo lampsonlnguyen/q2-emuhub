@@ -135,7 +135,8 @@ static void sheet_actions(int gi)
     const Emu *g = &games[gi];
     sh.open = 1, sh.game = gi, sh.n = 0, sh.sel = 0;
     snprintf(sh.title, sizeof sh.title, "%s", g->name);
-    if (g->experimental) snprintf(sh.sub, sizeof sh.sub, "Experimental - bugs possible");
+    if (g->experimental && g->version[0]) snprintf(sh.sub, sizeof sh.sub, "Experimental - %s", g->version);
+    else if (g->experimental) snprintf(sh.sub, sizeof sh.sub, "Experimental - bugs possible");
     else if (g->version[0]) snprintf(sh.sub, sizeof sh.sub, "Version %s", g->version);
     else snprintf(sh.sub, sizeof sh.sub, "Installed");
     sh.act[sh.n++] = A_PLAY;

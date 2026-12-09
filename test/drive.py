@@ -61,10 +61,23 @@ for no_release in ('lampsonlnguyen/q2-pico8', 'lampsonlnguyen/q2-atari2600'):  #
 release('lampsonlnguyen/q2-pokemini', 'v0.1.0-beta.1', 'q2-pokemini.zip',
         {'.pokemini/q2-pokemini': open(os.path.join(build, 'fakegame'), 'rb').read() + b'\0/mnt/mmc/.emuhub/q2-pokemini\0/mnt/mmc/.emuhub\0v0.1.0-beta.1\0',
          '.pokemini/q2app': b'name=PokeMini\ngame=1\naudio=2\ngameview=1\nrow=games\nroot=1\nneeds=devices\n'})
+release('lampsonlnguyen/q2-arduboy', 'v0.1.0-alpha1', 'q2-arduboy.zip',
+        {'.arduboy/q2-arduboy': b'OLD BROKEN BUILD',
+         '.arduboy/q2app': b'name=Arduboy\ngame=1\naudio=1\nrow=games\n'})
+ardu_api = os.path.join(gh, 'api', 'repos', 'lampsonlnguyen/q2-arduboy', 'releases')
+with open(ardu_api) as f:
+    old_ardu = json.load(f)[0]
 release('lampsonlnguyen/q2-arduboy', 'v0.1.0-alpha2', 'q2-arduboy.zip',
         {'.arduboy/q2-arduboy': open(os.path.join(build, 'fakegame'), 'rb').read(),
          '.arduboy/q2app': b'name=Arduboy\ngame=1\naudio=1\nrow=games\n',
          '.arduboy/licenses/Ardens-MIT.txt': b'license'})
+with open(ardu_api) as f:
+    new_ardu = json.load(f)[0]
+new_ardu['published_at'] = '2026-12-09T21:47:12Z'
+new_ardu['prerelease'] = True
+# Reproduce the real GitHub response: old stable release first.
+with open(ardu_api, 'w') as f:
+    json.dump([old_ardu, new_ardu], f)
 for rel_path, body in (('q2-arduboy/ROMs/Test.hex', 'game'), ('q2-arduboy/Saves/Test.sav', 'save')):
     path = os.path.join(card, rel_path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -390,6 +403,9 @@ check(wait_for(lambda: logtext().count('downloads: install done') == 6, 10, 'Ard
       'GET installed Arduboy')
 check(os.path.exists(os.path.join(ardu, 'q2-arduboy')) and not os.path.exists(os.path.join(card, '.arduboy')),
       'Arduboy single executable installed inside EmuHub')
+check(os.path.exists(os.path.join(ardu, 'licenses', 'Ardens-MIT.txt')) and
+      open(os.path.join(ardu, 'q2-arduboy'), 'rb').read() != b'OLD BROKEN BUILD',
+      'newer Arduboy prerelease selected even when old stable is listed first')
 key(218); key(218)
 check(wait_for(lambda: os.path.exists(os.path.join(ardu, 'started.txt')), 5, 'Arduboy launch'), 'Play starts Arduboy')
 started = open(os.path.join(ardu, 'started.txt')).read()

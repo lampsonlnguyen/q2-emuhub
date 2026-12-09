@@ -315,3 +315,6 @@ Arduboy's carousel model is generated from original procedural geometry by `tool
 
 ### Arduboy launch recovery
 Use Arduboy alpha2 or newer with EmuHub v2.5-beta.2 or newer. Arduboy acknowledges the first framebuffer frame; EmuHub aborts a child that does not acknowledge startup within eight seconds and restores audio and navigation. If an old alpha1 is installed, update it from Downloads before trying Play. Startup diagnostics: `.emuhub/emuhub.log` and `.emuhub/q2-arduboy/q2-arduboy.log`.
+
+### Release selection correction (v2.5-beta.3)
+GitHub can return an older stable release before a newer prerelease. Select by UTC `published_at`, not list order, and show the installed version on Experimental action sheets. The regression fixture lists Arduboy alpha1 before alpha2 and asserts alpha2 is installed. This corrects delivery of the launch fixes; it does not establish physical Q2 startup success.

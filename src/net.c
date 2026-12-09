@@ -887,8 +887,8 @@ static void release_one(J *jp, Rel *r, int *draft) {
     trim(r->notes);
 }
 
-/* GitHub's list of releases, newest first (pre-releases too: several games ship only betas):
- * the newest that isn't a draft and has a card zip. A single release object reads as itself. */
+/* Select the newest published release with a card ZIP, including prereleases.
+ * Do not assume API list order. A single release object reads as itself. */
 static void release_parse(const char *text, Rel *r) {
     J j = { text };
     int draft;
@@ -904,10 +904,11 @@ static void release_parse(const char *text, Rel *r) {
     while (*j.p == '{') {
         Rel one;
         release_one(&j, &one, &draft);
-        if (!draft && one.asset[0]) {
+        /* The API may list a stable release before a newer prerelease.
+         * Compare ISO UTC publication timestamps rather than list position. */
+        if (!draft && one.asset[0] && one.tag[0] &&
+            (!r->asset[0] || strcmp(one.published, r->published) > 0))
             *r = one;
-            return;
-        }
         ws(&j);
         if (*j.p == ',') ++j.p;
         ws(&j);
