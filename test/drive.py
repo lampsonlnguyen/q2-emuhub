@@ -61,10 +61,10 @@ for no_release in ('lampsonlnguyen/q2-pico8', 'lampsonlnguyen/q2-atari2600'):  #
 release('lampsonlnguyen/q2-pokemini', 'v0.1.0-beta.1', 'q2-pokemini.zip',
         {'.pokemini/q2-pokemini': open(os.path.join(build, 'fakegame'), 'rb').read() + b'\0/mnt/mmc/.emuhub/q2-pokemini\0/mnt/mmc/.emuhub\0v0.1.0-beta.1\0',
          '.pokemini/q2app': b'name=PokeMini\ngame=1\naudio=2\ngameview=1\nrow=games\nroot=1\nneeds=devices\n'})
-release('lampsonlnguyen/q2-arduboy', 'v0.1.0-alpha1', 'q2-arduboy.zip',
+release('lampsonlnguyen/q2-arduboy', 'v0.1.0-alpha2', 'q2-arduboy.zip',
         {'.arduboy/q2-arduboy': open(os.path.join(build, 'fakegame'), 'rb').read(),
          '.arduboy/q2app': b'name=Arduboy\ngame=1\naudio=1\nrow=games\n',
-         '.arduboy/ardens_libretro.so': b'core'})
+         '.arduboy/licenses/Ardens-MIT.txt': b'license'})
 for rel_path, body in (('q2-arduboy/ROMs/Test.hex', 'game'), ('q2-arduboy/Saves/Test.sav', 'save')):
     path = os.path.join(card, rel_path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -388,8 +388,8 @@ key(218)
 ardu = hub('emus', 'arduboy')
 check(wait_for(lambda: logtext().count('downloads: install done') == 6, 10, 'Arduboy install'),
       'GET installed Arduboy')
-check(os.path.exists(os.path.join(ardu, 'ardens_libretro.so')) and not os.path.exists(os.path.join(card, '.arduboy')),
-      'Arduboy executable and core installed inside EmuHub')
+check(os.path.exists(os.path.join(ardu, 'q2-arduboy')) and not os.path.exists(os.path.join(card, '.arduboy')),
+      'Arduboy single executable installed inside EmuHub')
 key(218); key(218)
 check(wait_for(lambda: os.path.exists(os.path.join(ardu, 'started.txt')), 5, 'Arduboy launch'), 'Play starts Arduboy')
 started = open(os.path.join(ardu, 'started.txt')).read()
@@ -397,6 +397,17 @@ check('env Q2_ARDUBOY_DATA=' + hub('q2-arduboy') in started and
       'env Q2_ARDUBOY_ROMS=' + hub('ROMs', 'arduboy') in started, 'Arduboy receives shared data and ROM paths')
 send('k d 171'); time.sleep(0.8); send('k u 171')
 check(wait_for(lambda: 'arduboy ended with 0' in logtext(), 3, 'Arduboy exit'), 'Arduboy returns to launcher')
+check('arduboy: first frame ready' in logtext(), 'Arduboy acknowledges its first frame')
+time.sleep(0.6)
+open(os.path.join(ardu, 'hang-startup'), 'w').close()
+key(218)
+check(wait_for(lambda: 'arduboy: startup timed out' in logtext(), 12, 'Arduboy startup timeout'),
+      'an unresponsive Arduboy startup is detected')
+check(wait_for(lambda: 'arduboy ended with 143' in logtext(), 5, 'Arduboy timeout recovery'),
+      'the launcher terminates the stalled child and recovers')
+check(wait_for(lambda: sound_log[-1:] == ['back'], 3, 'sound restored after timeout'),
+      'sound returns to the player after startup timeout')
+os.unlink(os.path.join(ardu, 'hang-startup'))
 time.sleep(0.6)
 tap(49, 40)
 time.sleep(0.6)

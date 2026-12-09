@@ -502,9 +502,11 @@ static void start_emu(int e)
     data_move_in(); /* in case it made one at the root meanwhile (copied by hand, say) */
     Emu *g = &games[e];
     int r = run_emu(g->dir, g->id, g->env);
-    if (r < 0) {
+    if (r < 0 || (r != 0 && r != 143 && r != 137)) {
         char m[80];
-        snprintf(m, sizeof m, "%s couldn't start", g->name);
+        if (r == -2) snprintf(m, sizeof m, "%s launch timed out - update emulator", g->name);
+        else if (r < 0) snprintf(m, sizeof m, "%s couldn't start - check log", g->name);
+        else snprintf(m, sizeof m, "%s stopped (code %d) - check log", g->name, r);
         say(m);
         return;
     }

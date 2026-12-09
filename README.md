@@ -312,3 +312,6 @@ change isn't drawn at all.
   `test/host_live look.q2l model.q2m yaw out.ppm`, renders one frame of one model.
 
 Arduboy's carousel model is generated from original procedural geometry by `tools/arduboy-model.py` during build. GET/UPDATE use the q2-arduboy repository's card ZIP; an experimental label remains until real-device testing. No BIOS is required. All user data remains inside `.emuhub`.
+
+### Arduboy launch recovery
+Use Arduboy alpha2 or newer with EmuHub v2.5-beta.2 or newer. Arduboy acknowledges the first framebuffer frame; EmuHub aborts a child that does not acknowledge startup within eight seconds and restores audio and navigation. If an old alpha1 is installed, update it from Downloads before trying Play. Startup diagnostics: `.emuhub/emuhub.log` and `.emuhub/q2-arduboy/q2-arduboy.log`.

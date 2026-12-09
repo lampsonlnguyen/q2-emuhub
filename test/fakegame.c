@@ -71,6 +71,11 @@ int main(int argc, char **argv) {
         }
     }
     fclose(f);
+    const char *ready = getenv("Q2_ARDUBOY_READY");
+    if (ready && access("hang-startup", F_OK) != 0) {
+        FILE *mark = fopen(ready, "w");
+        if (mark) { fputs("ready\n", mark); fclose(mark); }
+    }
     FILE *r = fopen("received.txt", "a");
     struct timeval tv = { 0, 100000 };
     setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);

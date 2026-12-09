@@ -445,6 +445,9 @@ int run_emu(const char *edir, const char *id, const char *env)
         rl[i].cn = rl[i].hn = -1;
     }
 
+    const int is_arduboy = !strcmp(id, "arduboy");
+    const char *ready = "/tmp/q2-arduboy.ready";
+    if (is_arduboy) unlink(ready);
     note("starting %s (audio=%d gameview=%d%s%s)\n", bin, audio, gameview, dev[0] ? ", sound " : "", dev);
     unsigned t0 = now_ms();
     pid_t pid = fork();
@@ -457,19 +460,34 @@ int run_emu(const char *edir, const char *id, const char *env)
         signal(SIGTERM, SIG_DFL), signal(SIGINT, SIG_DFL), signal(SIGHUP, SIG_DFL), signal(SIGPIPE, SIG_DFL);
         if (chdir(edir)) _exit(126);
         if (env) set_env(env, edir);
+        if (is_arduboy) {
+            setenv("Q2_ARDUBOY_EMUHUB", "1", 1);
+            setenv("Q2_ARDUBOY_READY", ready, 1);
+        }
         char *argv[] = { bin, dev, vol[0] ? vol : 0, 0 };
         if (!dev[0]) argv[1] = 0;
         execv(bin, argv);
         _exit(127);
     }
     int status = 0, forwarded = 0, term_sent = 0, kill_sent = 0;
+    int started = !is_arduboy, startup_failed = 0, wait_failed = 0;
     unsigned char down[256] = { 0 }; /* keys pressed since it started: a release is passed on only after its press */
     unsigned term_at = 0, return_at = 0;
     for (;;) {
         pid_t w = waitpid(pid, &status, WNOHANG);
         if (w == pid) break;
+        if (w < 0 && errno != EINTR) { wait_failed = 1; break; }
         for (int i = 0; i < n_rl; i++) relay_step(&rl[i], id);
         const unsigned now = now_ms();
+        if (!started && !access(ready, F_OK)) {
+            started = 1;
+            note("arduboy: first frame ready after %u ms\n", now - t0);
+        }
+        if (!started && !term_sent && now - t0 >= 8000) {
+            note("arduboy: startup timed out; terminating child\n");
+            startup_failed = 1;
+            kill(pid, SIGTERM), term_sent = 1, term_at = now;
+        }
         /* Return held ends an emulator without gameview=1, as Q2 Pod would; with gameview=1, Q2 Pod's
          * own Return and Centre held ends us all (unless the emulator's .quit says not to) */
         if (!gameview && return_at && now - return_at >= RETURN_HOLD_MS && !term_sent)
@@ -493,7 +511,8 @@ int run_emu(const char *edir, const char *id, const char *env)
         } else if (sock < 0)
             usleep(30000);
     }
-    int code = WIFEXITED(status) ? WEXITSTATUS(status) : 128 + (status & 127);
+    if (is_arduboy) unlink(ready);
+    int code = wait_failed ? 127 : WIFEXITED(status) ? WEXITSTATUS(status) : 128 + (status & 127);
     note("%s ended with %d after %u s, %d events passed on\n", id, code, (now_ms() - t0) / 1000, forwarded);
     /* as Q2 Pod does at a game's end: its files go, the brightness and Now Playing with them, and
      * the sound goes back to the music */
@@ -510,6 +529,8 @@ int run_emu(const char *edir, const char *id, const char *env)
      * get everything next frame */
     if (fbd.open && !ioctl(fbd.fd, FBIOGET_VSCREENINFO, fbd.var) && fbd.var[5] / fbd.yres < 2) fbd.page = fbd.var[5] / fbd.yres;
     pages_unknown();
+    if (startup_failed) return -2;
+    if (is_arduboy && !started && !term_sent) return -1;
     return code == 126 || code == 127 ? -1 : code;
 }
 
