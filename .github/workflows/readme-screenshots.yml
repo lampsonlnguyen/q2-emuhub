@@ -32,7 +32,7 @@ jobs:
               for source,filename,title in names:
                   im=Image.open(io.BytesIO(z.read(source)))
                   im.load()
-                  assert im.size==(375,320), im.size
+                  assert im.size in [(375,320),(750,640)], im.size
                   im.save(dst/filename,format='PNG',optimize=True)
                   lines.append(f'  <img src="docs/screenshots/{filename}" width="240" alt="{title}">')
           lines.extend(['</p>','','<!-- /q2-readme-screenshots -->','',''])
