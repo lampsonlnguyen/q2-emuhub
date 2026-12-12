@@ -1,0 +1,7 @@
+Neo Geo Pocket Color (SNK, 1999)
+
+SNK, the maker of the Neo Geo arcade and home systems, entered handhelds with the monochrome Neo Geo Pocket in Japan in October 1998. Sales were lower than hoped, and within months it was replaced by the Neo Geo Pocket Color: March 1999 in Japan, August 1999 in North America and October 1999 in Europe. The colour model plays the whole monochrome library, and a slimmer New Neo Geo Pocket Color followed in Japan that October.
+
+Inside are a 16-bit Toshiba TLCS-900H at 6.144 MHz and a Z80 at 3.072 MHz for sound. Its 2.7-inch screen shows 160 x 152 pixels, up to 146 colours at once out of 4096, and two AA batteries last about 40 hours. Its clicky microswitch stick suited fighting games, and the library is remembered for SNK vs. Capcom: Match of the Millennium, King of Fighters R-2, Metal Slug 1st and 2nd Mission, Sonic the Hedgehog Pocket Adventure and Biomotor Unitron.
+
+Built to take on the Game Boy Color and the WonderSwan, it lost its footing when SNK was bought in 2000: sales ended in the West that year and in Japan in 2001. Its games live on in emulators such as Mednafen's NeoPop core and RACE.

@@ -318,7 +318,12 @@ opened = logtext().count('downloads: open')
 key(218)
 time.sleep(0.6)
 check(logtext().count('downloads: open') == opened, 'Centre on J2ME (Coming soon) opens nothing')
-wheel(-1)  # back to the Pokemon mini
+wheel(2)  # past Arduboy on to the Neo Geo Pocket, the last console: Coming soon too
+snap('1d-neogeopocket', 1.2)
+key(218)
+time.sleep(0.6)
+check(logtext().count('downloads: open') == opened, 'Centre on the Neo Geo Pocket (Coming soon) opens nothing')
+wheel(-3)  # back to the Pokemon mini
 time.sleep(1.0)
 tap(49, 40)  # the dots: Downloads
 time.sleep(0.6)
@@ -352,7 +357,7 @@ check(not os.path.exists(os.path.join(mini, 'q2-pokemini')) and open(os.path.joi
       "Uninstall took PokeMini and kept the player's ROMs, saves and BIOS")
 tap(326, 40)  # the x
 time.sleep(0.4)
-wheel(4)  # wrap from Pokemon mini past J2ME and Arduboy to Playdate
+wheel(5)  # wrap from Pokemon mini past J2ME, Arduboy and the Neo Geo Pocket to Playdate
 snap('20-playdate-experimental')
 key(218)
 check(wait_for(lambda: 'downloads: open at 6' in logtext(), 3, 'Downloads at Playdate'),
@@ -392,7 +397,7 @@ check(not os.path.exists(os.path.join(pd, 'q2-playdate')) and
       'Playdate uninstall preserves shared games and saves')
 tap(326, 40)
 time.sleep(0.4)
-wheel(-2)  # Playdate -> PSX -> Arduboy
+wheel(-3)  # Playdate -> PSX -> Neo Geo Pocket -> Arduboy
 snap('22-arduboy')
 key(218)
 check(wait_for(lambda: 'downloads: open at 7' in logtext(), 3, 'Downloads at Arduboy'),
@@ -436,7 +441,7 @@ check(not os.path.exists(os.path.join(ardu, 'q2-arduboy')) and
       'Arduboy uninstall preserves shared ROMs and saves')
 tap(326, 40)
 time.sleep(0.4)
-wheel(4)  # Arduboy -> PSX -> Playdate -> Game Boy -> N64
+wheel(5)  # Arduboy -> Neo Geo Pocket -> PSX -> Playdate -> Game Boy -> N64
 tap(326, 40)  # inspect
 snap('12-inspect', 1.0)
 def frame():
@@ -477,7 +482,7 @@ snap('17b-settings-sand', 0.4)
 key(170)  # back to Downloads
 snap('18-downloads-gear', 0.4)
 key(170)  # back to the row: only the N64 is installed now
-check(wait_for(lambda: 'row: 4 of 10 consoles' in logtext(), 3, 'the row filtered'), 'the row shows only consoles with an emulator installed (N64, and Pocket Boy\'s Game Boy and NES)')
+check(wait_for(lambda: 'row: 4 of 11 consoles' in logtext(), 3, 'the row filtered'), 'the row shows only consoles with an emulator installed (N64, and Pocket Boy\'s Game Boy and NES)')
 snap('19-row-filtered', 1.0)
 send('k d 170')  # Return: quit
 check(wait_for(lambda: proc.poll() is not None, 3, 'quit'), 'Return quits')
