@@ -6,8 +6,8 @@
     # label: Poppins Medium 35 px, capitals on rows 3-27 like the Pokemon mini (relabel.py puts them higher)
 
 Made here, like the Pokemon mini, as there was no model to convert: a landscape slab in the proportions of the
-Neo Geo Pocket Color (about 130 x 80 x 30 mm, drawn a little slimmer), its outline a rounded superellipse
-that sags slightly at the bottom, and its faces painted in Platinum Silver: the dark screen surround and the
+Neo Geo Pocket Color (about 130 x 80 x 30 mm, drawn a little slimmer), its outline a rectangle with rounded
+corners, after the owner's reference, and its faces painted in Platinum Silver: the dark screen surround and the
 160 x 152 LCD in the middle, the microswitch stick in its round gate on the left, A and B on a diagonal at
 the right, power and Option at the top, a small speaker grille; on the back the two-AA battery door, the
 cartridge slot at the top and the screws. No logos or wordmarks are drawn.
@@ -34,17 +34,15 @@ BUTTON = (58, 62, 70)
 BUTTON_HI = (120, 126, 134)
 
 
-def superellipse(n=64, p=3.2, sag=0.035):
-    """x right, y down, 0..1: a rounded rectangle-ish oval whose bottom edge hangs a little lower."""
+def rounded_rect(r=0.16, n_corner=10):
+    """x right, y down, 0..1: the body's outline, a rectangle with rounded corners (r of the face's height),
+    going round clockwise from the top left corner's start."""
+    rx, ry = r * FACE_H / FACE_W, r
     pts = []
-    for k in range(n):
-        t = 2 * math.pi * k / n
-        c, s = math.cos(t), math.sin(t)
-        x = 0.5 + 0.5 * math.copysign(abs(c) ** (2 / p), c)
-        y = 0.5 + 0.5 * math.copysign(abs(s) ** (2 / p), s)
-        if s > 0:   # the lower half: grips, deeper towards the middle
-            y = 0.5 + (y - 0.5) * (1 - sag) + sag * 0.5 * s * (1 - 0.6 * abs(c))
-        pts.append((x, y))
+    for (cx, cy, a0) in [(1 - rx, ry, -90), (1 - rx, 1 - ry, 0), (rx, 1 - ry, 90), (rx, ry, 180)]:
+        for k in range(n_corner + 1):
+            t = math.radians(a0 + 90 * k / n_corner)
+            pts.append((cx + rx * math.cos(t), cy + ry * math.sin(t)))
     return pts
 
 
@@ -78,45 +76,50 @@ def rrect(d, x0, y0, x1, y1, r, **kw):
 def front_texture(outline):
     im = Image.new('RGB', (TEX_W, TEX_H), SHELL)
     d = ImageDraw.Draw(im)
-    # the screen surround: a dark panel with a silver trim, and the LCD (160 x 152, near square)
-    rrect(d, 0.285, 0.105, 0.715, 0.835, 26, fill=BEZEL_TRIM)
-    rrect(d, 0.295, 0.120, 0.705, 0.820, 22, fill=BEZEL)
-    lw = 0.290; lh = lw * TEX_W / TEX_H * 152 / 160
-    lx, ly = 0.5 - lw / 2, 0.455 - lh / 2
-    rrect(d, lx, ly, lx + lw, ly + lh, 6, fill=LCD)
+    # the screen surround: a tall dark panel, the LCD (160 x 152, near square) in its upper part
+    rrect(d, 0.258, 0.085, 0.752, 0.945, 20, fill=BEZEL_TRIM)
+    rrect(d, 0.268, 0.100, 0.742, 0.930, 16, fill=BEZEL)
+    lw = 0.330; lh = lw * TEX_W / TEX_H * 152 / 160
+    lx, ly = 0.5 - lw / 2, 0.165
+    rrect(d, lx, ly, lx + lw, ly + lh, 5, fill=LCD)
     for y in range(int(ly * TEX_H) + 3, int((ly + lh) * TEX_H) - 2, 5):   # the LCD's grain
         d.line([(lx + 0.006) * TEX_W, y, (lx + lw - 0.006) * TEX_W, y], fill=(142, 162, 142), width=1)
-    rrect(d, lx, ly, lx + lw, ly + lh, 6, outline=LCD_DARK, width=4)
-    ellipse(d, 0.335, 0.170, 0.010, 0.016, fill=(150, 40, 40))     # the power lamp, in the surround
+    rrect(d, lx, ly, lx + lw, ly + lh, 5, outline=LCD_DARK, width=4)
     # the stick: its round gate, the shaft's shadow and the knurled cap
-    cx, cy = 0.150, 0.500
-    ellipse(d, cx, cy, 0.092, 0.150, fill=SHELL_DARK)
-    ellipse(d, cx, cy, 0.080, 0.130, fill=BEZEL)
-    ellipse(d, cx + 0.006, cy + 0.012, 0.052, 0.085, fill=(20, 21, 24))
-    ellipse(d, cx, cy, 0.050, 0.081, fill=STICK)
+    cx, cy = 0.135, 0.470
+    ellipse(d, cx, cy, 0.085, 0.138, fill=SHELL_DARK)
+    ellipse(d, cx, cy, 0.074, 0.120, fill=BEZEL_TRIM)
+    ellipse(d, cx + 0.005, cy + 0.010, 0.050, 0.081, fill=(20, 21, 24))
+    ellipse(d, cx, cy, 0.048, 0.078, fill=STICK)
     for a in range(0, 360, 30):
         r = math.radians(a)
-        x0, y0 = cx + 0.040 * math.cos(r), cy + 0.065 * math.sin(r)
-        x1, y1 = cx + 0.050 * math.cos(r), cy + 0.081 * math.sin(r)
+        x0, y0 = cx + 0.038 * math.cos(r), cy + 0.062 * math.sin(r)
+        x1, y1 = cx + 0.048 * math.cos(r), cy + 0.078 * math.sin(r)
         d.line([x0 * TEX_W, y0 * TEX_H, x1 * TEX_W, y1 * TEX_H], fill=STICK_HI, width=3)
-    ellipse(d, cx - 0.012, cy - 0.020, 0.018, 0.028, fill=STICK_HI)
-    # A (lower left) and B (upper right)
-    for (x, y) in [(0.790, 0.585), (0.885, 0.420)]:
-        ellipse(d, x, y, 0.050, 0.081, fill=SHELL_DARK)
-        ellipse(d, x, y, 0.042, 0.068, fill=BUTTON)
-        ellipse(d, x - 0.010, y - 0.018, 0.016, 0.026, fill=BUTTON_HI)
-    # power (top left) and Option (top right): small pills
-    for x in (0.150, 0.850):
-        rrect(d, x - 0.035, 0.120, x + 0.035, 0.170, 10, fill=SHELL_DARK)
-        rrect(d, x - 0.028, 0.128, x + 0.028, 0.162, 8, fill=BUTTON)
-    # the speaker grille, below A and B
+    ellipse(d, cx - 0.012, cy - 0.020, 0.016, 0.026, fill=STICK_HI)
+    # A (lower left) and B (upper right) in their recess
+    d.line([0.840 * TEX_W, 0.585 * TEX_H, 0.915 * TEX_W, 0.475 * TEX_H], fill=SHELL_DARK, width=58)
+    for (x, y) in [(0.840, 0.585), (0.915, 0.475)]:
+        ellipse(d, x, y, 0.040, 0.065, fill=SHELL_DARK)
+        ellipse(d, x, y, 0.032, 0.052, fill=BUTTON)
+        ellipse(d, x - 0.008, y - 0.014, 0.012, 0.020, fill=BUTTON_HI)
+    # Option (a pill, top left) and power (a round button, top right), with the power lamp
+    rrect(d, 0.040, 0.105, 0.105, 0.150, 9, fill=SHELL_DARK)
+    rrect(d, 0.046, 0.112, 0.099, 0.143, 7, fill=BUTTON)
+    ellipse(d, 0.925, 0.130, 0.020, 0.032, fill=SHELL_DARK)
+    ellipse(d, 0.925, 0.130, 0.015, 0.024, fill=BUTTON)
+    ellipse(d, 0.150, 0.128, 0.006, 0.010, fill=(150, 40, 40))
+    # the speaker grille under the stick, and the row of dots under A and B
     for i in range(4):
-        for j in range(3):
-            ellipse(d, 0.815 + i * 0.022, 0.770 + j * 0.040, 0.006, 0.0095, fill=BEZEL)
+        for j in range(4):
+            ellipse(d, 0.085 + i * 0.020, 0.700 + j * 0.045, 0.0055, 0.009, fill=BEZEL)
+    for i in range(4):
+        for j in range(2):
+            ellipse(d, 0.830 + i * 0.024, 0.790 + j * 0.050, 0.0045, 0.0075, fill=SHELL_DARK)
     # a soft rim, the shell rounding over at its edge
     edge = Image.new('L', (TEX_W, TEX_H), 0)
     ImageDraw.Draw(edge).polygon([(x * TEX_W, y * TEX_H) for x, y in outline], fill=255)
-    rim = edge.filter(ImageFilter.MinFilter(21)).filter(ImageFilter.GaussianBlur(9))
+    rim = edge.filter(ImageFilter.MinFilter(17)).filter(ImageFilter.GaussianBlur(7))
     return Image.composite(im, Image.new('RGB', im.size, SIDE), rim)
 
 
@@ -139,7 +142,7 @@ def png(im):
 
 
 def build(path):
-    out = smooth_outline(superellipse())
+    out = smooth_outline(rounded_rect(), 160)
     n = len(out)
     X = (out[:, 0] - 0.5) * FACE_W
     Y = (0.5 - out[:, 1]) * FACE_H
