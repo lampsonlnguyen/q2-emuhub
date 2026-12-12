@@ -1,0 +1,58 @@
+name: Publish verified README captures
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/readme-screenshots.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve existing host test captures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16342713636/zip" > "$RUNNER_TEMP/readme-frames.zip"
+      - run: sudo apt-get update && sudo apt-get install -y python3-pil
+      - name: Publish real screenshots
+        run: |
+          python3 - <<'PY'
+          import os, zipfile, io
+          from pathlib import Path
+          from PIL import Image
+          dst=Path('docs/screenshots')
+          dst.mkdir(parents=True,exist_ok=True)
+          names=[('1-consoles.png','consoles.png','Console browser'),('3-downloads-get.png','downloads.png','Emulator downloads'),('16-settings.png','settings.png','Emu-Hub settings')]
+          lines=['<!-- q2-readme-screenshots -->','## Screenshots','','Actual host-rendered Q2 interface from the December 9 test build.','','<p align="center">']
+          with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP'])/'readme-frames.zip') as z:
+              for source,filename,title in names:
+                  im=Image.open(io.BytesIO(z.read(source)))
+                  im.load()
+                  assert im.size==(375,320), im.size
+                  im.save(dst/filename,format='PNG',optimize=True)
+                  lines.append(f'  <img src="docs/screenshots/{filename}" width="240" alt="{title}">')
+          lines.extend(['</p>','','<!-- /q2-readme-screenshots -->','',''])
+          section='\n'.join(lines)
+          p=Path('README.md')
+          t=p.read_text()
+          marker='<!-- q2-readme-screenshots -->'
+          end='<!-- /q2-readme-screenshots -->'
+          if marker in t:
+              i=t.index(marker); j=t.index(end,i)+len(end)
+              t=t[:i]+section+t[j:].lstrip('\n')
+          else:
+              assert '## Consoles' in t
+              t=t.replace('## Consoles',section+'## Consoles',1)
+          p.write_text(t)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md docs/screenshots/*.png
+          if ! git diff --cached --quiet; then
+            git commit -m 'docs: add Emu-Hub screenshots'
+            git push origin HEAD:main
+          fi
