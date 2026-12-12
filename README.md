@@ -6,6 +6,19 @@ emulator for you from its GitHub releases, keeps it up to date, starts it, and t
 you're done. Everything lives in one folder, `.emuhub`: the emulators, the shared ROM library and every
 emulator's saves and settings. Nothing is written to the card's root.
 
+<!-- q2-readme-screenshots -->
+## Screenshots
+
+Actual host-rendered Q2 interface from the December 9 test build.
+
+<p align="center">
+  <img src="docs/screenshots/consoles.png" width="240" alt="Console browser">
+  <img src="docs/screenshots/downloads.png" width="240" alt="Emulator downloads">
+  <img src="docs/screenshots/settings.png" width="240" alt="Emu-Hub settings">
+</p>
+
+<!-- /q2-readme-screenshots -->
+
 ## Consoles
 
 | Console | Emulator | Put your games in |
