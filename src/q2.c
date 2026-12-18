@@ -598,12 +598,28 @@ void run_both(part_fn fn, void *arg)
 /* ---------------------------------------------------------------------------------------------
  * Start and end */
 
+/* A crash: what was happening goes in the log, the panel goes back to the page Q2 Pod drew on, our
+ * socket goes, and the signal ends us as it would have (an emulator we started goes with us). */
+static void on_crash(int sig)
+{
+    char line[400];
+    const char *what = net_doing();
+    int n = snprintf(line, sizeof line, "crash: signal %d%s%s\n", sig, what ? " while fetching " : "", what ? what : "");
+    if (n > 0) (void)!write(1, line, (size_t)(n < (int)sizeof line ? n : (int)sizeof line - 1));
+    if (fbd.open && fbd.can_pan) fbd.var[4] = 0, fbd.var[5] = fbd.page0 * fbd.yres, ioctl(fbd.fd, FBIOPAN_DISPLAY, fbd.var);
+    unlink(INPUT_SOCK);
+    signal(sig, SIG_DFL);
+    raise(sig);
+}
+
 int main(int argc, char **argv)
 {
     signal(SIGTERM, on_term);
     signal(SIGINT, on_term);
     signal(SIGHUP, on_term);
     signal(SIGPIPE, SIG_IGN);
+    signal(SIGSEGV, on_crash), signal(SIGBUS, on_crash), signal(SIGILL, on_crash);
+    signal(SIGFPE, on_crash), signal(SIGABRT, on_crash);
 
     snprintf(dir, sizeof dir, "%s", argv[0]);
     char *slash = strrchr(dir, '/');

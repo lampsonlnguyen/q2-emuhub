@@ -9,3 +9,5 @@ OUT=${OUT:-test/out}
 mkdir -p "$OUT"
 python3 -I test/drive.py build/host "$OUT"
 for f in "$OUT"/*.raw; do python3 -I test/view.py "$f" "${f%.raw}.png" && rm "$f"; done
+
+sh ./test/crash.sh

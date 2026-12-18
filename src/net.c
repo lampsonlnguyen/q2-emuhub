@@ -609,6 +609,10 @@ int game_uninstall(int gi, char *err, size_t errn) {
 /* ---------------------------------------------------------------------------------------------
  * libcurl */
 
+/* what the network thread is fetching, for the crash line in the log */
+static const char *volatile crash_what;
+const char *net_doing(void) { return crash_what; }
+
 enum {
     O_URL = 10002, O_NOSIGNAL = 99, O_CONNECTTIMEOUT = 78, O_TIMEOUT = 13, O_LOW_SPEED_LIMIT = 19,
     O_LOW_SPEED_TIME = 20, O_CAINFO = 10065, O_VERIFYPEER = 64, O_VERIFYHOST = 81,
@@ -657,12 +661,17 @@ static int load_curl(void) {
         cu.failed = 1;
         return 0;
     }
-    void *s = dlopen("libssl.so.1.1", RTLD_NOW);
-    if (!s) s = dlopen("libssl.so.3", RTLD_NOW);
-    if (s) {
-        cu.ctx_param = (void *(*)(void *))dlsym(s, "SSL_CTX_get0_param");
-        cu.param_flags = (int (*)(void *, unsigned long))dlsym(s, "X509_VERIFY_PARAM_set_flags");
-    }
+    /* OpenSSL's two functions for leaving certificate dates unchecked (a Q2 whose clock isn't set),
+     * looked up through libcurl's own handle, so they're from the OpenSSL libcurl loaded. Opening
+     * libssl by name could find another version still on the rootfs: Q2 Pod 2.0 rebuilt its
+     * libraries, and giving one version's SSL_CTX to another's functions crashed on the first
+     * request (as in iPod Classic: Collection 1.7 and Wordle 1.2). Not found (libcurl built on
+     * another TLS library): certificate dates get checked. */
+    cu.ctx_param = (void *(*)(void *))dlsym(h, "SSL_CTX_get0_param");
+    cu.param_flags = (int (*)(void *, unsigned long))dlsym(h, "X509_VERIFY_PARAM_set_flags");
+    if (!cu.ctx_param || !cu.param_flags) cu.ctx_param = 0, cu.param_flags = 0;
+    const char *(*version)(void) = (const char *(*)(void))dlsym(h, "curl_version");
+    if (version) printf("net: %s\n", version());
     printf("net: libcurl loaded%s\n", cu.ctx_param && cu.param_flags ? ", certificate dates unchecked" : "");
     cu.loaded = 1;
     return 1;
@@ -709,6 +718,7 @@ static int on_progress(void *arg, long long dltotal, long long dlnow, long long 
 /* GET url into b; the HTTP status (0 if it never got one), err set if it failed */
 static int fetch(const char *url, Buf *b, unsigned max, int progress, char *err, size_t errn) {
     memset(b, 0, sizeof *b);
+    crash_what = url;
     b->max = max;
     err[0] = 0;
     void *c = cu.init();

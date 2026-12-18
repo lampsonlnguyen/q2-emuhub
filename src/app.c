@@ -35,8 +35,8 @@
 #define FIT_CY 0.42f    /* the box's centre, from the top: the name goes under it */
 #define LABEL_Y 242     /* top of the name, in screen pixels */
 #define PAGES_Y 300     /* the page underscores' baseline: Ronaldo's _ at the names' size is 17 x 2 px, */
-#define PAGE_W 17       /* one every 31 px as "_ _ _"; the page you're on is bold (4 px) */
-#define PAGE_PITCH 31
+#define PAGE_W 17       /* one every 24 px as "_ _ _"; the page you're on is bold (4 px) */
+#define PAGE_PITCH 24
 #define PAGE_THIN 2
 #define PAGE_BOLD 4
 #define TOAST_Y 304     /* "Coming soon", in place of the underscores for a moment */

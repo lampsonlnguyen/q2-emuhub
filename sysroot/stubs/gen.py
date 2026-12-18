@@ -18,7 +18,7 @@ LIBS = {
         'versioned': {'GLIBC_2.2': ['fopen', 'fclose']},
         'text': '''__libc_start_main __errno_location _exit access atoi atol bcmp bind chdir chmod
             clock_gettime close closedir execv fflush fork fprintf fputc fread free freopen fscanf
-            fseek ftell fwrite getenv ioctl kill localtime_r malloc memcpy memset mkdir mmap open
+            fseek ftell fwrite getenv ioctl kill raise localtime_r malloc memcpy memset mkdir mmap open
             opendir poll prctl printf qsort readdir realloc recv rename sendto setvbuf signal
             snprintf socket sscanf strcasecmp strchr strcmp strcspn strlen strncasecmp strncat
             strncmp strrchr strstr strtok_r strtol time unlink usleep waitpid puts putchar rmdir setenv fgets symlink readlink memchr read write

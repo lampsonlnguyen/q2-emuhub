@@ -128,6 +128,7 @@ typedef struct {
 } NetJob;
 enum { NJ_REFRESH = 1, NJ_INSTALL };
 extern NetJob net;
+const char *net_doing(void);   /* the address being fetched, for a crash report */
 int net_available(void);
 void net_refresh(void);
 void net_install(int game);

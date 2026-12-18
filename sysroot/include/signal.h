@@ -12,6 +12,12 @@ typedef int sig_atomic_t;
 #define SIGTERM 15
 #define SIGCHLD 18 /* MIPS */
 #define SIGKILL 9
+#define SIGILL 4
+#define SIGABRT 6
+#define SIGFPE 8
+#define SIGBUS 10 /* MIPS */
+#define SIGSEGV 11
 sighandler_t signal(int, sighandler_t);
 int kill(pid_t, int);
+int raise(int);
 #endif

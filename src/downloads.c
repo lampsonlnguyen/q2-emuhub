@@ -227,16 +227,24 @@ static int choose(void)
 }
 
 /* ---- drawing ---- */
+/* the cross, as the consoles' inspect mode draws it (app.c, draw_icon): two 2.5 px strokes between
+ * (-8, -8) and (8, 8) */
+static float seg_d(float px, float py, float ax, float ay, float bx, float by)
+{
+    float vx = bx - ax, vy = by - ay, t = ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy);
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    float dx = px - (ax + t * vx), dy = py - (ay + t * vy), d2 = dx * dx + dy * dy, r = d2;
+    if (d2 > 0) for (int k = 0; k < 8; k++) r = 0.5f * (r + d2 / r);   /* square root */
+    return d2 > 0 ? r : 0;
+}
 static void cross(int cx, int cy, uint32_t c)
 {
-    for (int y = cy - 12; y <= cy + 12; y++)
-        for (int x = cx - 12; x <= cx + 12; x++) {
-            float px = x + 0.5f - cx, py = y + 0.5f - cy, a = px - py, b = px + py;
-            float d1 = (a < 0 ? -a : a) * 0.7071f, d2 = (b < 0 ? -b : b) * 0.7071f, d = d1 < d2 ? d1 : d2;
-            float ex = (px < 0 ? -px : px) > (py < 0 ? -py : py) ? (px < 0 ? -px : px) : (py < 0 ? -py : py);
-            if (ex > 6.2f) d += (ex - 6.2f) * 1.6f;
-            float k = 1.75f - d;
-            if (k > 0) blend(x, y, c, k >= 1 ? 255 : (int)(k * 255));
+    for (int y = cy - 14; y <= cy + 14; y++)
+        for (int x = cx - 14; x <= cx + 14; x++) {
+            float px = x + 0.5f - cx, py = y + 0.5f - cy;
+            float d1 = seg_d(px, py, -8, -8, 8, 8), d2 = seg_d(px, py, -8, 8, 8, -8), d = d1 < d2 ? d1 : d2;
+            float a = 1.25f + 0.5f - d;
+            if (a > 0) blend(x, y, c, a >= 1 ? 255 : (int)(a * 255 + 0.5f));
         }
 }
 

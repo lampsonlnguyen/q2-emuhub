@@ -300,7 +300,12 @@ sysroot:
 - `sysroot/include` declares what Emu-Hub uses.
 - `sysroot/stubs/gen.py` makes stub libraries with glibc 2.28's sonames, so on the Q2 the firmware's own libc,
   libpthread and libdl run (MIPS32r2 little-endian, o32, FR=1, NaN2008).
-- libcurl is opened at run time.
+- libcurl is opened at run time. OpenSSL's functions for leaving certificate dates unchecked (a Q2 whose clock
+  isn't set) are looked up through libcurl's own handle, so they come from the OpenSSL libcurl loaded. Q2 Pod 2.0
+  rebuilt its libraries: opening `libssl.so.1.1` by name could find a different version from libcurl's, which
+  crashed iPod Classic: Collection and Wordle on their first request. The log records libcurl's version line,
+  and a crash writes `crash: signal N` (with `while fetching <address>` during a download) before Emu-Hub quits
+  and hands the screen back (`test/crash.sh`).
 - `AT_FONT` is baked into the Downloads and Settings type.
 
 | Source | What it does |
