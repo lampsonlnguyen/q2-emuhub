@@ -98,3 +98,12 @@ env: Q2_ARDUBOY_DATA={hub}/q2-arduboy Q2_ARDUBOY_ROMS={hub}/ROMs/arduboy
 keep: Saves ROMs controls.cfg
 root: no
 move: {card}/q2-arduboy/ROMs>{hub}/ROMs/arduboy {card}/q2-arduboy>{hub}/q2-arduboy {dir}/ROMs>{hub}/ROMs/arduboy {dir}/Saves>{hub}/q2-arduboy/Saves
+
+# Neo Geo Pocket (RACE) keeps its files inside .emuhub already, as PokeMini does (its program names
+# /mnt/mmc/.emuhub/q2-neogeopocket and /mnt/mmc/.emuhub/ROMs/ngp), so it needs no "card: hub" or
+# "env:"; Uninstall leaves them, being outside its folder. Experimental until run on a Q2.
+repo: lampsonlnguyen/q2-neogeopocket
+console: neogeopocket
+name: Neo Geo Pocket
+experimental: yes
+needs: ROMs in .emuhub/ROMs/ngp

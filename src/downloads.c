@@ -364,14 +364,19 @@ static void draw(void)
         if (i == sel) rbox(ROW_X0, (float)y, ROW_X1, (float)(y + ROW_H - 6), 12, HI, HI, 0, 0, 255);
         const int tx = ROW_X0 + 16, bx1 = ROW_X1 - 14, bx0 = bx1 - BTN_W, by = y + 14;
         text_fit(F_NAME, tx, y + 32, bx0 - tx - 8, g->name, INK);
+        /* "Experimental" beside the name, whole; past a long name ("Neo Geo Pocket") it leads the
+         * status line instead, never cut short */
+        int badge_inline = 0;
         if (g->experimental) {
             int ex = tx + text_w(F_NAME, g->name) + 8;
-            if (ex < bx0 - 8)
-                text_fit(F_SMALL, ex, y + 32, bx0 - ex - 8, "Experimental", INK);
+            badge_inline = ex + text_w(F_SMALL, "Experimental") <= bx0 - 8;
+            if (badge_inline) text_fit(F_SMALL, ex, y + 32, bx0 - ex - 8, "Experimental", INK);
         }
-        char m[160];
+        char m[160], ms[176];
         row_status(g, i, m, sizeof m);
-        text_fit(F_SMALL, tx, y + 53, bx0 - tx - 8, m, INK);
+        if (g->experimental && !badge_inline) snprintf(ms, sizeof ms, "Experimental - %s", m);
+        else snprintf(ms, sizeof ms, "%s", m);
+        text_fit(F_SMALL, tx, y + 53, bx0 - tx - 8, ms, INK);
         if (g->needs[0]) {
             char nd[160];
             snprintf(nd, sizeof nd, "Needs %s", g->needs);

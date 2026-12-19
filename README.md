@@ -31,6 +31,7 @@ Actual host-rendered Q2 interface from the December 9 test build.
 | Playdate (Experimental) | [Playdate](https://github.com/lampsonlnguyen/q2-playdate) | `.emuhub/ROMs/playdate/<game>.pdx/` or **Get Games**; saves in `.emuhub/q2-playdate/saves/` |
 | Arduboy (Experimental) | [Arduboy](https://github.com/lampsonlnguyen/q2-arduboy) | `.emuhub/ROMs/arduboy` (.hex or .arduboy); saves/settings in `.emuhub/q2-arduboy` |
 | Pokémon mini | [PokeMini](https://github.com/lampsonlnguyen/q2-pokemini) | ROMs in `.emuhub/ROMs/pokemini`; saves, settings and an optional `bios.min` in `.emuhub/q2-pokemini` |
+| Neo Geo Pocket (Experimental) | [Neo Geo Pocket](https://github.com/lampsonlnguyen/q2-neogeopocket) (RACE) | `.emuhub/ROMs/ngp` (.ngp, .ngc, .ngpc, .npc; covers beside them); saves, states and settings in `.emuhub/q2-neogeopocket`; no BIOS needed |
 | J2ME (Java phones) | none yet | coming soon |
 
 No commercial games or BIOS files come with Emu-Hub: bring your own.
@@ -64,12 +65,13 @@ on Q2 Pod's App Store. Only one of the two can be on the card, and the App Store
 
 ```text
 .emuhub/
-  ROMs/            the shared library: gb/ gbc/ gba/ nes/ snes/ n64/ pico8/ atari2600/ playdate/ pokemini/ arduboy/
+  ROMs/            the shared library: gb/ gbc/ gba/ nes/ snes/ n64/ pico8/ atari2600/ playdate/ pokemini/ arduboy/ ngp/
   q2-boy/          Pocket Boy's saves and settings
   q2-pico8/        PICO-8's covers, cdata and settings
   q2-n64/          N64's saves, states, covers and settings
   atari2600/       the Atari 2600's covers and thumbnail cache
   q2-playdate/     Playdate's saves and settings
+  q2-neogeopocket/ the Neo Geo Pocket's saves, states, settings and log
   emus/<id>/       the emulators themselves
 ```
 

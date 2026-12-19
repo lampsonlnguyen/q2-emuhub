@@ -21,6 +21,15 @@ These are verified commit-history entries, not evidence that every scenario pass
 - PICO-8 and the Atari 2600 are never installed at the card's root (`root: no`, `card: hub`).
 - Verified on the host test rig only; needs a check on a real Q2 that each emulator finds its games and saves.
 
+## December 18, 2026: Neo Geo Pocket available (Experimental)
+
+- `catalog.txt`: lampsonlnguyen/q2-neogeopocket (RACE) for the `neogeopocket` console, Experimental. Its program
+  names `/mnt/mmc/.emuhub/q2-neogeopocket` and `/mnt/mmc/.emuhub/ROMs/ngp` itself, so no `card: hub` or `env:`.
+- `ngp` added to the shared library's systems (`.emuhub/ROMs/ngp` made at start; the card root's `ROMs/ngp` moved in).
+- Downloads: an Experimental badge that doesn't fit beside a long name leads the status line instead.
+- Host test: GET, install path, ROM move, launch and exit (102 checks pass). The emulator itself passes its own
+  smoke and panel checks under QEMU; not yet run on a physical Q2.
+
 ## Next agent priorities
 
 1. Inspect current branches and commits before duplicating work. Prioritize Gambatte DMG gameplay freeze (q2-boy), stable console selection and child-process wheel isolation (EmuHub).
