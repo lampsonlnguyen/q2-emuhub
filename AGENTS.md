@@ -38,6 +38,7 @@ These are verified commit-history entries, not evidence that every scenario pass
 - It plays decrypted games only. Never add games, keys or decryption to this repository, its tests or its CI.
 - Host test: GET from a prerelease that also has a loose `.ipg`, install path, launch and exit, with a stand-in
   program. Not yet run on a physical Q2.
+- Released as v2.7 at the owner's request (2026-12-24), before physical Q2 validation.
 
 ## Next agent priorities
 
