@@ -7,9 +7,9 @@
     python3 tools/ipod-glb.py --raise-label card/.emuhub/assets/12-ipod.q2m
         (capitals on rows 3-27, like the Neo Geo Pocket's, clear of the "Experimental" line under it)
 
-An original pocket player, not a copy of any Apple product: a teal body, squared at the top and
-rounded right round the wheel at the bottom, a screen with a small brick-and-ball game on it, and a dark notched
-wheel with a yellow centre. No logos, wordmarks or button
+An original pocket player, not a copy of any Apple product: a midnight-blue slab with softly squared
+corners, a screen with a small brick-and-ball game on it, and a pale notched wheel with a coral centre (the owner's
+pick, 2026-12-23). No logos, wordmarks or button
 legends are drawn. The mesh and GLB writing are neogeopocket-glb.py's; only the size and the paintings differ.
 
 Needs numpy and Pillow.
@@ -22,8 +22,8 @@ slab = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(slab)
 
 W, H = 420, 640
-SHELL, RIM, SIDE = (64, 176, 168), (34, 112, 110), (240, 226, 190)
-WHEEL, NOTCH, HUB, HUB_HI = (38, 46, 58), (240, 226, 190), (250, 196, 60), (255, 232, 160)
+SHELL, RIM, SIDE = (52, 78, 122), (34, 52, 86), (150, 160, 176)
+WHEEL, NOTCH, HUB, HUB_HI = (226, 228, 224), (120, 128, 140), (232, 104, 78), (250, 160, 136)
 GLASS, SKY = (16, 20, 30), (28, 44, 70)
 
 
@@ -52,7 +52,7 @@ def front(outline):
     d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=WHEEL)
     for a in range(0, 360, 30):                            # notches round the wheel
         c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
-        d.line((cx + c * 108, cy + s * 108, cx + c * 127, cy + s * 127), fill=NOTCH, width=13 if a % 90 == 0 else 8)
+        d.line((cx + c * 108, cy + s * 108, cx + c * 127, cy + s * 127), fill=NOTCH, width=9 if a % 90 == 0 else 5)
     d.ellipse((cx - 59, cy - 59, cx + 59, cy + 59), fill=RIM)
     d.ellipse((cx - 52, cy - 52, cx + 52, cy + 52), fill=HUB)
     d.ellipse((cx - 30, cy - 34, cx + 2, cy - 12), fill=HUB_HI)
@@ -72,21 +72,8 @@ def back(outline):
 slab.FACE_W, slab.FACE_H, slab.DEPTH = 66.0, 100.0, 15.0
 slab.TEX_W, slab.TEX_H, slab.SIDE = W, H, SIDE
 slab.front_texture, slab.back_texture = front, back
-
-
-def outline_points(top=0.08, bottom=0.31, n=12):
-    """The body going round clockwise, 0..1: small corners at the top, large ones at the bottom."""
-    k = slab.FACE_H / slab.FACE_W
-    pts = []
-    for right, low, a0, r in ((1, 0, -90, top), (1, 1, 0, bottom), (0, 1, 90, bottom), (0, 0, 180, top)):
-        cx, cy = (1 - r * k if right else r * k), (1 - r if low else r)
-        for i in range(n + 1):
-            t = math.radians(a0 + 90 * i / n)
-            pts.append((cx + r * k * math.cos(t), cy + r * math.sin(t)))
-    return pts
-
-
-slab.rounded_rect = outline_points
+corners = slab.rounded_rect
+slab.rounded_rect = lambda: corners(0.11)
 
 
 def raise_label(path, first=3):
