@@ -32,6 +32,7 @@ Actual host-rendered Q2 interface from the December 9 test build.
 | Arduboy (Experimental) | [Arduboy](https://github.com/lampsonlnguyen/q2-arduboy) | `.emuhub/ROMs/arduboy` (.hex or .arduboy); saves/settings in `.emuhub/q2-arduboy` |
 | Pokémon mini | [PokeMini](https://github.com/lampsonlnguyen/q2-pokemini) | ROMs in `.emuhub/ROMs/pokemini`; saves, settings and an optional `bios.min` in `.emuhub/q2-pokemini` |
 | Neo Geo Pocket (Experimental) | [Neo Geo Pocket](https://github.com/lampsonlnguyen/q2-neogeopocket) (RACE) | `.emuhub/ROMs/ngp` (.ngp, .ngc, .ngpc, .npc; covers beside them); saves, states and settings in `.emuhub/q2-neogeopocket`; no BIOS needed |
+| iPod Games (Experimental) | [iPod Games](https://github.com/lampsonlnguyen/q2-ipg-emu) | `.emuhub/ROMs/ipod` (decrypted click-wheel games: .ipg files or unpacked game folders; an image of the same name beside a game is its cover); saves, settings and log in `.emuhub/q2-ipg-emu` |
 | J2ME (Java phones) | none yet | coming soon |
 
 No commercial games or BIOS files come with Emu-Hub: bring your own.
@@ -65,13 +66,14 @@ on Q2 Pod's App Store. Only one of the two can be on the card, and the App Store
 
 ```text
 .emuhub/
-  ROMs/            the shared library: gb/ gbc/ gba/ nes/ snes/ n64/ pico8/ atari2600/ playdate/ pokemini/ arduboy/ ngp/
+  ROMs/            the shared library: gb/ gbc/ gba/ nes/ snes/ n64/ pico8/ atari2600/ playdate/ pokemini/ arduboy/ ngp/ ipod/
   q2-boy/          Pocket Boy's saves and settings
   q2-pico8/        PICO-8's covers, cdata and settings
   q2-n64/          N64's saves, states, covers and settings
   atari2600/       the Atari 2600's covers and thumbnail cache
   q2-playdate/     Playdate's saves and settings
   q2-neogeopocket/ the Neo Geo Pocket's saves, states, settings and log
+  q2-ipg-emu/      iPod Games' saves, covers, unpacked games, settings and log
   emus/<id>/       the emulators themselves
 ```
 
@@ -281,6 +283,7 @@ Options (needs numpy and Pillow):
 | Atari 2600 | `--only Object_18,Object_19,Object_21 --brighten 2.2` (the console out of a 64,000-triangle scene) |
 | Pokémon mini | none: there was no model, so `tools/pokemonmini-glb.py` builds one (outline traced from a turntable reference, painted faces), then `glb2q2m.py` converts it |
 | J2ME | none: `tools/j2me-glb.py` builds a candybar Java phone from a turntable reference (navy and silver, colour screen, keypad, camera back), then `--brighten 1.8 --saturate 1.4` |
+| iPod Games | none: `tools/ipod-glb.py` builds an original click-wheel player (not a copy of an Apple product, no logos), then `--brighten 1.3`; label in Poppins Medium 35 px |
 
 Vertex colours and the older `KHR_materials_pbrSpecularGlossiness` materials are read. Draco- or
 meshopt-compressed GLBs must be re-exported uncompressed (`npx gltf-transform copy in.glb out.glb`).

@@ -91,6 +91,18 @@ release('lampsonlnguyen/q2-neogeopocket', 'v0.2.0-beta.1', 'q2-neogeopocket.zip'
          '.neogeopocket/q2app': b'name=Neo Geo Pocket\ngame=1\naudio=2\ngameview=1\nrow=games\nroot=1\nneeds=devices\n',
          '.neogeopocket/slot-ngp.q2s': b'scene',
          '.neogeopocket/licenses/RACE-license.txt': b'license'})
+# iPod Games: its card zip as q2-ipg-emu's CI makes it, beside a loose game the installer must pass over.
+release('lampsonlnguyen/q2-ipg-emu', 'v0.3.0-beta.1', 'q2-ipg-emu.zip',
+        {'.ipg-emu/q2-ipg-emu': open(os.path.join(build, 'fakegame'), 'rb').read(),
+         '.ipg-emu/q2app': b'name=iPod Games\ngame=1\ngameview=1\naudio=2\nwifi=0\nrelocatable=1\n',
+         '.ipg-emu/LICENSE': b'license'})
+ipod_api = os.path.join(gh, 'api', 'repos', 'lampsonlnguyen/q2-ipg-emu', 'releases')
+ipod_rel = json.load(open(ipod_api))
+ipod_rel[0]['prerelease'] = True
+ipod_rel[0]['assets'].insert(0, {'name': 'Demo.ipg', 'size': 9, 'browser_download_url': 'file:///nowhere/Demo.ipg'})
+json.dump(ipod_rel, open(ipod_api, 'w'))
+os.makedirs(os.path.join(app, 'ROMs', 'ipod'))
+open(os.path.join(app, 'ROMs', 'ipod', 'Bricks.ipg'), 'w').write('game')
 os.makedirs(os.path.join(card, 'ROMs', 'ngp'), exist_ok=True)
 open(os.path.join(card, 'ROMs', 'ngp', 'Sunset Run.ngc'), 'w').write('rom')
 # Playdate's published standalone package still has root-relative ROM/data and helper paths.
@@ -212,7 +224,7 @@ check(not os.path.exists(root_psx) and os.path.exists(os.path.join(psx, 'games',
 hub = lambda *p: os.path.join(app, *p)
 check(open(hub('q2-n64', 'ROMs', 'Mario.z64')).read() == 'rom' and open(hub('q2-n64', 'SaveGames', 'Mario.eep')).read() == 'save',
       "N64's data at the card's root moves into .emuhub/q2-n64")
-for system in ('gb', 'gbc', 'gba', 'nes', 'snes', 'n64', 'pico8', 'atari2600', 'playdate', 'arduboy', 'ngp'):
+for system in ('gb', 'gbc', 'gba', 'nes', 'snes', 'n64', 'pico8', 'atari2600', 'playdate', 'arduboy', 'ngp', 'ipod'):
     check(os.path.isdir(hub('ROMs', system)), 'shared ROM folder inside .emuhub: ' + system)
 check(open(hub('ROMs', 'gb', 'Tetris.gb')).read() == 'rom', "the shared library's games at the root move into .emuhub/ROMs")
 check(open(hub('ROMs', 'atari2600', 'Pitfall.a26')).read() == 'rom' and open(hub('atari2600', 'Covers', 'Pitfall.jpg')).read() == 'jpg',
@@ -329,7 +341,7 @@ opened = logtext().count('downloads: open')
 key(218)
 time.sleep(0.6)
 check(logtext().count('downloads: open') == opened, 'Centre on J2ME (Coming soon) opens nothing')
-wheel(2)  # past Arduboy on to the Neo Geo Pocket, the last console: in the catalogue now, Experimental
+wheel(2)  # past Arduboy on to the Neo Geo Pocket: in the catalogue now, Experimental
 snap('1d-neogeopocket', 1.2)
 key(218)
 check(wait_for(lambda: 'downloads: open at 8' in logtext(), 3, 'Downloads at the Neo Geo Pocket'),
@@ -353,7 +365,27 @@ check('cwd ' + ngp in st and 'argv0 ' + os.path.join(ngp, 'q2-neogeopocket') in 
 send('k d 171'); time.sleep(0.8); send('k u 171')
 check(wait_for(lambda: 'neogeopocket ended with 0' in logtext(), 3, 'Neo Geo Pocket exit'), 'back from the Neo Geo Pocket')
 time.sleep(0.6)
-wheel(-3)  # back to the Pokemon mini
+wheel(1)  # on to iPod Games, the last console: Experimental
+snap('1f-ipod', 1.2)
+key(218)
+check(wait_for(lambda: 'downloads: open at 9' in logtext(), 3, 'Downloads at iPod Games'),
+      'Centre on iPod Games opens Downloads at its row')
+snap('1g-ipod-downloads', 0.6)
+key(218)  # GET
+ipod = hub('emus', 'ipg-emu')
+check(wait_for(lambda: logtext().count('downloads: install done') == 5, 10, 'iPod Games install'),
+      'GET installed iPod Games from the prerelease, past its loose .ipg')
+check(os.path.exists(os.path.join(ipod, 'q2-ipg-emu')) and os.path.exists(os.path.join(ipod, 'LICENSE')) and
+      not os.path.exists(os.path.join(card, '.ipg-emu')), 'iPod Games installed inside .emuhub/emus/ipg-emu')
+key(218); key(218)  # the sheet, Play
+check(wait_for(lambda: os.path.exists(os.path.join(ipod, 'started.txt')), 5, 'iPod Games started'), 'Play starts iPod Games')
+st = open(os.path.join(ipod, 'started.txt')).read()
+check('cwd ' + ipod in st and 'argv0 ' + os.path.join(ipod, 'q2-ipg-emu') in st, 'iPod Games runs from its folder')
+send('k d 171'); time.sleep(0.8); send('k u 171')
+check(wait_for(lambda: 'ipg-emu ended with 0' in logtext(), 3, 'iPod Games exit'), 'back from iPod Games')
+check(open(hub('ROMs', 'ipod', 'Bricks.ipg')).read() == 'game', "iPod games in the shared library are left alone")
+time.sleep(0.6)
+wheel(-4)  # back to the Pokemon mini
 time.sleep(1.0)
 tap(49, 40)  # the dots: Downloads
 time.sleep(0.6)
@@ -362,7 +394,7 @@ snap('19b-pokemini-update', 0.5)
 key(218)  # installed, its button saying UPDATE: the sheet, Play, Update, Uninstall, Cancel
 wheel(1)  # Update
 key(218)
-check(wait_for(lambda: logtext().count('downloads: install done') == 5, 10, 'PokeMini update'), 'Update installed the new PokeMini')
+check(wait_for(lambda: logtext().count('downloads: install done') == 6, 10, 'PokeMini update'), 'Update installed the new PokeMini')
 check(b'v0.1.0-beta.1' in open(os.path.join(mini, 'q2-pokemini'), 'rb').read(), "the release's program replaced the old one")
 check(b'\0/mnt/mmc/.emuhub/q2-pokemini\0' in open(os.path.join(mini, 'q2-pokemini'), 'rb').read(),
       "PokeMini's own .emuhub paths are left as they are (no card: hub)")
@@ -387,7 +419,7 @@ check(not os.path.exists(os.path.join(mini, 'q2-pokemini')) and open(os.path.joi
       "Uninstall took PokeMini and kept the player's ROMs, saves and BIOS")
 tap(326, 40)  # the x
 time.sleep(0.4)
-wheel(5)  # wrap from Pokemon mini past J2ME, Arduboy and the Neo Geo Pocket to Playdate
+wheel(6)  # wrap from Pokemon mini past J2ME, Arduboy, the Neo Geo Pocket and iPod Games to Playdate
 snap('20-playdate-experimental')
 key(218)
 check(wait_for(lambda: 'downloads: open at 6' in logtext(), 3, 'Downloads at Playdate'),
@@ -395,7 +427,7 @@ check(wait_for(lambda: 'downloads: open at 6' in logtext(), 3, 'Downloads at Pla
 snap('21-playdate-experimental-download')
 key(218)  # GET
 pd = hub('emus', 'playdate')
-check(wait_for(lambda: logtext().count('downloads: install done') == 6, 10, 'Playdate install'), 'GET installed Playdate')
+check(wait_for(lambda: logtext().count('downloads: install done') == 7, 10, 'Playdate install'), 'GET installed Playdate')
 prog = open(os.path.join(pd, 'q2-playdate'), 'rb').read()
 check(b'\0/tmp/eh//ROMs/playdate\0/tmp/eh//q2-playdate/saves\0./././././././././/q2-playdate-itch\0/mnt/mmc/.emuhub/ROMs/playdate\0' in prog,
       'Playdate legacy paths are relocated without changing its newer shared paths')
@@ -427,14 +459,14 @@ check(not os.path.exists(os.path.join(pd, 'q2-playdate')) and
       'Playdate uninstall preserves shared games and saves')
 tap(326, 40)
 time.sleep(0.4)
-wheel(-3)  # Playdate -> PSX -> Neo Geo Pocket -> Arduboy
+wheel(-4)  # Playdate -> PSX -> iPod Games -> Neo Geo Pocket -> Arduboy
 snap('22-arduboy')
 key(218)
 check(wait_for(lambda: 'downloads: open at 7' in logtext(), 3, 'Downloads at Arduboy'),
       'Centre on Arduboy opens Downloads')
 key(218)
 ardu = hub('emus', 'arduboy')
-check(wait_for(lambda: logtext().count('downloads: install done') == 7, 10, 'Arduboy install'),
+check(wait_for(lambda: logtext().count('downloads: install done') == 8, 10, 'Arduboy install'),
       'GET installed Arduboy')
 check(os.path.exists(os.path.join(ardu, 'q2-arduboy')) and not os.path.exists(os.path.join(card, '.arduboy')),
       'Arduboy single executable installed inside EmuHub')
@@ -471,7 +503,7 @@ check(not os.path.exists(os.path.join(ardu, 'q2-arduboy')) and
       'Arduboy uninstall preserves shared ROMs and saves')
 tap(326, 40)
 time.sleep(0.4)
-wheel(5)  # Arduboy -> Neo Geo Pocket -> PSX -> Playdate -> Game Boy -> N64
+wheel(6)  # Arduboy -> Neo Geo Pocket -> iPod Games -> PSX -> Playdate -> Game Boy -> N64
 tap(326, 40)  # inspect
 snap('12-inspect', 1.0)
 def frame():
@@ -512,7 +544,7 @@ snap('17b-settings-sand', 0.4)
 key(170)  # back to Downloads
 snap('18-downloads-gear', 0.4)
 key(170)  # back to the row: only the N64 is installed now
-check(wait_for(lambda: 'row: 5 of 11 consoles' in logtext(), 3, 'the row filtered'), 'the row shows only consoles with an emulator installed (N64, Pocket Boy\'s Game Boy and NES, and the Neo Geo Pocket)')
+check(wait_for(lambda: 'row: 6 of 12 consoles' in logtext(), 3, 'the row filtered'), 'the row shows only consoles with an emulator installed (N64, Pocket Boy\'s Game Boy and NES, the Neo Geo Pocket and iPod Games)')
 snap('19-row-filtered', 1.0)
 send('k d 170')  # Return: quit
 check(wait_for(lambda: proc.poll() is not None, 3, 'quit'), 'Return quits')

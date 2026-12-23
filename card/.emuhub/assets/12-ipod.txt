@@ -1,0 +1,7 @@
+iPod click-wheel games (Apple, 2006)
+
+The iPod played games before the iPhone did. Early models hid Brick in a menu, and later ones added Parachute, Solitaire and Music Quiz. In September 2006, with iTunes 7, Apple began selling proper games for the fifth-generation iPod at $4.99 each. The first nine were Bejeweled, Cubis 2, Mahjong, Mini Golf, Pac-Man, Tetris, Texas Hold'em, Vortex and Zuma.
+
+There was no stick and no pad: everything was played with the click wheel, its buttons and the centre button, on a 320 x 240 colour screen. Turning the wheel suited aiming in Zuma and circling the tunnel in Vortex. More games followed for the iPod classic and the later iPod nano, among them Ms. Pac-Man, Sudoku and Royal Solitaire.
+
+New releases dried up in 2009, after the App Store had opened for the iPhone and iPod touch, and Apple took the click-wheel games off sale at the end of September 2011. The games were made for an ARM processor; here they are recompiled for the Q2's MIPS processor as they run, and the Q2's own wheel stands in for the iPod's.

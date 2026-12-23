@@ -30,6 +30,15 @@ These are verified commit-history entries, not evidence that every scenario pass
 - Host test: GET, install path, ROM move, launch and exit (102 checks pass). The emulator itself passes its own
   smoke and panel checks under QEMU; not yet run on a physical Q2.
 
+## December 24, 2026: iPod Games available (Experimental)
+
+- `catalog.txt`: lampsonlnguyen/q2-ipg-emu for the new `ipod` console (`12-ipod.q2m`), Experimental, `root: no`. Its
+  program uses `.emuhub/q2-ipg-emu` and `.emuhub/ROMs/ipod` itself, so no `card: hub` or `env:`. Its id is `ipg-emu`.
+- `ipod` added to the shared library's systems.
+- It plays decrypted games only. Never add games, keys or decryption to this repository, its tests or its CI.
+- Host test: GET from a prerelease that also has a loose `.ipg`, install path, launch and exit, with a stand-in
+  program. Not yet run on a physical Q2.
+
 ## Next agent priorities
 
 1. Inspect current branches and commits before duplicating work. Prioritize Gambatte DMG gameplay freeze (q2-boy), stable console selection and child-process wheel isolation (EmuHub).

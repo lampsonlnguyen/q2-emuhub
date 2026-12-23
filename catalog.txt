@@ -107,3 +107,13 @@ console: neogeopocket
 name: Neo Geo Pocket
 experimental: yes
 needs: ROMs in .emuhub/ROMs/ngp
+
+# iPod Games keeps its files inside .emuhub already (.emuhub/q2-ipg-emu and .emuhub/ROMs/ipod), so it
+# needs no "card: hub" or "env:"; Uninstall leaves them, being outside its folder. Experimental until run
+# on a Q2.
+repo: lampsonlnguyen/q2-ipg-emu
+console: ipod
+name: iPod Games
+experimental: yes
+needs: decrypted .ipg games in .emuhub/ROMs/ipod
+root: no
