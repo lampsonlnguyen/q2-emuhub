@@ -619,6 +619,7 @@ enum {
     O_SSL_CTX_FUNCTION = 20108, O_WRITEFUNCTION = 20011, O_WRITEDATA = 10001, O_USERAGENT = 10018,
     O_FOLLOWLOCATION = 52, O_MAXREDIRS = 68, O_NOPROGRESS = 43, O_XFERINFOFUNCTION = 20219,
     O_XFERINFODATA = 10057, O_HTTPHEADER = 10023, O_FAILONERROR = 45,
+    O_PROTOCOLS = 181, O_REDIR_PROTOCOLS = 182, O_SSLVERSION = 32,
     I_RESPONSE_CODE = 0x200002,
 };
 #define X509_V_FLAG_NO_CHECK_TIME 0x200000
@@ -740,6 +741,10 @@ static int fetch(const char *url, Buf *b, unsigned max, int progress, char *err,
     cu.setopt(c, O_USERAGENT, USER_AGENT);
     cu.setopt(c, O_FOLLOWLOCATION, 1L);
     cu.setopt(c, O_MAXREDIRS, 6L);
+    /* A program is installed from this: a redirect must not lead from https to plain http. */
+    if (!strncmp(url, "https:", 6)) cu.setopt(c, O_PROTOCOLS, 2L); /* CURLPROTO_HTTPS */
+    cu.setopt(c, O_REDIR_PROTOCOLS, 2L);
+    cu.setopt(c, O_SSLVERSION, 6L); /* TLS 1.2 or newer */
     cu.setopt(c, O_WRITEFUNCTION, on_data);
     cu.setopt(c, O_WRITEDATA, b);
     if (strstr(url, "/repos/")) cu.setopt(c, O_HTTPHEADER, &accept);
@@ -782,12 +787,21 @@ static int jstr(J *j, char *out, size_t n) {
     while (*j->p && *j->p != '"') {
         unsigned c = (unsigned char)*j->p++;
         if (c == '\\') {
-            char e = *j->p++;
+            char e = *j->p;
+            if (!e) break; /* the text ends inside an escape */
+            ++j->p;
             c = e == 'n' ? '\n' : e == 't' ? ' ' : e == 'r' ? '\r' : e == 'b' || e == 'f' ? ' ' : (unsigned char)e;
             if (e == 'u') {
+                if (!j->p[0] || !j->p[1] || !j->p[2] || !j->p[3]) {
+                    j->p += strlen(j->p);
+                    break;
+                }
                 c = (unsigned)strtol((char[5]){ j->p[0], j->p[1], j->p[2], j->p[3], 0 }, 0, 16);
                 j->p += 4;
-                if (c >= 0xd800 && c < 0xdc00 && j->p[0] == '\\' && j->p[1] == 'u') c = '?', j->p += 6;
+                if (c >= 0xd800 && c < 0xdc00 && j->p[0] == '\\' && j->p[1] == 'u') {
+                    c = '?';
+                    for (int i = 0; i < 6 && *j->p; ++i) ++j->p;
+                }
                 if (c >= 0x80 && n) { /* to UTF-8 */
                     char u[3];
                     int k = c < 0x800 ? 2 : 3;
@@ -807,17 +821,20 @@ static int jstr(J *j, char *out, size_t n) {
     return 1;
 }
 
-static void jskip(J *j) {
+#define JSON_DEPTH 64 /* a release nests about 5 deep; the thread's stack must not decide */
+
+static void jskip_at(J *j, int depth) {
     ws(j);
     char c = *j->p;
-    if (c == '"') jstr(j, 0, 0);
+    if (depth > JSON_DEPTH) j->p += strlen(j->p);
+    else if (c == '"') jstr(j, 0, 0);
     else if (c == '{' || c == '[') {
         char close = c == '{' ? '}' : ']';
         ++j->p;
         ws(j);
         while (*j->p && *j->p != close) {
             if (c == '{') jstr(j, 0, 0), ws(j), j->p += *j->p == ':';
-            jskip(j);
+            jskip_at(j, depth + 1);
             ws(j);
             if (*j->p == ',') ++j->p;
             ws(j);
@@ -826,6 +843,8 @@ static void jskip(J *j) {
     } else
         while (*j->p && *j->p != ',' && *j->p != '}' && *j->p != ']') ++j->p;
 }
+
+static void jskip(J *j) { jskip_at(j, 0); }
 
 typedef struct {
     char tag[32], published[24], notes[600], asset[300], message[120];
@@ -957,12 +976,12 @@ static int zip_card(const uint8_t *d, unsigned n, unsigned *count_out, unsigned 
     if (!eocd) return snprintf(err, errn, "the release isn't a zip"), 0;
     const uint8_t *e = d + eocd - 1;
     unsigned count = u16(e + 10), cd = u32(e + 16), cd_size = u32(e + 12);
-    if (cd + cd_size > n) return snprintf(err, errn, "the zip is cut short"), 0;
+    if (cd > n || cd_size > n - cd) return snprintf(err, errn, "the zip is cut short"), 0;
     int found = 0;
     prefix[0] = 0;
-    for (unsigned i = 0, at = cd; i < count && at + 46 <= n; ++i) {
+    for (unsigned i = 0, at = cd; i < count && at <= n && n - at >= 46; ++i) {
         unsigned nl = u16(d + at + 28), xl = u16(d + at + 30), cl = u16(d + at + 32);
-        if (at + 46 + nl > n) break;
+        if (nl > n - at - 46) break;
         const char *name = (const char *)d + at + 46;
         if ((nl == 5 && !memcmp(name, "q2app", 5)) || (nl > 6 && !memcmp(name + nl - 6, "/q2app", 6))) {
             unsigned pl = nl - 5;
@@ -988,9 +1007,10 @@ static int unpack(const uint8_t *d, unsigned n, const char *folder, const Emu *g
     snprintf(dir, sizeof dir, "%s/", folder);
     mkdirs(dir);
     int files = 0;
-    for (unsigned i = 0, at = cd; i < count && at + 46 <= n; ++i) {
+    for (unsigned i = 0, at = cd; i < count && at <= n && n - at >= 46; ++i) {
         unsigned method = u16(d + at + 10), csize = u32(d + at + 20), usize = u32(d + at + 24);
         unsigned nl = u16(d + at + 28), xl = u16(d + at + 30), cl = u16(d + at + 32), local = u32(d + at + 42);
+        if (nl > n - at - 46) break;
         char name[256];
         unsigned l = nl < sizeof name - 1 ? nl : sizeof name - 1;
         memcpy(name, d + at + 46, l), name[l] = 0;
@@ -998,9 +1018,9 @@ static int unpack(const uint8_t *d, unsigned n, const char *folder, const Emu *g
         if (strncmp(name, prefix, plen) || !name[plen] || name[l - 1] == '/') continue; /* not ours, or a folder */
         const char *rel = name + plen;
         if (strstr(rel, "..") || strchr(rel, '\\') || strchr(rel, ':') || rel[0] == '/') continue;
-        if (usize > ZIP_MAX || local + 30 > n) return snprintf(err, errn, "the zip is damaged"), 0;
+        if (usize > ZIP_MAX || local > n || n - local < 30) return snprintf(err, errn, "the zip is damaged"), 0;
         unsigned data = local + 30 + u16(d + local + 26) + u16(d + local + 28);
-        if (data + csize > n) return snprintf(err, errn, "the zip is cut short"), 0;
+        if (data > n || csize > n - data) return snprintf(err, errn, "the zip is cut short"), 0;
         uint8_t *out = malloc(usize ? usize : 1);
         if (!out) return snprintf(err, errn, "not enough memory"), 0;
         if (method == 0 && csize == usize) memcpy(out, d + data, usize);
@@ -1066,9 +1086,10 @@ static int same_as_installed(const uint8_t *d, unsigned n, const char *id) {
     snprintf(bin, sizeof bin, "q2-%s", id);
     size_t plen = strlen(prefix);
     int compared = 0;
-    for (unsigned i = 0, at = cd; i < count && at + 46 <= n; ++i) {
+    for (unsigned i = 0, at = cd; i < count && at <= n && n - at >= 46; ++i) {
         unsigned crc = u32(d + at + 16), usize = u32(d + at + 24);
         unsigned nl = u16(d + at + 28), xl = u16(d + at + 30), cl = u16(d + at + 32);
+        if (nl > n - at - 46) break;
         char name[256];
         unsigned l = nl < sizeof name - 1 ? nl : sizeof name - 1;
         memcpy(name, d + at + 46, l), name[l] = 0;
@@ -1108,16 +1129,17 @@ static char *zip_get(const uint8_t *d, unsigned n, const char *want, unsigned ma
     char prefix[200], err[100];
     if (!zip_card(d, n, &count, &cd, prefix, sizeof prefix, err, sizeof err)) return 0;
     size_t plen = strlen(prefix);
-    for (unsigned i = 0, at = cd; i < count && at + 46 <= n; ++i) {
+    for (unsigned i = 0, at = cd; i < count && at <= n && n - at >= 46; ++i) {
         unsigned method = u16(d + at + 10), csize = u32(d + at + 20), usize = u32(d + at + 24);
         unsigned nl = u16(d + at + 28), xl = u16(d + at + 30), cl = u16(d + at + 32), local = u32(d + at + 42);
+        if (nl > n - at - 46) break;
         const char *name = (const char *)d + at + 46;
         at += 46 + nl + xl + cl;
         size_t wl = strlen(want);
         if (nl != plen + wl || strncmp(name, prefix, plen) || memcmp(name + plen, want, wl)) continue;
-        if (usize > max || local + 30 > n) return 0;
+        if (usize > max || local > n || n - local < 30) return 0;
         unsigned data = local + 30 + u16(d + local + 26) + u16(d + local + 28);
-        if (data + csize > n) return 0;
+        if (data > n || csize > n - data) return 0;
         char *out = malloc(usize ? usize : 1);
         if (!out) return 0;
         if (method == 0 && csize == usize) memcpy(out, d + data, usize);
