@@ -40,6 +40,14 @@ These are verified commit-history entries, not evidence that every scenario pass
   program. Not yet run on a physical Q2.
 - Released as v2.7 at the owner's request (2026-12-24), before physical Q2 validation.
 
+## December 24, 2026: safer downloads (v2.8)
+
+- `4713a34`: `src/net.c` checks ZIP bounds without 32-bit overflow, stops at the end of cut-off JSON, limits JSON
+  nesting to 64, and keeps downloads and redirects on HTTPS with TLS 1.2 or newer.
+- PASS: `test/run.sh`, the MIPS build, damaged ZIP and JSON cases under AddressSanitizer (not in the test suite), and
+  a host libcurl fetch of the v2.7 ZIP from GitHub with the same options.
+- Released as v2.8 at the owner's request (2026-12-24). Not yet run on a physical Q2.
+
 ## Next agent priorities
 
 1. Inspect current branches and commits before duplicating work. Prioritize Gambatte DMG gameplay freeze (q2-boy), stable console selection and child-process wheel isolation (EmuHub).
