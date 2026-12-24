@@ -1,0 +1,59 @@
+# Tiếng Việt
+%s %s installed	%s %s installed	%s %s: đã cài
+%s couldn't be uninstalled: %s	%s couldn't be uninstalled: %s	%s: không xóa được (%s)
+%s couldn't start - check log	%s couldn't start - check log	%s: Có lỗi xảy ra. Hãy thử lại (emuhub.log)
+%s didn't install: %s	%s didn't install: %s	%s: tải về thất bại (%s)
+%s has no release with a card zip yet	%s has no release with a card zip yet	%s: chưa có bản tải
+%s installed, %s out	%s installed, %s out	Đã cài: %s, mới nhất: %s
+%s launch timed out - update emulator	%s launch timed out - update emulator	%s: Có lỗi xảy ra. Hãy thử lại (emuhub.log)
+%s stopped (code %d) - check log	%s stopped (code %d) - check log	%s: Có lỗi xảy ra. Hãy thử lại (%d, emuhub.log)
+%s uninstalled	%s uninstalled	%s: Gỡ cài đặt - OK
+%s: %s	%s: %s	%s: %s
+.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex, .arduboy: .emuhub/ROMs/arduboy
+.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx: .emuhub/ROMs/playdate / Tải game
+An older one	An older one	?
+Asking GitHub for %s first	Asking GitHub for %s first	Đang kiểm tra GitHub... (%s)
+Background	Background	Nền
+Cancel	Cancel	Hủy
+Checked GitHub at %02d:%02d	Checked GitHub at %02d:%02d	GitHub: đã kiểm tra %02d:%02d
+Checking GitHub first...	Checking GitHub first...	Đang kiểm tra GitHub...
+Checking GitHub...	Checking GitHub...	Đang kiểm tra GitHub...
+Coming soon	Coming soon	Sắp có
+Downloading: %s	Downloading: %s	Đang tải xuống: %s
+Downloading: %u%% of %s	Downloading: %u%% of %s	Đang tải xuống: %u%% / %s
+Downloads	Downloads	Tải xuống
+Experimental	Experimental	Thử nghiệm
+Experimental - %s	Experimental - %s	Thử nghiệm - %s
+Experimental - bugs possible	Experimental - bugs possible	Thử nghiệm - có thể có lỗi
+GET	GET	Tải
+Games, BIOS and saves stay.	Games, BIOS and saves stay.	Game và bản lưu vẫn còn
+Hide uninstalled emulators	Hide uninstalled emulators	Ẩn trình giả lập chưa cài
+Installed	Installed	Đã cài
+Needs %s	Needs %s	Cần: %s
+No emulators in catalog.txt	No emulators in catalog.txt	Không có trình giả lập
+No libcurl on this firmware: downloads can't run	No libcurl on this firmware: downloads can't run	Chưa có bản tải
+No release with a card zip yet	No release with a card zip yet	Chưa có bản tải
+Not installed	Not installed	Chưa cài
+Offline: %s	Offline: %s	Không có mạng: %s
+One download at a time	One download at a time	Mỗi lần tải một mục
+Only consoles you can play	Only consoles you can play	Chỉ hiện máy chơi được
+PLAY	PLAY	Chơi
+Play	Play	Chơi
+ROMs in .emuhub/ROMs/atari2600	ROMs in .emuhub/ROMs/atari2600	.emuhub/ROMs/atari2600
+ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	.emuhub/ROMs/gb, gbc, gba, nes, snes
+ROMs in .emuhub/ROMs/n64	ROMs in .emuhub/ROMs/n64	.emuhub/ROMs/n64
+ROMs in .emuhub/ROMs/ngp	ROMs in .emuhub/ROMs/ngp	.emuhub/ROMs/ngp
+ROMs in .emuhub/ROMs/pokemini	ROMs in .emuhub/ROMs/pokemini	.emuhub/ROMs/pokemini
+Ready	Ready	Sẵn sàng
+Sand	Sand	Cát
+Settings	Settings	Cài đặt
+Slate	Slate	Xám đá
+Slate or Sand	Slate or Sand	Xám đá / cát
+UPDATE	UPDATE	CẬP NHẬT
+Uninstall	Uninstall	Gỡ cài đặt
+Uninstall %s?	Uninstall %s?	Gỡ cài đặt: %s?
+Update	Update	Cập nhật
+Version %s	Version %s	Phiên bản %s
+carts in .emuhub/ROMs/pico8, or Get Games	carts in .emuhub/ROMs/pico8, or Get Games	.emuhub/ROMs/pico8 / Tải game
+decrypted .ipg games in .emuhub/ROMs/ipod	decrypted .ipg games in .emuhub/ROMs/ipod	.ipg: .emuhub/ROMs/ipod
+your own disc images	your own disc images	Games (.bin/.cue)

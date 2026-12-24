@@ -105,11 +105,15 @@ static void draw_pages(uint32_t *panel, int n, int cur)
 static uint32_t *frame;
 static void draw_line(uint32_t *panel, int font, int y, const char *s)
 {
-    const int w = text_w(font, s), x = (VIEW_W - w) / 2;
-    rect_t r = { x - 2, y - fonts[font].asc - 1, x + w + 2, y + fonts[font].desc + 1 };
+    int w = text_w(font, s);
+    if (w > VIEW_W - 64) w = VIEW_W - 64;   /* clear of the round corners */
+    const int x = (VIEW_W - w) / 2;
+    /* a translation's marks reach further than the English type (Vietnamese, Thai) */
+    const int up = fonts[font].asc + (q2l_on() ? 6 : 1), down = fonts[font].desc + (q2l_on() ? 4 : 1);
+    rect_t r = { x - 2, y - up, x + w + 2, y + down < VIEW_H ? y + down : VIEW_H - 1 };
     fb = frame;
     panel_to_frame(panel, frame, r);
-    text(font, x, y, s, label_rgb, 255);
+    text_mid(font, x, y, w, s, label_rgb);
     frame_to_panel(frame, panel, r);
     grow(r.x0, r.y0, r.x1, r.y1);
 }
@@ -492,7 +496,7 @@ static int open_console(int i)
     char console[64];
     console_of(names[i], console, sizeof console);
     int e = emu_for_console(console);
-    if (e < 0) { say("Coming soon"); return -1; }
+    if (e < 0) { say(T("Coming soon")); return -1; }
     card_scan();
     return games[e].installed ? e : -2 - e;   /* -2 - e: not installed, Downloads at it */
 }
@@ -503,10 +507,10 @@ static void start_emu(int e)
     Emu *g = &games[e];
     int r = run_emu(g->dir, g->id, g->env);
     if (r < 0 || (r != 0 && r != 143 && r != 137)) {
-        char m[80];
-        if (r == -2) snprintf(m, sizeof m, "%s launch timed out - update emulator", g->name);
-        else if (r < 0) snprintf(m, sizeof m, "%s couldn't start - check log", g->name);
-        else snprintf(m, sizeof m, "%s stopped (code %d) - check log", g->name, r);
+        char m[200];
+        if (r == -2) snprintf(m, sizeof m, F("%s launch timed out - update emulator"), g->name);
+        else if (r < 0) snprintf(m, sizeof m, F("%s couldn't start - check log"), g->name);
+        else snprintf(m, sizeof m, F("%s stopped (code %d) - check log"), g->name, r);
         say(m);
         return;
     }
@@ -659,8 +663,8 @@ int app_main(void)
                 draw_shadow(panel, &shadows[wrap(i0 + 1)], VIEW_W - off);
                 draw_label(panel, &models[wrap(i0 + 1)], VIEW_W - off);
             }
-            if (experimental_for(cur)) draw_line(panel, F_SMALL, 285, "Experimental - bugs possible");
-            else if (coming_soon(cur)) draw_line(panel, F_SMALL, 285, "Coming soon");
+            if (experimental_for(cur)) draw_line(panel, F_SMALL, 285, T("Experimental - bugs possible"));
+            else if (coming_soon(cur)) draw_line(panel, F_SMALL, 285, T("Coming soon"));
             if (toasting) draw_line(panel, F_SMALL, TOAST_Y, toast);
             else draw_pages(panel, nvis, vpos(i0 + (off > VIEW_W / 2)));   /* the page nearest the middle, so bold moves halfway through a slide */
             draw_dots(panel);

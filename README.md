@@ -341,3 +341,8 @@ Use Arduboy alpha2 or newer with EmuHub v2.5-beta.2 or newer. Arduboy acknowledg
 
 ### Release selection correction (v2.5-beta.3)
 GitHub can return an older stable release before a newer prerelease. Select by UTC `published_at`, not list order, and show the installed version on Experimental action sheets. The regression fixture lists Arduboy alpha1 before alpha2 and asserts alpha2 is installed. This corrects delivery of the launch fixes; it does not establish physical Q2 startup success.
+
+## Languages
+
+The menus show the language Q2 Pod is set to, in 33 languages. The translations are part of the app; see
+[lang/README.md](lang/README.md) to correct one.

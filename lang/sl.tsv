@@ -1,0 +1,59 @@
+# Slovenščina
+%s %s installed	%s %s installed	%s %s: nameščeno
+%s couldn't be uninstalled: %s	%s couldn't be uninstalled: %s	%s: ni mogoče izbrisati (%s)
+%s couldn't start - check log	%s couldn't start - check log	%s: Nekaj je šlo narobe. Poskusite znova (emuhub.log)
+%s didn't install: %s	%s didn't install: %s	%s: prenos ni uspel (%s)
+%s has no release with a card zip yet	%s has no release with a card zip yet	%s: še ni na voljo
+%s installed, %s out	%s installed, %s out	Nameščeno: %s, najnovejše: %s
+%s launch timed out - update emulator	%s launch timed out - update emulator	%s: Nekaj je šlo narobe. Poskusite znova (emuhub.log)
+%s stopped (code %d) - check log	%s stopped (code %d) - check log	%s: Nekaj je šlo narobe. Poskusite znova (%d, emuhub.log)
+%s uninstalled	%s uninstalled	%s: Odstrani - OK
+%s: %s	%s: %s	%s: %s
+.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex, .arduboy: .emuhub/ROMs/arduboy
+.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx: .emuhub/ROMs/playdate / Pridobi igre
+An older one	An older one	?
+Asking GitHub for %s first	Asking GitHub for %s first	Preverjanje GitHuba... (%s)
+Background	Background	Ozadje
+Cancel	Cancel	Prekliči
+Checked GitHub at %02d:%02d	Checked GitHub at %02d:%02d	GitHub: preverjeno %02d:%02d
+Checking GitHub first...	Checking GitHub first...	Preverjanje GitHuba...
+Checking GitHub...	Checking GitHub...	Preverjanje GitHuba...
+Coming soon	Coming soon	Kmalu
+Downloading: %s	Downloading: %s	Prenašanje: %s
+Downloading: %u%% of %s	Downloading: %u%% of %s	Prenašanje: %u%% / %s
+Downloads	Downloads	Prenosi
+Experimental	Experimental	Poskusno
+Experimental - %s	Experimental - %s	Poskusno - %s
+Experimental - bugs possible	Experimental - bugs possible	Poskusno - možne napake
+GET	GET	Dobi
+Games, BIOS and saves stay.	Games, BIOS and saves stay.	Igre in shranki ostanejo
+Hide uninstalled emulators	Hide uninstalled emulators	Skrij nenameščene emulatorje
+Installed	Installed	Nameščeno
+Needs %s	Needs %s	Potrebuje: %s
+No emulators in catalog.txt	No emulators in catalog.txt	Ni emulatorjev
+No libcurl on this firmware: downloads can't run	No libcurl on this firmware: downloads can't run	Še ni na voljo
+No release with a card zip yet	No release with a card zip yet	Še ni na voljo
+Not installed	Not installed	Ni nameščeno
+Offline: %s	Offline: %s	Brez povezave: %s
+One download at a time	One download at a time	En prenos naenkrat
+Only consoles you can play	Only consoles you can play	Samo igralne konzole
+PLAY	PLAY	Igraj
+Play	Play	Igraj
+ROMs in .emuhub/ROMs/atari2600	ROMs in .emuhub/ROMs/atari2600	.emuhub/ROMs/atari2600
+ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	.emuhub/ROMs/gb, gbc, gba, nes, snes
+ROMs in .emuhub/ROMs/n64	ROMs in .emuhub/ROMs/n64	.emuhub/ROMs/n64
+ROMs in .emuhub/ROMs/ngp	ROMs in .emuhub/ROMs/ngp	.emuhub/ROMs/ngp
+ROMs in .emuhub/ROMs/pokemini	ROMs in .emuhub/ROMs/pokemini	.emuhub/ROMs/pokemini
+Ready	Ready	Pripravljeno
+Sand	Sand	Pesek
+Settings	Settings	Nastavitve
+Slate	Slate	Skrilavec
+Slate or Sand	Slate or Sand	Skrilavec / pesek
+UPDATE	UPDATE	POSODOBI
+Uninstall	Uninstall	Odstrani
+Uninstall %s?	Uninstall %s?	Odstrani: %s?
+Update	Update	Posodobi
+Version %s	Version %s	Različica %s
+carts in .emuhub/ROMs/pico8, or Get Games	carts in .emuhub/ROMs/pico8, or Get Games	.emuhub/ROMs/pico8 / Pridobi igre
+decrypted .ipg games in .emuhub/ROMs/ipod	decrypted .ipg games in .emuhub/ROMs/ipod	.ipg: .emuhub/ROMs/ipod
+your own disc images	your own disc images	Igre (.bin/.cue)

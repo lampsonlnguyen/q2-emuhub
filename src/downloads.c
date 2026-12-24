@@ -86,7 +86,7 @@ static void setting_toggle(int i)
     note("settings: hide uninstalled %d, background %s\n", hide_uninstalled, BG_NAME[background]);
 }
 static long checked_at;
-static char status[200];
+static char status[400];
 
 /* ---- results of a finished job, whichever screen is showing ---- */
 int downloads_poll(void)
@@ -98,11 +98,11 @@ int downloads_poll(void)
     net_finish();
     card_scan();
     if (what == NJ_REFRESH) {
-        if (failed) snprintf(status, sizeof status, "Offline: %s", msg);
+        if (failed) snprintf(status, sizeof status, F("Offline: %s"), msg);
         else checked_at = (long)time(0), status[0] = 0;
     } else if (gi >= 0 && gi < n_games) {
-        if (failed) snprintf(status, sizeof status, "%s didn't install: %s", games[gi].name, msg);
-        else snprintf(status, sizeof status, "%s %s installed", games[gi].name, games[gi].version);
+        if (failed) snprintf(status, sizeof status, F("%s didn't install: %s"), games[gi].name, msg);
+        else snprintf(status, sizeof status, F("%s %s installed"), games[gi].name, games[gi].version);
         if (!failed) games[gi].patch_seen = 0, card_scan();   /* a new program: looked at again */
     }
     net.msg[0] = 0;
@@ -127,7 +127,7 @@ static const char *const A_NAME[] = { "Play", "Update", "Uninstall", "Uninstall"
 static struct {
     int open, game, n, sel;
     int act[5];
-    char title[80], sub[120];
+    char title[160], sub[200];
 } sh;
 
 static void sheet_actions(int gi)
@@ -135,10 +135,10 @@ static void sheet_actions(int gi)
     const Emu *g = &games[gi];
     sh.open = 1, sh.game = gi, sh.n = 0, sh.sel = 0;
     snprintf(sh.title, sizeof sh.title, "%s", g->name);
-    if (g->experimental && g->version[0]) snprintf(sh.sub, sizeof sh.sub, "Experimental - %s", g->version);
-    else if (g->experimental) snprintf(sh.sub, sizeof sh.sub, "Experimental - bugs possible");
-    else if (g->version[0]) snprintf(sh.sub, sizeof sh.sub, "Version %s", g->version);
-    else snprintf(sh.sub, sizeof sh.sub, "Installed");
+    if (g->experimental && g->version[0]) snprintf(sh.sub, sizeof sh.sub, F("Experimental - %s"), g->version);
+    else if (g->experimental) snprintf(sh.sub, sizeof sh.sub, "%s", T("Experimental - bugs possible"));
+    else if (g->version[0]) snprintf(sh.sub, sizeof sh.sub, F("Version %s"), g->version);
+    else snprintf(sh.sub, sizeof sh.sub, "%s", T("Installed"));
     sh.act[sh.n++] = A_PLAY;
     if (update_available(g)) sh.act[sh.n++] = A_UPDATE;
     sh.act[sh.n++] = A_UNINSTALL;
@@ -149,8 +149,8 @@ static void sheet_confirm(int gi)
 {
     const Emu *g = &games[gi];
     sh.open = 1, sh.game = gi, sh.n = 0, sh.sel = 1;
-    snprintf(sh.title, sizeof sh.title, "Uninstall %s?", g->name);
-    snprintf(sh.sub, sizeof sh.sub, "%s", g->keep[0] ? "Games, BIOS and saves stay." : "");
+    snprintf(sh.title, sizeof sh.title, F("Uninstall %s?"), g->name);
+    snprintf(sh.sub, sizeof sh.sub, "%s", g->keep[0] ? T("Games, BIOS and saves stay.") : "");
     sh.act[sh.n++] = A_YES_UNINSTALL;
     sh.act[sh.n++] = A_CANCEL;
 }
@@ -179,16 +179,16 @@ static void keep_visible(void)
 static void start_install(int gi)
 {
     if (busy()) {
-        snprintf(status, sizeof status, net.what == NJ_INSTALL ? "One download at a time" : "Checking GitHub first...");
+        snprintf(status, sizeof status, "%s", T(net.what == NJ_INSTALL ? "One download at a time" : "Checking GitHub first..."));
         return;
     }
     if (!net_available()) {
-        snprintf(status, sizeof status, "No libcurl on this firmware: downloads can't run");
+        snprintf(status, sizeof status, "%s", T("No libcurl on this firmware: downloads can't run"));
         return;
     }
     if (!games[gi].asset[0]) {
-        if (games[gi].checked == 2) snprintf(status, sizeof status, "%s has no release with a card zip yet", games[gi].name);
-        else net_refresh(), snprintf(status, sizeof status, "Asking GitHub for %s first", games[gi].name);
+        if (games[gi].checked == 2) snprintf(status, sizeof status, F("%s has no release with a card zip yet"), games[gi].name);
+        else net_refresh(), snprintf(status, sizeof status, F("Asking GitHub for %s first"), games[gi].name);
         return;
     }
     status[0] = 0;
@@ -216,8 +216,8 @@ static int choose(void)
     case A_YES_UNINSTALL: {
         char err[160];
         if (installing(gi)) break;
-        if (game_uninstall(gi, err, sizeof err)) snprintf(status, sizeof status, "%s uninstalled", games[gi].name);
-        else snprintf(status, sizeof status, "%s couldn't be uninstalled: %s", games[gi].name, err);
+        if (game_uninstall(gi, err, sizeof err)) snprintf(status, sizeof status, F("%s uninstalled"), games[gi].name);
+        else snprintf(status, sizeof status, F("%s couldn't be uninstalled: %s"), games[gi].name, err);
         card_scan();
         break;
     }
@@ -266,17 +266,18 @@ static void row_status(const Emu *g, int i, char *m, size_t n)
     if (installing(i)) {
         char sz[24];
         size_text(net.total ? net.total : net.got, sz, sizeof sz);
-        if (net.total) snprintf(m, n, "Downloading: %u%% of %s", (unsigned)(net.got * 100ull / net.total), sz);
-        else snprintf(m, n, "Downloading: %s", sz);
-    } else if (update_available(g)) snprintf(m, n, "%s installed, %s out", g->version[0] ? g->version : "An older one", g->latest);
-    else if (g->installed) snprintf(m, n, "Installed%s%s", g->version[0] ? ": " : "", g->version);
+        if (net.total) snprintf(m, n, F("Downloading: %u%% of %s"), (unsigned)(net.got * 100ull / net.total), sz);
+        else snprintf(m, n, F("Downloading: %s"), sz);
+    } else if (update_available(g)) snprintf(m, n, F("%s installed, %s out"), g->version[0] ? g->version : T("An older one"), g->latest);
+    else if (g->installed && g->version[0]) snprintf(m, n, F("%s: %s"), T("Installed"), g->version);
+    else if (g->installed) snprintf(m, n, "%s", T("Installed"));
     else if (g->asset[0]) {
         char sz[24];
         size_text(g->asset_size, sz, sizeof sz);
-        snprintf(m, n, "%s, %s", g->latest[0] ? g->latest : "Ready", sz);
+        snprintf(m, n, "%s, %s", g->latest[0] ? g->latest : T("Ready"), sz);
     }
-    else if (g->checked == 2) snprintf(m, n, "No release with a card zip yet");
-    else snprintf(m, n, "Not installed");
+    else if (g->checked == 2) snprintf(m, n, "%s", T("No release with a card zip yet"));
+    else snprintf(m, n, "%s", T("Not installed"));
 }
 
 /* a gear: eight teeth around a hole, drawn 4 x 4 per pixel */
@@ -326,16 +327,16 @@ static void draw_settings(void)
     fb = frame;
     clip_area(0, 0, VIEW_W, VIEW_H);
     fill(0, 0, VIEW_W, VIEW_H, BG);
-    const char *title = "Settings";
+    const char *title = T("Settings");
     text(F_TITLE, (VIEW_W - text_w(F_TITLE, title)) / 2, 50, title, INK, 255);
     cross(CLOSE_CX, CLOSE_CY, INK);
     for (int i = 0; i < S_COUNT; i++) {
         const int y = ROW_Y0 + i * 70, tx = ROW_X0 + 16, sx1 = ROW_X1 - 14;
         if (i == ssel) rbox(ROW_X0, (float)y, ROW_X1, (float)(y + 62), 12, HI, HI, 0, 0, 255);
-        text_fit(F_BODY, tx, y + 27, sx1 - 44 - 12 - tx, S_NAME[i], INK);
-        text_fit(F_SMALL, tx, y + 47, sx1 - 44 - 12 - tx, S_SUB[i], mix(BG, INK, 190));
+        text_fit(F_BODY, tx, y + 27, sx1 - 44 - 12 - tx, T(S_NAME[i]), INK);
+        text_fit(F_SMALL, tx, y + 47, sx1 - 44 - 12 - tx, T(S_SUB[i]), mix(BG, INK, 190));
         if (i == S_BACKGROUND) {   /* the choice in a pill, with its colour as a dot */
-            const char *v = BG_NAME[background];
+            const char *v = T(BG_NAME[background]);
             const int pw = text_w(F_BODY, v) + 44, px0 = sx1 - pw, cy = y + 31;
             rbox((float)px0, cy - 14.f, (float)sx1, cy + 14.f, 14, INK, INK, 0, 0, 255);
             rbox(px0 + 8.f, cy - 7.f, px0 + 22.f, cy + 7.f, 7, BG, BG, 0, 0, 255);
@@ -350,13 +351,13 @@ static void draw(void)
     fb = frame;
     clip_area(0, 0, VIEW_W, VIEW_H);
     fill(0, 0, VIEW_W, VIEW_H, BG);
-    const char *title = "Downloads";
+    const char *title = T("Downloads");
     text(F_TITLE, (VIEW_W - text_w(F_TITLE, title)) / 2, 50, title, INK, 255);
     cross(CLOSE_CX, CLOSE_CY, INK);
     gear(VIEW_W - CLOSE_CX, CLOSE_CY, INK);
 
     clip_area(0, ROW_Y0 - 4, VIEW_W, LIST_Y1);
-    if (!n_games) text(F_BODY, (VIEW_W - text_w(F_BODY, "No emulators in catalog.txt")) / 2, 160, "No emulators in catalog.txt", INK, 255);
+    if (!n_games) text_mid(F_BODY, 24, 160, VIEW_W - 48, T("No emulators in catalog.txt"), INK);
     for (int i = 0; i < n_games; i++) {
         const Emu *g = &games[i];
         int y = row_top(i);
@@ -369,40 +370,40 @@ static void draw(void)
         int badge_inline = 0;
         if (g->experimental) {
             int ex = tx + text_w(F_NAME, g->name) + 8;
-            badge_inline = ex + text_w(F_SMALL, "Experimental") <= bx0 - 8;
-            if (badge_inline) text_fit(F_SMALL, ex, y + 32, bx0 - ex - 8, "Experimental", INK);
+            badge_inline = ex + text_w(F_SMALL, T("Experimental")) <= bx0 - 8;
+            if (badge_inline) text_fit(F_SMALL, ex, y + 32, bx0 - ex - 8, T("Experimental"), INK);
         }
-        char m[160], ms[176];
+        char m[256], ms[400];
         row_status(g, i, m, sizeof m);
-        if (g->experimental && !badge_inline) snprintf(ms, sizeof ms, "Experimental - %s", m);
+        if (g->experimental && !badge_inline) snprintf(ms, sizeof ms, F("Experimental - %s"), m);
         else snprintf(ms, sizeof ms, "%s", m);
         text_fit(F_SMALL, tx, y + 53, bx0 - tx - 8, ms, INK);
         if (g->needs[0]) {
-            char nd[160];
-            snprintf(nd, sizeof nd, "Needs %s", g->needs);
+            char nd[256];
+            snprintf(nd, sizeof nd, F("Needs %s"), T(g->needs));
             text_fit(F_SMALL, tx, y + 70, ROW_X1 - 14 - tx, nd, mix(BG, INK, 170));
         }
-        const char *b = button(g, i);
+        const char *b = T(button(g, i));
         if (installing(i)) progress(bx0, by + BTN_H / 2 - 4, bx1, net.got, net.total);
         else if (b[0]) {
             rbox((float)bx0, (float)by, (float)bx1, (float)(by + BTN_H), BTN_H / 2.f, INK, INK, 0, 0, 255);
-            text(F_BODY, bx0 + (BTN_W - text_w(F_BODY, b)) / 2, by + BTN_H / 2 + fonts[F_BODY].asc / 2 - 1, b, BG, 255);
+            text_mid(F_BODY, bx0 + 6, by + BTN_H / 2 + fonts[F_BODY].asc / 2 - 1, BTN_W - 12, b, BG);
         }
     }
     clip_area(0, 0, VIEW_W, VIEW_H);
 
-    char line[200];
-    if (busy() && net.what == NJ_REFRESH) snprintf(line, sizeof line, "Checking GitHub...");
+    char line[400];
+    if (busy() && net.what == NJ_REFRESH) snprintf(line, sizeof line, "%s", T("Checking GitHub..."));
     else if (status[0]) snprintf(line, sizeof line, "%s", status);
     else if (checked_at) {
         struct tm tm;
         time_t tt = checked_at;
         localtime_r(&tt, &tm);
-        snprintf(line, sizeof line, "Checked GitHub at %02d:%02d", tm.tm_hour, tm.tm_min);
+        snprintf(line, sizeof line, F("Checked GitHub at %02d:%02d"), tm.tm_hour, tm.tm_min);
     } else line[0] = 0;
     if (line[0]) {
         int w = text_w(F_SMALL, line);
-        if (w > VIEW_W - 24) text_fit(F_SMALL, 12, STATUS_Y, VIEW_W - 24, line, INK);
+        if (w > VIEW_W - 24) text_mid(F_SMALL, q2l_on() ? 28 : 12, STATUS_Y, VIEW_W - (q2l_on() ? 56 : 24), line, INK);
         else text(F_SMALL, (VIEW_W - w) / 2, STATUS_Y, line, INK, 255);
     }
 
@@ -418,7 +419,7 @@ static void draw(void)
         for (int k = 0; k < sh.n; k++) {
             int ry = y0 + 58 + k * SH_ROW;
             if (k == sh.sel) rbox((float)x0 + 8, (float)ry, (float)x1 - 8, (float)(ry + SH_ROW - 4), 10, INK, INK, 0, 0, 255);
-            text(F_BODY, x0 + 20, ry + SH_ROW / 2 + fonts[F_BODY].asc / 2 - 2, A_NAME[sh.act[k]], k == sh.sel ? BG : INK, 255);
+            text_fit(F_BODY, x0 + 20, ry + SH_ROW / 2 + fonts[F_BODY].asc / 2 - 2, SH_W - 40, T(A_NAME[sh.act[k]]), k == sh.sel ? BG : INK);
         }
     }
 }

@@ -48,6 +48,17 @@ These are verified commit-history entries, not evidence that every scenario pass
   a host libcurl fetch of the v2.7 ZIP from GitHub with the same options.
 - Released as v2.8 at the owner's request (2026-12-24). Not yet run on a physical Q2.
 
+## December 24, 2026: languages (v2.9)
+
+- The menus follow Q2 Pod's language (`LANG` under `[Q2POD]` in `/mnt/data/config.ini`) in 33 languages. EmuHub carries its
+  own translations: `lang/<code>.tsv`, compiled by `tools/langpack.py build` into the `lang/<code>.q2l` that is packaged.
+  After changing a text in the code, change it in `lang/` too; CI runs `tools/langpack.py check` and `test/lang_check.c`.
+- The consoles' histories, download error details and `emuhub.log` stay in English.
+- PASS: `test/run.sh` in English and Vietnamese, `test/drive.py` also in Arabic, German and Hungarian (106 checks each),
+  damaged language files under AddressSanitizer.
+- BLOCKED: not run on a physical Q2; the translations have not been checked by native speakers.
+- Released as v2.9 at the owner's request (2026-12-24).
+
 ## Next agent priorities
 
 1. Inspect current branches and commits before duplicating work. Prioritize Gambatte DMG gameplay freeze (q2-boy), stable console selection and child-process wheel isolation (EmuHub).

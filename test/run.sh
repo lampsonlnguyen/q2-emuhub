@@ -8,6 +8,8 @@ OUT=${OUT:-test/out}
 ./test/hostbuild.sh
 mkdir -p "$OUT"
 python3 -I test/drive.py build/host "$OUT"
-for f in "$OUT"/*.raw; do python3 -I test/view.py "$f" "${f%.raw}.png" && rm "$f"; done
+mkdir -p "$OUT/vi"
+Q2_TEST_LANG=vi python3 -I test/drive.py build/host "$OUT/vi"
+for f in "$OUT"/*.raw "$OUT"/vi/*.raw; do python3 -I test/view.py "$f" "${f%.raw}.png" && rm "$f"; done
 
 sh ./test/crash.sh

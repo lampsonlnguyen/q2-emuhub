@@ -1,0 +1,59 @@
+# العربية
+%s %s installed	%s %s installed	%s %s: مثبت
+%s couldn't be uninstalled: %s	%s couldn't be uninstalled: %s	%s: تعذر الحذف (%s)
+%s couldn't start - check log	%s couldn't start - check log	%s: حدث خطأ. حاول ثانية (emuhub.log)
+%s didn't install: %s	%s didn't install: %s	%s: فشل التنزيل (%s)
+%s has no release with a card zip yet	%s has no release with a card zip yet	%s: غير متاح بعد
+%s installed, %s out	%s installed, %s out	مثبت: %s, الأحدث: %s
+%s launch timed out - update emulator	%s launch timed out - update emulator	%s: حدث خطأ. حاول ثانية (emuhub.log)
+%s stopped (code %d) - check log	%s stopped (code %d) - check log	%s: حدث خطأ. حاول ثانية (%d, emuhub.log)
+%s uninstalled	%s uninstalled	%s: إلغاء التثبيت - OK
+%s: %s	%s: %s	%s: %s
+.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex, .arduboy: .emuhub/ROMs/arduboy
+.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx: .emuhub/ROMs/playdate / الحصول على ألعاب
+An older one	An older one	?
+Asking GitHub for %s first	Asking GitHub for %s first	جار فحص GitHub... (%s)
+Background	Background	الخلفية
+Cancel	Cancel	إلغاء
+Checked GitHub at %02d:%02d	Checked GitHub at %02d:%02d	GitHub: آخر فحص %02d:%02d
+Checking GitHub first...	Checking GitHub first...	جار فحص GitHub...
+Checking GitHub...	Checking GitHub...	جار فحص GitHub...
+Coming soon	Coming soon	قريبا
+Downloading: %s	Downloading: %s	جار التنزيل: %s
+Downloading: %u%% of %s	Downloading: %u%% of %s	جار التنزيل: %u%% / %s
+Downloads	Downloads	التنزيلات
+Experimental	Experimental	تجريبي
+Experimental - %s	Experimental - %s	تجريبي - %s
+Experimental - bugs possible	Experimental - bugs possible	تجريبي - قد توجد أخطاء
+GET	GET	تنزيل
+Games, BIOS and saves stay.	Games, BIOS and saves stay.	تبقى الألعاب والحفظ
+Hide uninstalled emulators	Hide uninstalled emulators	إخفاء المحاكيات غير المثبتة
+Installed	Installed	مثبت
+Needs %s	Needs %s	يحتاج: %s
+No emulators in catalog.txt	No emulators in catalog.txt	لا محاكيات
+No libcurl on this firmware: downloads can't run	No libcurl on this firmware: downloads can't run	غير متاح بعد
+No release with a card zip yet	No release with a card zip yet	غير متاح بعد
+Not installed	Not installed	غير مثبت
+Offline: %s	Offline: %s	غير متصل: %s
+One download at a time	One download at a time	تنزيل واحد في كل مرة
+Only consoles you can play	Only consoles you can play	فقط الأجهزة التي يمكنك لعبها
+PLAY	PLAY	لعب
+Play	Play	لعب
+ROMs in .emuhub/ROMs/atari2600	ROMs in .emuhub/ROMs/atari2600	.emuhub/ROMs/atari2600
+ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	.emuhub/ROMs/gb, gbc, gba, nes, snes
+ROMs in .emuhub/ROMs/n64	ROMs in .emuhub/ROMs/n64	.emuhub/ROMs/n64
+ROMs in .emuhub/ROMs/ngp	ROMs in .emuhub/ROMs/ngp	.emuhub/ROMs/ngp
+ROMs in .emuhub/ROMs/pokemini	ROMs in .emuhub/ROMs/pokemini	.emuhub/ROMs/pokemini
+Ready	Ready	جاهز
+Sand	Sand	رملي
+Settings	Settings	الإعدادات
+Slate	Slate	أردوازي
+Slate or Sand	Slate or Sand	أردوازي / رملي
+UPDATE	UPDATE	تحديث
+Uninstall	Uninstall	إلغاء التثبيت
+Uninstall %s?	Uninstall %s?	إلغاء التثبيت: %s?
+Update	Update	تحديث
+Version %s	Version %s	الإصدار %s
+carts in .emuhub/ROMs/pico8, or Get Games	carts in .emuhub/ROMs/pico8, or Get Games	.emuhub/ROMs/pico8 / الحصول على ألعاب
+decrypted .ipg games in .emuhub/ROMs/ipod	decrypted .ipg games in .emuhub/ROMs/ipod	.ipg: .emuhub/ROMs/ipod
+your own disc images	your own disc images	الألعاب (.bin/.cue)

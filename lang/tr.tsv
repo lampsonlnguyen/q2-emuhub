@@ -1,0 +1,59 @@
+# Türkçe
+%s %s installed	%s %s installed	%s %s: yüklü
+%s couldn't be uninstalled: %s	%s couldn't be uninstalled: %s	%s: silinemedi (%s)
+%s couldn't start - check log	%s couldn't start - check log	%s: Bir sorun oluştu. Yeniden deneyin (emuhub.log)
+%s didn't install: %s	%s didn't install: %s	%s: i̇ndirme başarısız (%s)
+%s has no release with a card zip yet	%s has no release with a card zip yet	%s: henüz yok
+%s installed, %s out	%s installed, %s out	Yüklü: %s, en yeni: %s
+%s launch timed out - update emulator	%s launch timed out - update emulator	%s: Bir sorun oluştu. Yeniden deneyin (emuhub.log)
+%s stopped (code %d) - check log	%s stopped (code %d) - check log	%s: Bir sorun oluştu. Yeniden deneyin (%d, emuhub.log)
+%s uninstalled	%s uninstalled	%s: Kaldır - OK
+%s: %s	%s: %s	%s: %s
+.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex, .arduboy: .emuhub/ROMs/arduboy
+.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx: .emuhub/ROMs/playdate / Oyun al
+An older one	An older one	?
+Asking GitHub for %s first	Asking GitHub for %s first	GitHub denetleniyor... (%s)
+Background	Background	Arka plan
+Cancel	Cancel	İptal
+Checked GitHub at %02d:%02d	Checked GitHub at %02d:%02d	GitHub: denetlendi %02d:%02d
+Checking GitHub first...	Checking GitHub first...	GitHub denetleniyor...
+Checking GitHub...	Checking GitHub...	GitHub denetleniyor...
+Coming soon	Coming soon	Yakında
+Downloading: %s	Downloading: %s	İndiriliyor: %s
+Downloading: %u%% of %s	Downloading: %u%% of %s	İndiriliyor: %u%% / %s
+Downloads	Downloads	İndirmeler
+Experimental	Experimental	Deneysel
+Experimental - %s	Experimental - %s	Deneysel - %s
+Experimental - bugs possible	Experimental - bugs possible	Deneysel - hata olabilir
+GET	GET	Al
+Games, BIOS and saves stay.	Games, BIOS and saves stay.	Oyunlar ve kayıtlar kalır
+Hide uninstalled emulators	Hide uninstalled emulators	Yüklü olmayan emülatörleri gizle
+Installed	Installed	Yüklü
+Needs %s	Needs %s	Gerekli: %s
+No emulators in catalog.txt	No emulators in catalog.txt	Emülatör yok
+No libcurl on this firmware: downloads can't run	No libcurl on this firmware: downloads can't run	Henüz yok
+No release with a card zip yet	No release with a card zip yet	Henüz yok
+Not installed	Not installed	Yüklü değil
+Offline: %s	Offline: %s	Çevrimdışı: %s
+One download at a time	One download at a time	Aynı anda tek indirme
+Only consoles you can play	Only consoles you can play	Yalnızca oynanabilen konsollar
+PLAY	PLAY	Oyna
+Play	Play	Oyna
+ROMs in .emuhub/ROMs/atari2600	ROMs in .emuhub/ROMs/atari2600	.emuhub/ROMs/atari2600
+ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	.emuhub/ROMs/gb, gbc, gba, nes, snes
+ROMs in .emuhub/ROMs/n64	ROMs in .emuhub/ROMs/n64	.emuhub/ROMs/n64
+ROMs in .emuhub/ROMs/ngp	ROMs in .emuhub/ROMs/ngp	.emuhub/ROMs/ngp
+ROMs in .emuhub/ROMs/pokemini	ROMs in .emuhub/ROMs/pokemini	.emuhub/ROMs/pokemini
+Ready	Ready	Hazır
+Sand	Sand	Kum
+Settings	Settings	Ayarlar
+Slate	Slate	Arduvaz
+Slate or Sand	Slate or Sand	Arduvaz / kum
+UPDATE	UPDATE	GÜNCELLE
+Uninstall	Uninstall	Kaldır
+Uninstall %s?	Uninstall %s?	Kaldır: %s?
+Update	Update	Güncelle
+Version %s	Version %s	Sürüm %s
+carts in .emuhub/ROMs/pico8, or Get Games	carts in .emuhub/ROMs/pico8, or Get Games	.emuhub/ROMs/pico8 / Oyun al
+decrypted .ipg games in .emuhub/ROMs/ipod	decrypted .ipg games in .emuhub/ROMs/ipod	.ipg: .emuhub/ROMs/ipod
+your own disc images	your own disc images	Oyunlar (.bin/.cue)

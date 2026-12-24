@@ -1,0 +1,59 @@
+# ภาษาไทย
+%s %s installed	%s %s installed	%s %s: ติดตั้งแล้ว
+%s couldn't be uninstalled: %s	%s couldn't be uninstalled: %s	%s: ลบไม่ได้ (%s)
+%s couldn't start - check log	%s couldn't start - check log	%s: มีบางอย่างผิดพลาด ลองใหม่ (emuhub.log)
+%s didn't install: %s	%s didn't install: %s	%s: ดาวน์โหลดไม่สำเร็จ (%s)
+%s has no release with a card zip yet	%s has no release with a card zip yet	%s: ยังไม่พร้อมใช้
+%s installed, %s out	%s installed, %s out	ติดตั้งแล้ว: %s, ใหม่ล่าสุด: %s
+%s launch timed out - update emulator	%s launch timed out - update emulator	%s: มีบางอย่างผิดพลาด ลองใหม่ (emuhub.log)
+%s stopped (code %d) - check log	%s stopped (code %d) - check log	%s: มีบางอย่างผิดพลาด ลองใหม่ (%d, emuhub.log)
+%s uninstalled	%s uninstalled	%s: ถอนการติดตั้ง - OK
+%s: %s	%s: %s	%s: %s
+.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex, .arduboy: .emuhub/ROMs/arduboy
+.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx: .emuhub/ROMs/playdate / หาเกม
+An older one	An older one	?
+Asking GitHub for %s first	Asking GitHub for %s first	กำลังตรวจ GitHub... (%s)
+Background	Background	พื้นหลัง
+Cancel	Cancel	ยกเลิก
+Checked GitHub at %02d:%02d	Checked GitHub at %02d:%02d	GitHub: ตรวจแล้ว %02d:%02d
+Checking GitHub first...	Checking GitHub first...	กำลังตรวจ GitHub...
+Checking GitHub...	Checking GitHub...	กำลังตรวจ GitHub...
+Coming soon	Coming soon	เร็วๆ นี้
+Downloading: %s	Downloading: %s	กำลังดาวน์โหลด: %s
+Downloading: %u%% of %s	Downloading: %u%% of %s	กำลังดาวน์โหลด: %u%% / %s
+Downloads	Downloads	ดาวน์โหลด
+Experimental	Experimental	ทดลอง
+Experimental - %s	Experimental - %s	ทดลอง - %s
+Experimental - bugs possible	Experimental - bugs possible	ทดลอง - อาจมีบั๊ก
+GET	GET	รับ
+Games, BIOS and saves stay.	Games, BIOS and saves stay.	เกมและเซฟยังอยู่
+Hide uninstalled emulators	Hide uninstalled emulators	ซ่อนอีมูเลเตอร์ที่ไม่ได้ติดตั้ง
+Installed	Installed	ติดตั้งแล้ว
+Needs %s	Needs %s	ต้องมี: %s
+No emulators in catalog.txt	No emulators in catalog.txt	ไม่มีอีมูเลเตอร์
+No libcurl on this firmware: downloads can't run	No libcurl on this firmware: downloads can't run	ยังไม่พร้อมใช้
+No release with a card zip yet	No release with a card zip yet	ยังไม่พร้อมใช้
+Not installed	Not installed	ยังไม่ได้ติดตั้ง
+Offline: %s	Offline: %s	ออฟไลน์: %s
+One download at a time	One download at a time	ดาวน์โหลดทีละรายการ
+Only consoles you can play	Only consoles you can play	เฉพาะเครื่องที่เล่นได้
+PLAY	PLAY	เล่น
+Play	Play	เล่น
+ROMs in .emuhub/ROMs/atari2600	ROMs in .emuhub/ROMs/atari2600	.emuhub/ROMs/atari2600
+ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	.emuhub/ROMs/gb, gbc, gba, nes, snes
+ROMs in .emuhub/ROMs/n64	ROMs in .emuhub/ROMs/n64	.emuhub/ROMs/n64
+ROMs in .emuhub/ROMs/ngp	ROMs in .emuhub/ROMs/ngp	.emuhub/ROMs/ngp
+ROMs in .emuhub/ROMs/pokemini	ROMs in .emuhub/ROMs/pokemini	.emuhub/ROMs/pokemini
+Ready	Ready	พร้อม
+Sand	Sand	ทราย
+Settings	Settings	ตั้งค่า
+Slate	Slate	เทาหินชนวน
+Slate or Sand	Slate or Sand	เทาหินชนวน / ทราย
+UPDATE	UPDATE	อัปเดต
+Uninstall	Uninstall	ถอนการติดตั้ง
+Uninstall %s?	Uninstall %s?	ถอนการติดตั้ง: %s?
+Update	Update	อัปเดต
+Version %s	Version %s	เวอร์ชัน %s
+carts in .emuhub/ROMs/pico8, or Get Games	carts in .emuhub/ROMs/pico8, or Get Games	.emuhub/ROMs/pico8 / หาเกม
+decrypted .ipg games in .emuhub/ROMs/ipod	decrypted .ipg games in .emuhub/ROMs/ipod	.ipg: .emuhub/ROMs/ipod
+your own disc images	your own disc images	เกม (.bin/.cue)

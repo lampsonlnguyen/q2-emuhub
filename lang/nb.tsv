@@ -1,0 +1,59 @@
+# Norsk bokmål
+%s %s installed	%s %s installed	%s %s: installert
+%s couldn't be uninstalled: %s	%s couldn't be uninstalled: %s	%s: kunne ikke slette (%s)
+%s couldn't start - check log	%s couldn't start - check log	%s: Noe gikk galt. Prøv igjen (emuhub.log)
+%s didn't install: %s	%s didn't install: %s	%s: nedlasting mislyktes (%s)
+%s has no release with a card zip yet	%s has no release with a card zip yet	%s: ikke tilgjengelig ennå
+%s installed, %s out	%s installed, %s out	Installert: %s, nyeste: %s
+%s launch timed out - update emulator	%s launch timed out - update emulator	%s: Noe gikk galt. Prøv igjen (emuhub.log)
+%s stopped (code %d) - check log	%s stopped (code %d) - check log	%s: Noe gikk galt. Prøv igjen (%d, emuhub.log)
+%s uninstalled	%s uninstalled	%s: Avinstaller - OK
+%s: %s	%s: %s	%s: %s
+.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex, .arduboy: .emuhub/ROMs/arduboy
+.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx: .emuhub/ROMs/playdate / Hent spill
+An older one	An older one	?
+Asking GitHub for %s first	Asking GitHub for %s first	Sjekker GitHub... (%s)
+Background	Background	Bakgrunn
+Cancel	Cancel	Avbryt
+Checked GitHub at %02d:%02d	Checked GitHub at %02d:%02d	GitHub: sjekket %02d:%02d
+Checking GitHub first...	Checking GitHub first...	Sjekker GitHub...
+Checking GitHub...	Checking GitHub...	Sjekker GitHub...
+Coming soon	Coming soon	Kommer snart
+Downloading: %s	Downloading: %s	Laster ned: %s
+Downloading: %u%% of %s	Downloading: %u%% of %s	Laster ned: %u%% / %s
+Downloads	Downloads	Nedlastinger
+Experimental	Experimental	Eksperimentell
+Experimental - %s	Experimental - %s	Eksperimentell - %s
+Experimental - bugs possible	Experimental - bugs possible	Eksperimentell - kan ha feil
+GET	GET	Hent
+Games, BIOS and saves stay.	Games, BIOS and saves stay.	Spill og lagringer beholdes
+Hide uninstalled emulators	Hide uninstalled emulators	Skjul ikke-installerte emulatorer
+Installed	Installed	Installert
+Needs %s	Needs %s	Trenger: %s
+No emulators in catalog.txt	No emulators in catalog.txt	Ingen emulatorer
+No libcurl on this firmware: downloads can't run	No libcurl on this firmware: downloads can't run	Ikke tilgjengelig ennå
+No release with a card zip yet	No release with a card zip yet	Ikke tilgjengelig ennå
+Not installed	Not installed	Ikke installert
+Offline: %s	Offline: %s	Frakoblet: %s
+One download at a time	One download at a time	Én nedlasting om gangen
+Only consoles you can play	Only consoles you can play	Bare konsoller du kan spille
+PLAY	PLAY	Spill
+Play	Play	Spill
+ROMs in .emuhub/ROMs/atari2600	ROMs in .emuhub/ROMs/atari2600	.emuhub/ROMs/atari2600
+ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	.emuhub/ROMs/gb, gbc, gba, nes, snes
+ROMs in .emuhub/ROMs/n64	ROMs in .emuhub/ROMs/n64	.emuhub/ROMs/n64
+ROMs in .emuhub/ROMs/ngp	ROMs in .emuhub/ROMs/ngp	.emuhub/ROMs/ngp
+ROMs in .emuhub/ROMs/pokemini	ROMs in .emuhub/ROMs/pokemini	.emuhub/ROMs/pokemini
+Ready	Ready	Klar
+Sand	Sand	Sand
+Settings	Settings	Innstillinger
+Slate	Slate	Skifer
+Slate or Sand	Slate or Sand	Skifer / sand
+UPDATE	UPDATE	OPPDATER
+Uninstall	Uninstall	Avinstaller
+Uninstall %s?	Uninstall %s?	Avinstaller: %s?
+Update	Update	Oppdater
+Version %s	Version %s	Versjon %s
+carts in .emuhub/ROMs/pico8, or Get Games	carts in .emuhub/ROMs/pico8, or Get Games	.emuhub/ROMs/pico8 / Hent spill
+decrypted .ipg games in .emuhub/ROMs/ipod	decrypted .ipg games in .emuhub/ROMs/ipod	.ipg: .emuhub/ROMs/ipod
+your own disc images	your own disc images	Spill (.bin/.cue)

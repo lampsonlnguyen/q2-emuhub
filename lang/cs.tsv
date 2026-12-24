@@ -1,0 +1,59 @@
+# Čeština
+%s %s installed	%s %s installed	%s %s: nainstalováno
+%s couldn't be uninstalled: %s	%s couldn't be uninstalled: %s	%s: nelze smazat (%s)
+%s couldn't start - check log	%s couldn't start - check log	%s: Něco se nepovedlo. Zkuste znovu (emuhub.log)
+%s didn't install: %s	%s didn't install: %s	%s: stahování selhalo (%s)
+%s has no release with a card zip yet	%s has no release with a card zip yet	%s: zatím nedostupné
+%s installed, %s out	%s installed, %s out	Nainstalováno: %s, nejnovější: %s
+%s launch timed out - update emulator	%s launch timed out - update emulator	%s: Něco se nepovedlo. Zkuste znovu (emuhub.log)
+%s stopped (code %d) - check log	%s stopped (code %d) - check log	%s: Něco se nepovedlo. Zkuste znovu (%d, emuhub.log)
+%s uninstalled	%s uninstalled	%s: Odinstalovat - OK
+%s: %s	%s: %s	%s: %s
+.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex, .arduboy: .emuhub/ROMs/arduboy
+.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx: .emuhub/ROMs/playdate / Získat hry
+An older one	An older one	?
+Asking GitHub for %s first	Asking GitHub for %s first	Kontrola GitHubu... (%s)
+Background	Background	Pozadí
+Cancel	Cancel	Zrušit
+Checked GitHub at %02d:%02d	Checked GitHub at %02d:%02d	GitHub: zkontrolováno %02d:%02d
+Checking GitHub first...	Checking GitHub first...	Kontrola GitHubu...
+Checking GitHub...	Checking GitHub...	Kontrola GitHubu...
+Coming soon	Coming soon	Již brzy
+Downloading: %s	Downloading: %s	Stahování: %s
+Downloading: %u%% of %s	Downloading: %u%% of %s	Stahování: %u%% / %s
+Downloads	Downloads	Stažené
+Experimental	Experimental	Experimentální
+Experimental - %s	Experimental - %s	Experimentální - %s
+Experimental - bugs possible	Experimental - bugs possible	Experimentální - může mít chyby
+GET	GET	Získat
+Games, BIOS and saves stay.	Games, BIOS and saves stay.	Hry a pozice zůstanou
+Hide uninstalled emulators	Hide uninstalled emulators	Skrýt nenainstalované emulátory
+Installed	Installed	Nainstalováno
+Needs %s	Needs %s	Vyžaduje: %s
+No emulators in catalog.txt	No emulators in catalog.txt	Žádné emulátory
+No libcurl on this firmware: downloads can't run	No libcurl on this firmware: downloads can't run	Zatím nedostupné
+No release with a card zip yet	No release with a card zip yet	Zatím nedostupné
+Not installed	Not installed	Nenainstalováno
+Offline: %s	Offline: %s	Offline: %s
+One download at a time	One download at a time	Jen jedno stahování najednou
+Only consoles you can play	Only consoles you can play	Jen konzole, které lze hrát
+PLAY	PLAY	Hrát
+Play	Play	Hrát
+ROMs in .emuhub/ROMs/atari2600	ROMs in .emuhub/ROMs/atari2600	.emuhub/ROMs/atari2600
+ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	.emuhub/ROMs/gb, gbc, gba, nes, snes
+ROMs in .emuhub/ROMs/n64	ROMs in .emuhub/ROMs/n64	.emuhub/ROMs/n64
+ROMs in .emuhub/ROMs/ngp	ROMs in .emuhub/ROMs/ngp	.emuhub/ROMs/ngp
+ROMs in .emuhub/ROMs/pokemini	ROMs in .emuhub/ROMs/pokemini	.emuhub/ROMs/pokemini
+Ready	Ready	Připraveno
+Sand	Sand	Písek
+Settings	Settings	Nastavení
+Slate	Slate	Břidlice
+Slate or Sand	Slate or Sand	Břidlice / písek
+UPDATE	UPDATE	AKTUALIZOVAT
+Uninstall	Uninstall	Odinstalovat
+Uninstall %s?	Uninstall %s?	Odinstalovat: %s?
+Update	Update	Aktualizovat
+Version %s	Version %s	Verze %s
+carts in .emuhub/ROMs/pico8, or Get Games	carts in .emuhub/ROMs/pico8, or Get Games	.emuhub/ROMs/pico8 / Získat hry
+decrypted .ipg games in .emuhub/ROMs/ipod	decrypted .ipg games in .emuhub/ROMs/ipod	.ipg: .emuhub/ROMs/ipod
+your own disc images	your own disc images	Hry (.bin/.cue)

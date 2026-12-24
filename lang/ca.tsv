@@ -1,0 +1,59 @@
+# Català
+%s %s installed	%s %s installed	%s %s: instal·lat
+%s couldn't be uninstalled: %s	%s couldn't be uninstalled: %s	%s: no s'ha pogut suprimir (%s)
+%s couldn't start - check log	%s couldn't start - check log	%s: Alguna cosa ha fallat. Torna-hi (emuhub.log)
+%s didn't install: %s	%s didn't install: %s	%s: la baixada ha fallat (%s)
+%s has no release with a card zip yet	%s has no release with a card zip yet	%s: encara no disponible
+%s installed, %s out	%s installed, %s out	Instal·lat: %s, més nous: %s
+%s launch timed out - update emulator	%s launch timed out - update emulator	%s: Alguna cosa ha fallat. Torna-hi (emuhub.log)
+%s stopped (code %d) - check log	%s stopped (code %d) - check log	%s: Alguna cosa ha fallat. Torna-hi (%d, emuhub.log)
+%s uninstalled	%s uninstalled	%s: Desinstal·la - OK
+%s: %s	%s: %s	%s: %s
+.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex, .arduboy: .emuhub/ROMs/arduboy
+.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx: .emuhub/ROMs/playdate / Aconsegueix jocs
+An older one	An older one	?
+Asking GitHub for %s first	Asking GitHub for %s first	Consultant GitHub... (%s)
+Background	Background	Fons
+Cancel	Cancel	Cancel·la
+Checked GitHub at %02d:%02d	Checked GitHub at %02d:%02d	GitHub: comprovat %02d:%02d
+Checking GitHub first...	Checking GitHub first...	Consultant GitHub...
+Checking GitHub...	Checking GitHub...	Consultant GitHub...
+Coming soon	Coming soon	Aviat
+Downloading: %s	Downloading: %s	Baixant: %s
+Downloading: %u%% of %s	Downloading: %u%% of %s	Baixant: %u%% / %s
+Downloads	Downloads	Baixades
+Experimental	Experimental	Experimental
+Experimental - %s	Experimental - %s	Experimental - %s
+Experimental - bugs possible	Experimental - bugs possible	Experimental - pot tenir errors
+GET	GET	Baixa
+Games, BIOS and saves stay.	Games, BIOS and saves stay.	Els jocs i les partides es queden
+Hide uninstalled emulators	Hide uninstalled emulators	Amaga els emuladors no instal·lats
+Installed	Installed	Instal·lat
+Needs %s	Needs %s	Necessita: %s
+No emulators in catalog.txt	No emulators in catalog.txt	Cap emulador
+No libcurl on this firmware: downloads can't run	No libcurl on this firmware: downloads can't run	Encara no disponible
+No release with a card zip yet	No release with a card zip yet	Encara no disponible
+Not installed	Not installed	No instal·lat
+Offline: %s	Offline: %s	Sense connexió: %s
+One download at a time	One download at a time	Una baixada cada vegada
+Only consoles you can play	Only consoles you can play	Només consoles que pots jugar
+PLAY	PLAY	Juga
+Play	Play	Juga
+ROMs in .emuhub/ROMs/atari2600	ROMs in .emuhub/ROMs/atari2600	.emuhub/ROMs/atari2600
+ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	.emuhub/ROMs/gb, gbc, gba, nes, snes
+ROMs in .emuhub/ROMs/n64	ROMs in .emuhub/ROMs/n64	.emuhub/ROMs/n64
+ROMs in .emuhub/ROMs/ngp	ROMs in .emuhub/ROMs/ngp	.emuhub/ROMs/ngp
+ROMs in .emuhub/ROMs/pokemini	ROMs in .emuhub/ROMs/pokemini	.emuhub/ROMs/pokemini
+Ready	Ready	A punt
+Sand	Sand	Sorra
+Settings	Settings	Ajustos
+Slate	Slate	Pissarra
+Slate or Sand	Slate or Sand	Pissarra / sorra
+UPDATE	UPDATE	ACTUALITZA
+Uninstall	Uninstall	Desinstal·la
+Uninstall %s?	Uninstall %s?	Desinstal·la: %s?
+Update	Update	Actualitza
+Version %s	Version %s	Versió %s
+carts in .emuhub/ROMs/pico8, or Get Games	carts in .emuhub/ROMs/pico8, or Get Games	.emuhub/ROMs/pico8 / Aconsegueix jocs
+decrypted .ipg games in .emuhub/ROMs/ipod	decrypted .ipg games in .emuhub/ROMs/ipod	.ipg: .emuhub/ROMs/ipod
+your own disc images	your own disc images	Jocs (.bin/.cue)

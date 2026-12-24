@@ -45,6 +45,10 @@ mkdir -p dist/.emuhub/assets
 cp build/q2-emuhub dist/.emuhub/q2-emuhub
 cp card/.emuhub/q2app catalog.txt dist/.emuhub/
 cp card/.emuhub/assets/look.q2l card/.emuhub/assets/*.q2m card/.emuhub/assets/[0-9]*.txt dist/.emuhub/assets/
+# The languages Q2 Pod can be set to (tools/langpack.py).
+python3 tools/langpack.py check
+mkdir -p dist/.emuhub/lang
+cp lang/*.q2l dist/.emuhub/lang/
 python3 tools/arduboy-model.py dist/.emuhub/assets/10-arduboy.q2m
 cp "$CACERT" dist/.emuhub/assets/cacert.pem
 echo "built: build/q2-emuhub ($(wc -c < build/q2-emuhub) bytes), card folder: dist/.emuhub"

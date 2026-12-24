@@ -1,0 +1,59 @@
+# Français
+%s %s installed	%s %s installed	%s %s: installé
+%s couldn't be uninstalled: %s	%s couldn't be uninstalled: %s	%s: suppression impossible (%s)
+%s couldn't start - check log	%s couldn't start - check log	%s: Une erreur est survenue. Réessayez (emuhub.log)
+%s didn't install: %s	%s didn't install: %s	%s: échec du téléchargement (%s)
+%s has no release with a card zip yet	%s has no release with a card zip yet	%s: pas encore disponible
+%s installed, %s out	%s installed, %s out	Installé: %s, plus récents: %s
+%s launch timed out - update emulator	%s launch timed out - update emulator	%s: Une erreur est survenue. Réessayez (emuhub.log)
+%s stopped (code %d) - check log	%s stopped (code %d) - check log	%s: Une erreur est survenue. Réessayez (%d, emuhub.log)
+%s uninstalled	%s uninstalled	%s: Désinstaller - OK
+%s: %s	%s: %s	%s: %s
+.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex, .arduboy: .emuhub/ROMs/arduboy
+.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx: .emuhub/ROMs/playdate / Obtenir des jeux
+An older one	An older one	?
+Asking GitHub for %s first	Asking GitHub for %s first	Consultation de GitHub... (%s)
+Background	Background	Fond
+Cancel	Cancel	Annuler
+Checked GitHub at %02d:%02d	Checked GitHub at %02d:%02d	GitHub: vérifié %02d:%02d
+Checking GitHub first...	Checking GitHub first...	Consultation de GitHub...
+Checking GitHub...	Checking GitHub...	Consultation de GitHub...
+Coming soon	Coming soon	Bientôt
+Downloading: %s	Downloading: %s	Téléchargement: %s
+Downloading: %u%% of %s	Downloading: %u%% of %s	Téléchargement: %u%% / %s
+Downloads	Downloads	Téléchargements
+Experimental	Experimental	Expérimental
+Experimental - %s	Experimental - %s	Expérimental - %s
+Experimental - bugs possible	Experimental - bugs possible	Expérimental - bugs possibles
+GET	GET	Obtenir
+Games, BIOS and saves stay.	Games, BIOS and saves stay.	Jeux et sauvegardes conservés
+Hide uninstalled emulators	Hide uninstalled emulators	Masquer les émulateurs absents
+Installed	Installed	Installé
+Needs %s	Needs %s	Nécessite: %s
+No emulators in catalog.txt	No emulators in catalog.txt	Aucun émulateur
+No libcurl on this firmware: downloads can't run	No libcurl on this firmware: downloads can't run	Pas encore disponible
+No release with a card zip yet	No release with a card zip yet	Pas encore disponible
+Not installed	Not installed	Non installé
+Offline: %s	Offline: %s	Hors ligne: %s
+One download at a time	One download at a time	Un téléchargement à la fois
+Only consoles you can play	Only consoles you can play	Seulement les consoles jouables
+PLAY	PLAY	Jouer
+Play	Play	Jouer
+ROMs in .emuhub/ROMs/atari2600	ROMs in .emuhub/ROMs/atari2600	.emuhub/ROMs/atari2600
+ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	.emuhub/ROMs/gb, gbc, gba, nes, snes
+ROMs in .emuhub/ROMs/n64	ROMs in .emuhub/ROMs/n64	.emuhub/ROMs/n64
+ROMs in .emuhub/ROMs/ngp	ROMs in .emuhub/ROMs/ngp	.emuhub/ROMs/ngp
+ROMs in .emuhub/ROMs/pokemini	ROMs in .emuhub/ROMs/pokemini	.emuhub/ROMs/pokemini
+Ready	Ready	Prêt
+Sand	Sand	Sable
+Settings	Settings	Réglages
+Slate	Slate	Ardoise
+Slate or Sand	Slate or Sand	Ardoise / sable
+UPDATE	UPDATE	MÀJ
+Uninstall	Uninstall	Désinstaller
+Uninstall %s?	Uninstall %s?	Désinstaller: %s?
+Update	Update	Màj
+Version %s	Version %s	Version %s
+carts in .emuhub/ROMs/pico8, or Get Games	carts in .emuhub/ROMs/pico8, or Get Games	.emuhub/ROMs/pico8 / Obtenir des jeux
+decrypted .ipg games in .emuhub/ROMs/ipod	decrypted .ipg games in .emuhub/ROMs/ipod	.ipg: .emuhub/ROMs/ipod
+your own disc images	your own disc images	Jeux (.bin/.cue)

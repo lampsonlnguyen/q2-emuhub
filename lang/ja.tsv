@@ -1,0 +1,59 @@
+# 日本語
+%s %s installed	%s %s installed	%s %s: インストール済み
+%s couldn't be uninstalled: %s	%s couldn't be uninstalled: %s	%s: 削除できません (%s)
+%s couldn't start - check log	%s couldn't start - check log	%s: エラーです。もう一度お試しください (emuhub.log)
+%s didn't install: %s	%s didn't install: %s	%s: ダウンロード失敗 (%s)
+%s has no release with a card zip yet	%s has no release with a card zip yet	%s: まだ利用できません
+%s installed, %s out	%s installed, %s out	インストール済み: %s, 新着: %s
+%s launch timed out - update emulator	%s launch timed out - update emulator	%s: エラーです。もう一度お試しください (emuhub.log)
+%s stopped (code %d) - check log	%s stopped (code %d) - check log	%s: エラーです。もう一度お試しください (%d, emuhub.log)
+%s uninstalled	%s uninstalled	%s: アンインストール - OK
+%s: %s	%s: %s	%s: %s
+.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex, .arduboy: .emuhub/ROMs/arduboy
+.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx: .emuhub/ROMs/playdate / ゲームを入手
+An older one	An older one	?
+Asking GitHub for %s first	Asking GitHub for %s first	GitHubを確認中... (%s)
+Background	Background	背景
+Cancel	Cancel	キャンセル
+Checked GitHub at %02d:%02d	Checked GitHub at %02d:%02d	GitHub: 確認 %02d:%02d
+Checking GitHub first...	Checking GitHub first...	GitHubを確認中...
+Checking GitHub...	Checking GitHub...	GitHubを確認中...
+Coming soon	Coming soon	近日公開
+Downloading: %s	Downloading: %s	ダウンロード中: %s
+Downloading: %u%% of %s	Downloading: %u%% of %s	ダウンロード中: %u%% / %s
+Downloads	Downloads	ダウンロード
+Experimental	Experimental	試験版
+Experimental - %s	Experimental - %s	試験版 - %s
+Experimental - bugs possible	Experimental - bugs possible	試験版 - 不具合の可能性あり
+GET	GET	入手
+Games, BIOS and saves stay.	Games, BIOS and saves stay.	ゲームとセーブは残ります
+Hide uninstalled emulators	Hide uninstalled emulators	未インストールを隠す
+Installed	Installed	インストール済み
+Needs %s	Needs %s	必要: %s
+No emulators in catalog.txt	No emulators in catalog.txt	エミュレーターなし
+No libcurl on this firmware: downloads can't run	No libcurl on this firmware: downloads can't run	まだ利用できません
+No release with a card zip yet	No release with a card zip yet	まだ利用できません
+Not installed	Not installed	未インストール
+Offline: %s	Offline: %s	オフライン: %s
+One download at a time	One download at a time	ダウンロードは1つずつ
+Only consoles you can play	Only consoles you can play	遊べる機種だけ表示
+PLAY	PLAY	遊ぶ
+Play	Play	遊ぶ
+ROMs in .emuhub/ROMs/atari2600	ROMs in .emuhub/ROMs/atari2600	.emuhub/ROMs/atari2600
+ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	.emuhub/ROMs/gb, gbc, gba, nes, snes
+ROMs in .emuhub/ROMs/n64	ROMs in .emuhub/ROMs/n64	.emuhub/ROMs/n64
+ROMs in .emuhub/ROMs/ngp	ROMs in .emuhub/ROMs/ngp	.emuhub/ROMs/ngp
+ROMs in .emuhub/ROMs/pokemini	ROMs in .emuhub/ROMs/pokemini	.emuhub/ROMs/pokemini
+Ready	Ready	準備完了
+Sand	Sand	サンド
+Settings	Settings	設定
+Slate	Slate	スレート
+Slate or Sand	Slate or Sand	スレート / サンド
+UPDATE	UPDATE	アップデート
+Uninstall	Uninstall	アンインストール
+Uninstall %s?	Uninstall %s?	アンインストール: %s?
+Update	Update	アップデート
+Version %s	Version %s	バージョン %s
+carts in .emuhub/ROMs/pico8, or Get Games	carts in .emuhub/ROMs/pico8, or Get Games	.emuhub/ROMs/pico8 / ゲームを入手
+decrypted .ipg games in .emuhub/ROMs/ipod	decrypted .ipg games in .emuhub/ROMs/ipod	.ipg: .emuhub/ROMs/ipod
+your own disc images	your own disc images	ゲーム (.bin/.cue)

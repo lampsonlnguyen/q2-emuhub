@@ -1,0 +1,59 @@
+# 한국어
+%s %s installed	%s %s installed	%s %s: 설치됨
+%s couldn't be uninstalled: %s	%s couldn't be uninstalled: %s	%s: 삭제할 수 없음 (%s)
+%s couldn't start - check log	%s couldn't start - check log	%s: 문제가 발생했습니다. 다시 시도 (emuhub.log)
+%s didn't install: %s	%s didn't install: %s	%s: 다운로드 실패 (%s)
+%s has no release with a card zip yet	%s has no release with a card zip yet	%s: 아직 사용할 수 없음
+%s installed, %s out	%s installed, %s out	설치됨: %s, 최신: %s
+%s launch timed out - update emulator	%s launch timed out - update emulator	%s: 문제가 발생했습니다. 다시 시도 (emuhub.log)
+%s stopped (code %d) - check log	%s stopped (code %d) - check log	%s: 문제가 발생했습니다. 다시 시도 (%d, emuhub.log)
+%s uninstalled	%s uninstalled	%s: 제거 - OK
+%s: %s	%s: %s	%s: %s
+.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex, .arduboy: .emuhub/ROMs/arduboy
+.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx: .emuhub/ROMs/playdate / 게임 받기
+An older one	An older one	?
+Asking GitHub for %s first	Asking GitHub for %s first	GitHub 확인 중... (%s)
+Background	Background	배경
+Cancel	Cancel	취소
+Checked GitHub at %02d:%02d	Checked GitHub at %02d:%02d	GitHub: 확인 %02d:%02d
+Checking GitHub first...	Checking GitHub first...	GitHub 확인 중...
+Checking GitHub...	Checking GitHub...	GitHub 확인 중...
+Coming soon	Coming soon	출시 예정
+Downloading: %s	Downloading: %s	다운로드 중: %s
+Downloading: %u%% of %s	Downloading: %u%% of %s	다운로드 중: %u%% / %s
+Downloads	Downloads	다운로드
+Experimental	Experimental	실험판
+Experimental - %s	Experimental - %s	실험판 - %s
+Experimental - bugs possible	Experimental - bugs possible	실험판 - 버그가 있을 수 있음
+GET	GET	받기
+Games, BIOS and saves stay.	Games, BIOS and saves stay.	게임과 저장은 유지됨
+Hide uninstalled emulators	Hide uninstalled emulators	설치 안 된 에뮬레이터 숨기기
+Installed	Installed	설치됨
+Needs %s	Needs %s	필요: %s
+No emulators in catalog.txt	No emulators in catalog.txt	에뮬레이터 없음
+No libcurl on this firmware: downloads can't run	No libcurl on this firmware: downloads can't run	아직 사용할 수 없음
+No release with a card zip yet	No release with a card zip yet	아직 사용할 수 없음
+Not installed	Not installed	설치 안 됨
+Offline: %s	Offline: %s	오프라인: %s
+One download at a time	One download at a time	한 번에 하나씩 다운로드
+Only consoles you can play	Only consoles you can play	플레이할 수 있는 기종만
+PLAY	PLAY	플레이
+Play	Play	플레이
+ROMs in .emuhub/ROMs/atari2600	ROMs in .emuhub/ROMs/atari2600	.emuhub/ROMs/atari2600
+ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	.emuhub/ROMs/gb, gbc, gba, nes, snes
+ROMs in .emuhub/ROMs/n64	ROMs in .emuhub/ROMs/n64	.emuhub/ROMs/n64
+ROMs in .emuhub/ROMs/ngp	ROMs in .emuhub/ROMs/ngp	.emuhub/ROMs/ngp
+ROMs in .emuhub/ROMs/pokemini	ROMs in .emuhub/ROMs/pokemini	.emuhub/ROMs/pokemini
+Ready	Ready	준비됨
+Sand	Sand	샌드
+Settings	Settings	설정
+Slate	Slate	슬레이트
+Slate or Sand	Slate or Sand	슬레이트 / 샌드
+UPDATE	UPDATE	업데이트
+Uninstall	Uninstall	제거
+Uninstall %s?	Uninstall %s?	제거: %s?
+Update	Update	업데이트
+Version %s	Version %s	버전 %s
+carts in .emuhub/ROMs/pico8, or Get Games	carts in .emuhub/ROMs/pico8, or Get Games	.emuhub/ROMs/pico8 / 게임 받기
+decrypted .ipg games in .emuhub/ROMs/ipod	decrypted .ipg games in .emuhub/ROMs/ipod	.ipg: .emuhub/ROMs/ipod
+your own disc images	your own disc images	게임 (.bin/.cue)

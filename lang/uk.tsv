@@ -1,0 +1,59 @@
+# Українська
+%s %s installed	%s %s installed	%s %s: встановлено
+%s couldn't be uninstalled: %s	%s couldn't be uninstalled: %s	%s: не вдалося видалити (%s)
+%s couldn't start - check log	%s couldn't start - check log	%s: Щось пішло не так. Повторіть (emuhub.log)
+%s didn't install: %s	%s didn't install: %s	%s: завантаження не вдалося (%s)
+%s has no release with a card zip yet	%s has no release with a card zip yet	%s: ще недоступно
+%s installed, %s out	%s installed, %s out	Встановлено: %s, нові: %s
+%s launch timed out - update emulator	%s launch timed out - update emulator	%s: Щось пішло не так. Повторіть (emuhub.log)
+%s stopped (code %d) - check log	%s stopped (code %d) - check log	%s: Щось пішло не так. Повторіть (%d, emuhub.log)
+%s uninstalled	%s uninstalled	%s: Видалити - OK
+%s: %s	%s: %s	%s: %s
+.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex, .arduboy: .emuhub/ROMs/arduboy
+.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx: .emuhub/ROMs/playdate / Завантажити ігри
+An older one	An older one	?
+Asking GitHub for %s first	Asking GitHub for %s first	Перевірка GitHub... (%s)
+Background	Background	Тло
+Cancel	Cancel	Скасувати
+Checked GitHub at %02d:%02d	Checked GitHub at %02d:%02d	GitHub: перевірено %02d:%02d
+Checking GitHub first...	Checking GitHub first...	Перевірка GitHub...
+Checking GitHub...	Checking GitHub...	Перевірка GitHub...
+Coming soon	Coming soon	Незабаром
+Downloading: %s	Downloading: %s	Завантаження: %s
+Downloading: %u%% of %s	Downloading: %u%% of %s	Завантаження: %u%% / %s
+Downloads	Downloads	Завантаження
+Experimental	Experimental	Експериментальний
+Experimental - %s	Experimental - %s	Експериментальний - %s
+Experimental - bugs possible	Experimental - bugs possible	Експериментальний - можливі помилки
+GET	GET	Взяти
+Games, BIOS and saves stay.	Games, BIOS and saves stay.	Ігри та збереження залишаться
+Hide uninstalled emulators	Hide uninstalled emulators	Сховати невстановлені емулятори
+Installed	Installed	Встановлено
+Needs %s	Needs %s	Потрібно: %s
+No emulators in catalog.txt	No emulators in catalog.txt	Немає емуляторів
+No libcurl on this firmware: downloads can't run	No libcurl on this firmware: downloads can't run	Ще недоступно
+No release with a card zip yet	No release with a card zip yet	Ще недоступно
+Not installed	Not installed	Не встановлено
+Offline: %s	Offline: %s	Немає мережі: %s
+One download at a time	One download at a time	Одне завантаження за раз
+Only consoles you can play	Only consoles you can play	Лише доступні консолі
+PLAY	PLAY	Грати
+Play	Play	Грати
+ROMs in .emuhub/ROMs/atari2600	ROMs in .emuhub/ROMs/atari2600	.emuhub/ROMs/atari2600
+ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	.emuhub/ROMs/gb, gbc, gba, nes, snes
+ROMs in .emuhub/ROMs/n64	ROMs in .emuhub/ROMs/n64	.emuhub/ROMs/n64
+ROMs in .emuhub/ROMs/ngp	ROMs in .emuhub/ROMs/ngp	.emuhub/ROMs/ngp
+ROMs in .emuhub/ROMs/pokemini	ROMs in .emuhub/ROMs/pokemini	.emuhub/ROMs/pokemini
+Ready	Ready	Готово
+Sand	Sand	Пісок
+Settings	Settings	Налаштування
+Slate	Slate	Сланець
+Slate or Sand	Slate or Sand	Сланець / пісок
+UPDATE	UPDATE	ОНОВИТИ
+Uninstall	Uninstall	Видалити
+Uninstall %s?	Uninstall %s?	Видалити: %s?
+Update	Update	Оновити
+Version %s	Version %s	Версія %s
+carts in .emuhub/ROMs/pico8, or Get Games	carts in .emuhub/ROMs/pico8, or Get Games	.emuhub/ROMs/pico8 / Завантажити ігри
+decrypted .ipg games in .emuhub/ROMs/ipod	decrypted .ipg games in .emuhub/ROMs/ipod	.ipg: .emuhub/ROMs/ipod
+your own disc images	your own disc images	Ігри (.bin/.cue)

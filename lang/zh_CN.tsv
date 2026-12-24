@@ -1,0 +1,59 @@
+# 简体中文
+%s %s installed	%s %s installed	%s %s: 已安装
+%s couldn't be uninstalled: %s	%s couldn't be uninstalled: %s	%s: 无法删除 (%s)
+%s couldn't start - check log	%s couldn't start - check log	%s: 出错了，请重试 (emuhub.log)
+%s didn't install: %s	%s didn't install: %s	%s: 下载失败 (%s)
+%s has no release with a card zip yet	%s has no release with a card zip yet	%s: 尚未提供
+%s installed, %s out	%s installed, %s out	已安装: %s, 最新: %s
+%s launch timed out - update emulator	%s launch timed out - update emulator	%s: 出错了，请重试 (emuhub.log)
+%s stopped (code %d) - check log	%s stopped (code %d) - check log	%s: 出错了，请重试 (%d, emuhub.log)
+%s uninstalled	%s uninstalled	%s: 卸载 - OK
+%s: %s	%s: %s	%s: %s
+.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex, .arduboy: .emuhub/ROMs/arduboy
+.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx: .emuhub/ROMs/playdate / 获取游戏
+An older one	An older one	?
+Asking GitHub for %s first	Asking GitHub for %s first	正在检查 GitHub... (%s)
+Background	Background	背景
+Cancel	Cancel	取消
+Checked GitHub at %02d:%02d	Checked GitHub at %02d:%02d	GitHub: 检查时间 %02d:%02d
+Checking GitHub first...	Checking GitHub first...	正在检查 GitHub...
+Checking GitHub...	Checking GitHub...	正在检查 GitHub...
+Coming soon	Coming soon	即将推出
+Downloading: %s	Downloading: %s	下载中: %s
+Downloading: %u%% of %s	Downloading: %u%% of %s	下载中: %u%% / %s
+Downloads	Downloads	下载
+Experimental	Experimental	实验性
+Experimental - %s	Experimental - %s	实验性 - %s
+Experimental - bugs possible	Experimental - bugs possible	实验性 - 可能有问题
+GET	GET	获取
+Games, BIOS and saves stay.	Games, BIOS and saves stay.	游戏和存档会保留
+Hide uninstalled emulators	Hide uninstalled emulators	隐藏未安装的模拟器
+Installed	Installed	已安装
+Needs %s	Needs %s	需要: %s
+No emulators in catalog.txt	No emulators in catalog.txt	没有模拟器
+No libcurl on this firmware: downloads can't run	No libcurl on this firmware: downloads can't run	尚未提供
+No release with a card zip yet	No release with a card zip yet	尚未提供
+Not installed	Not installed	未安装
+Offline: %s	Offline: %s	离线: %s
+One download at a time	One download at a time	一次只能下载一个
+Only consoles you can play	Only consoles you can play	只显示可玩的主机
+PLAY	PLAY	开始
+Play	Play	开始
+ROMs in .emuhub/ROMs/atari2600	ROMs in .emuhub/ROMs/atari2600	.emuhub/ROMs/atari2600
+ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	.emuhub/ROMs/gb, gbc, gba, nes, snes
+ROMs in .emuhub/ROMs/n64	ROMs in .emuhub/ROMs/n64	.emuhub/ROMs/n64
+ROMs in .emuhub/ROMs/ngp	ROMs in .emuhub/ROMs/ngp	.emuhub/ROMs/ngp
+ROMs in .emuhub/ROMs/pokemini	ROMs in .emuhub/ROMs/pokemini	.emuhub/ROMs/pokemini
+Ready	Ready	就绪
+Sand	Sand	沙色
+Settings	Settings	设置
+Slate	Slate	石板灰
+Slate or Sand	Slate or Sand	石板灰 / 沙色
+UPDATE	UPDATE	更新
+Uninstall	Uninstall	卸载
+Uninstall %s?	Uninstall %s?	卸载: %s?
+Update	Update	更新
+Version %s	Version %s	固件版本 %s
+carts in .emuhub/ROMs/pico8, or Get Games	carts in .emuhub/ROMs/pico8, or Get Games	.emuhub/ROMs/pico8 / 获取游戏
+decrypted .ipg games in .emuhub/ROMs/ipod	decrypted .ipg games in .emuhub/ROMs/ipod	.ipg: .emuhub/ROMs/ipod
+your own disc images	your own disc images	游戏 (.bin/.cue)

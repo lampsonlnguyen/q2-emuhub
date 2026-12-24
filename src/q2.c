@@ -636,6 +636,8 @@ int main(int argc, char **argv)
     snd_vol = argc > 2 ? argv[2] : 0;
     note("emuhub %s: started in %s (card %s), sound %s %s\n", VERSION, dir, root, snd_dev ? snd_dev : "-", snd_vol ? snd_vol : "-");
 
+    (void)q2l_init_app();   /* the language Q2 Pod is set to; English without one */
+
     if (!fb_open()) { note("No Q2 framebuffer (errno %d)\n", errno); return 1; }
     if (!input_open()) note("No input socket at %s (errno %d)\n", INPUT_SOCK, errno);
     FILE *oom = fopen("/proc/self/oom_score_adj", "w");

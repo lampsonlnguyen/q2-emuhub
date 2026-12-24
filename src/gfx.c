@@ -198,7 +198,20 @@ static const Glyph *glyph(const Font *f, int cp) {
     return cp == '\t' ? &f->g[0] : cp >= 0x80 ? &f->g['?' - 32] : 0;
 }
 
+/* The Q2 Pod language's own type (q2_lang.h), at the sizes of fonts[] */
+static const int LANG_SIZE[F_COUNT] = { 28, 22, 16, 13 };
+typedef struct { uint32_t c; int alpha; } LangInk;
+static void lang_put(void *context, int x, int y, unsigned a) {
+    const LangInk *k = context;
+    blend(x, y, k->c, (int)a * k->alpha / 255);
+}
+static int lang_text(int size, int font, int x, int y, const char *s, uint32_t c, int alpha) {
+    LangInk k = { c, alpha };
+    return q2l_draw(s, size, LANG_SIZE[font], x, y - 1, 1 << 20, lang_put, &k);   /* a baseline, as text's */
+}
+
 int text_w(int font, const char *s) {
+    if (q2l_on()) return q2l_width(s, LANG_SIZE[font]);
     const Font *f = &fonts[font];
     int w16 = 0;
     while (*s) {
@@ -209,6 +222,7 @@ int text_w(int font, const char *s) {
 }
 
 int text(int font, int x, int y, const char *s, uint32_t c, int alpha) {
+    if (q2l_on()) return lang_text(LANG_SIZE[font], font, x, y, s, c, alpha);
     const Font *f = &fonts[font];
     int x16 = x << 4;
     y -= f->asc;
@@ -228,16 +242,27 @@ int text(int font, int x, int y, const char *s, uint32_t c, int alpha) {
 int text_fit(int font, int x, int y, int maxw, const char *s, uint32_t c) {
     if (text_w(font, s) <= maxw) return text(font, x, y, s, c, 255);
     char buf[256];
+    int size = 0;
+    if (q2l_on()) { /* a translation is made smaller first */
+        size = q2l_fit(s, LANG_SIZE[font], maxw);
+        if (q2l_width(s, size) <= maxw) return lang_text(size, font, x, y, s, c, 255);
+    }
     int n = (int)strlen(s);
     if (n > 250) n = 250;
     while (n > 0) {
         while (n > 0 && ((unsigned char)s[n] & 0xc0) == 0x80) --n; /* whole characters */
         memcpy(buf, s, (size_t)n);
         strcpy(buf + n, "...");
-        if (text_w(font, buf) <= maxw) break;
+        if ((size ? q2l_width(buf, size) : text_w(font, buf)) <= maxw) break;
         --n;
     }
-    return text(font, x, y, buf, c, 255);
+    return size ? lang_text(size, font, x, y, buf, c, 255) : text(font, x, y, buf, c, 255);
+}
+
+int text_mid(int font, int x, int y, int w, const char *s, uint32_t c) {
+    int tw = text_w(font, s);
+    if (tw > w && q2l_on()) tw = q2l_width(s, q2l_fit(s, LANG_SIZE[font], w));
+    return tw <= w ? text_fit(font, x + (w - tw) / 2, y, w, s, c) : text_fit(font, x, y, w, s, c);
 }
 
 /* the next line of s that fits w: its length, and where the line after starts */

@@ -28,6 +28,15 @@ subprocess.run([sys.executable, os.path.join(repo, 'tools', 'arduboy-model.py'),
 open(os.path.join(app, '03-gameboycolor.q2m'), 'wb').write(b'old')
 shutil.copy(os.path.join(app, 'assets', 'look.q2l'), app)
 shutil.copy(os.path.join(repo, 'catalog.txt'), app)
+# Q2_TEST_LANG=vi: Q2 Pod set to that language, its config and its copy of the table as on the Q2
+shutil.copytree(os.path.join(repo, 'lang'), os.path.join(app, 'lang'))
+lang = os.environ.get('Q2_TEST_LANG', '')
+q2_data = os.path.join(tmp, 'data')
+os.makedirs(q2_data)
+open(os.path.join(q2_data, 'config.ini'), 'w').write(f'[Q2POD]\nLANG={lang}\n')
+if lang:
+    open(os.path.join(q2_data, f'q2-lang-{lang}.tsv'), 'w').write('#\n')
+os.environ['Q2_LANG_DATA'] = q2_data
 fake = open(os.path.join(build, 'fakegame'), 'rb').read() + b'\0/mnt/mmc/.psxemu\0'  # its fallback folder, as PSX Emu has
 
 def release(owner_repo, tag, zipname, members):

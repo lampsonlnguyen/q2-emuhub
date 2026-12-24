@@ -22,7 +22,7 @@ LIBS = {
             opendir poll prctl printf qsort readdir realloc recv rename sendto setvbuf signal
             snprintf socket sscanf strcasecmp strchr strcmp strcspn strlen strncasecmp strncat
             strncmp strrchr strstr strtok_r strtol time unlink usleep waitpid puts putchar rmdir setenv fgets symlink readlink memchr read write
-            calloc vprintf syscall getcwd'''.split(),
+            calloc strspn vprintf syscall getcwd'''.split(),
     },
     'libpthread.so.0': {'data': [], 'versioned': {'GLIBC_2.2': ['pthread_create']}, 'text': ['pthread_join']},
     'libdl.so.2': {'data': [], 'text': 'dlopen dlsym dlerror'.split()},

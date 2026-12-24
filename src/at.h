@@ -55,6 +55,12 @@ typedef struct { const Glyph *g; int n, asc, desc; const unsigned char *a; } Fon
 enum { F_TITLE, F_NAME, F_BODY, F_SMALL, F_COUNT };
 extern const Font fonts[F_COUNT];
 
+/* The Q2 Pod language's texts (q2_lang.h): T a text, F a printf format. Names (emulators, versions)
+ * are never looked up. */
+#include "q2_lang.h"
+#define T q2l_text
+#define F q2l_format
+
 extern uint32_t *fb; /* the landscape frame being drawn */
 void clip_set(int x0, int y0, int x1, int y1);
 void clip_reset(void);
@@ -69,6 +75,8 @@ void mask_fill(const Mask *m, int x, int y, uint32_t top, uint32_t bot, int alph
 void img_draw(const Img *im, int x, int y, int w, int h, float radius, int alpha);
 int text_w(int font, const char *s);
 int text(int font, int x, int y, const char *s, uint32_t c, int alpha); /* y: the baseline; the end x */
+/* s in the middle of the width w at x, smaller or cut short when it's longer */
+int text_mid(int font, int x, int y, int w, const char *s, uint32_t c);
 int text_fit(int font, int x, int y, int maxw, const char *s, uint32_t c);
 int text_wrap(int font, int x, int y, int w, int lh, int max_lines, const char *s, uint32_t c);
 int text_lines(int font, int w, const char *s);

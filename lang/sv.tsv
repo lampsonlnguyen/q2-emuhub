@@ -1,0 +1,59 @@
+# Svenska
+%s %s installed	%s %s installed	%s %s: installerat
+%s couldn't be uninstalled: %s	%s couldn't be uninstalled: %s	%s: kunde inte radera (%s)
+%s couldn't start - check log	%s couldn't start - check log	%s: Något gick fel. Försök igen (emuhub.log)
+%s didn't install: %s	%s didn't install: %s	%s: hämtningen misslyckades (%s)
+%s has no release with a card zip yet	%s has no release with a card zip yet	%s: inte tillgänglig än
+%s installed, %s out	%s installed, %s out	Installerat: %s, nyaste: %s
+%s launch timed out - update emulator	%s launch timed out - update emulator	%s: Något gick fel. Försök igen (emuhub.log)
+%s stopped (code %d) - check log	%s stopped (code %d) - check log	%s: Något gick fel. Försök igen (%d, emuhub.log)
+%s uninstalled	%s uninstalled	%s: Avinstallera - OK
+%s: %s	%s: %s	%s: %s
+.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex, .arduboy: .emuhub/ROMs/arduboy
+.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx: .emuhub/ROMs/playdate / Hämta spel
+An older one	An older one	?
+Asking GitHub for %s first	Asking GitHub for %s first	Kollar GitHub... (%s)
+Background	Background	Bakgrund
+Cancel	Cancel	Avbryt
+Checked GitHub at %02d:%02d	Checked GitHub at %02d:%02d	GitHub: kollat %02d:%02d
+Checking GitHub first...	Checking GitHub first...	Kollar GitHub...
+Checking GitHub...	Checking GitHub...	Kollar GitHub...
+Coming soon	Coming soon	Kommer snart
+Downloading: %s	Downloading: %s	Laddar ned: %s
+Downloading: %u%% of %s	Downloading: %u%% of %s	Laddar ned: %u%% / %s
+Downloads	Downloads	Nedladdningar
+Experimental	Experimental	Experimentell
+Experimental - %s	Experimental - %s	Experimentell - %s
+Experimental - bugs possible	Experimental - bugs possible	Experimentell - kan ha buggar
+GET	GET	Hämta
+Games, BIOS and saves stay.	Games, BIOS and saves stay.	Spel och sparfiler blir kvar
+Hide uninstalled emulators	Hide uninstalled emulators	Dölj ej installerade emulatorer
+Installed	Installed	Installerat
+Needs %s	Needs %s	Kräver: %s
+No emulators in catalog.txt	No emulators in catalog.txt	Inga emulatorer
+No libcurl on this firmware: downloads can't run	No libcurl on this firmware: downloads can't run	Inte tillgänglig än
+No release with a card zip yet	No release with a card zip yet	Inte tillgänglig än
+Not installed	Not installed	Ej installerad
+Offline: %s	Offline: %s	Offline: %s
+One download at a time	One download at a time	En hämtning i taget
+Only consoles you can play	Only consoles you can play	Bara konsoler du kan spela
+PLAY	PLAY	Spela
+Play	Play	Spela
+ROMs in .emuhub/ROMs/atari2600	ROMs in .emuhub/ROMs/atari2600	.emuhub/ROMs/atari2600
+ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	.emuhub/ROMs/gb, gbc, gba, nes, snes
+ROMs in .emuhub/ROMs/n64	ROMs in .emuhub/ROMs/n64	.emuhub/ROMs/n64
+ROMs in .emuhub/ROMs/ngp	ROMs in .emuhub/ROMs/ngp	.emuhub/ROMs/ngp
+ROMs in .emuhub/ROMs/pokemini	ROMs in .emuhub/ROMs/pokemini	.emuhub/ROMs/pokemini
+Ready	Ready	Klar
+Sand	Sand	Sand
+Settings	Settings	Inställningar
+Slate	Slate	Skiffer
+Slate or Sand	Slate or Sand	Skiffer / sand
+UPDATE	UPDATE	UPPDATERA
+Uninstall	Uninstall	Avinstallera
+Uninstall %s?	Uninstall %s?	Avinstallera: %s?
+Update	Update	Uppdatera
+Version %s	Version %s	Version %s
+carts in .emuhub/ROMs/pico8, or Get Games	carts in .emuhub/ROMs/pico8, or Get Games	.emuhub/ROMs/pico8 / Hämta spel
+decrypted .ipg games in .emuhub/ROMs/ipod	decrypted .ipg games in .emuhub/ROMs/ipod	.ipg: .emuhub/ROMs/ipod
+your own disc images	your own disc images	Spel (.bin/.cue)

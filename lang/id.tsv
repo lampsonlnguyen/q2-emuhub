@@ -1,0 +1,59 @@
+# Bahasa Indonesia
+%s %s installed	%s %s installed	%s %s: terpasang
+%s couldn't be uninstalled: %s	%s couldn't be uninstalled: %s	%s: gagal menghapus (%s)
+%s couldn't start - check log	%s couldn't start - check log	%s: Terjadi kesalahan. Coba lagi (emuhub.log)
+%s didn't install: %s	%s didn't install: %s	%s: unduhan gagal (%s)
+%s has no release with a card zip yet	%s has no release with a card zip yet	%s: belum tersedia
+%s installed, %s out	%s installed, %s out	Terpasang: %s, terbaru: %s
+%s launch timed out - update emulator	%s launch timed out - update emulator	%s: Terjadi kesalahan. Coba lagi (emuhub.log)
+%s stopped (code %d) - check log	%s stopped (code %d) - check log	%s: Terjadi kesalahan. Coba lagi (%d, emuhub.log)
+%s uninstalled	%s uninstalled	%s: Copot - OK
+%s: %s	%s: %s	%s: %s
+.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex or .arduboy games in .emuhub/ROMs/arduboy	.hex, .arduboy: .emuhub/ROMs/arduboy
+.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx bundles in .emuhub/ROMs/playdate, or Get Games	.pdx: .emuhub/ROMs/playdate / Dapatkan game
+An older one	An older one	?
+Asking GitHub for %s first	Asking GitHub for %s first	Memeriksa GitHub... (%s)
+Background	Background	Latar
+Cancel	Cancel	Batal
+Checked GitHub at %02d:%02d	Checked GitHub at %02d:%02d	GitHub: diperiksa %02d:%02d
+Checking GitHub first...	Checking GitHub first...	Memeriksa GitHub...
+Checking GitHub...	Checking GitHub...	Memeriksa GitHub...
+Coming soon	Coming soon	Segera hadir
+Downloading: %s	Downloading: %s	Mengunduh: %s
+Downloading: %u%% of %s	Downloading: %u%% of %s	Mengunduh: %u%% / %s
+Downloads	Downloads	Unduhan
+Experimental	Experimental	Eksperimental
+Experimental - %s	Experimental - %s	Eksperimental - %s
+Experimental - bugs possible	Experimental - bugs possible	Eksperimental - mungkin ada bug
+GET	GET	Ambil
+Games, BIOS and saves stay.	Games, BIOS and saves stay.	Game dan simpanan tetap ada
+Hide uninstalled emulators	Hide uninstalled emulators	Sembunyikan emulator yang belum terpasang
+Installed	Installed	Terpasang
+Needs %s	Needs %s	Butuh: %s
+No emulators in catalog.txt	No emulators in catalog.txt	Tidak ada emulator
+No libcurl on this firmware: downloads can't run	No libcurl on this firmware: downloads can't run	Belum tersedia
+No release with a card zip yet	No release with a card zip yet	Belum tersedia
+Not installed	Not installed	Belum terpasang
+Offline: %s	Offline: %s	Luring: %s
+One download at a time	One download at a time	Satu unduhan sekaligus
+Only consoles you can play	Only consoles you can play	Hanya konsol yang bisa dimainkan
+PLAY	PLAY	Main
+Play	Play	Main
+ROMs in .emuhub/ROMs/atari2600	ROMs in .emuhub/ROMs/atari2600	.emuhub/ROMs/atari2600
+ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	ROMs in .emuhub/ROMs/gb, gbc, gba, nes, snes	.emuhub/ROMs/gb, gbc, gba, nes, snes
+ROMs in .emuhub/ROMs/n64	ROMs in .emuhub/ROMs/n64	.emuhub/ROMs/n64
+ROMs in .emuhub/ROMs/ngp	ROMs in .emuhub/ROMs/ngp	.emuhub/ROMs/ngp
+ROMs in .emuhub/ROMs/pokemini	ROMs in .emuhub/ROMs/pokemini	.emuhub/ROMs/pokemini
+Ready	Ready	Siap
+Sand	Sand	Pasir
+Settings	Settings	Pengaturan
+Slate	Slate	Batu tulis
+Slate or Sand	Slate or Sand	Batu tulis / pasir
+UPDATE	UPDATE	PERBARUI
+Uninstall	Uninstall	Copot
+Uninstall %s?	Uninstall %s?	Copot: %s?
+Update	Update	Perbarui
+Version %s	Version %s	Versi %s
+carts in .emuhub/ROMs/pico8, or Get Games	carts in .emuhub/ROMs/pico8, or Get Games	.emuhub/ROMs/pico8 / Dapatkan game
+decrypted .ipg games in .emuhub/ROMs/ipod	decrypted .ipg games in .emuhub/ROMs/ipod	.ipg: .emuhub/ROMs/ipod
+your own disc images	your own disc images	Game (.bin/.cue)
